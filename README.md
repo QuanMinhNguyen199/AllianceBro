@@ -50,3 +50,4 @@ Khi chạy production, giá trị mặc định cho dev bị tắt: mọi biến
 | `OIDC_CLIENT_SECRET` | Client secret, không cần khi bật mock | không có |
 | `PPM_API_URL` | URL gốc của ppm-api, gồm `/api/v1` | `http://localhost:4000/api/v1` |
 | `PPM_API_MOCK` | `1`: đăng nhập bằng tài khoản thử thay cho Keycloak, trả dữ liệu mẫu cho `/me` và các màn hình, kể cả production. Chỉ bật ở local và dev | không có |
+# AllianceBro

@@ -1,0 +1,15 @@
+/* Plays once, left to right, so the picture reads in the order a proposal moves. */
+@media (prefers-reduced-motion: no-preference) {
+  .flow {
+    animation: flow-in 1.4s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  }
+}
+
+@keyframes flow-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}

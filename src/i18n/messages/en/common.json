@@ -1,0 +1,38 @@
+{
+  "languages": {
+    "vi": "Vietnamese",
+    "en": "English"
+  },
+  "language": "Language",
+  "account": "Account",
+  "profile": "Account for {name}",
+  "logout": "Sign out",
+  "loading": "Loading",
+  "error": "Unable to load your account information.",
+  "retry": "Try again",
+  "skip": "Skip to main content",
+  "denied": "You do not have access to PPM. Contact your administrator.",
+  "login": "Sign in to PPM",
+  "signIn": "Continue with SSO",
+  "loginHint": "Use your company account to access your project portfolio.",
+  "redirecting": "Redirecting…",
+  "signInFailed": "Could not open the sign-in page. Please try again.",
+  "mockLoginHint": "Interface preview with sample data.",
+  "username": "Username",
+  "password": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "passwordSignIn": "Sign in",
+  "signingIn": "Signing in…",
+  "wrongCredentials": "Incorrect username or password.",
+  "passwordSignInFailed": "Could not sign you in. Check your connection and try again.",
+  "testAccounts": "Pick a test account to fill in the form (password: {password})",
+  "flow": {
+    "label": "Project portfolio process",
+    "tagline": "Follow every proposal from first request to running project.",
+    "demand": "Demand",
+    "approval": "Approval",
+    "funding": "Funding",
+    "delivery": "Delivery"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "roles": "Roles",
+  "scope": "Scope",
+  "object": "Object",
+  "backup": "Backup",
+  "validity": "Validity period",
+  "permissions": "Permissions",
+  "yes": "Yes",
+  "DEFAULT": "Default",
+  "LEGAL_ENTITY": "Legal entity",
+  "PORTFOLIO": "Portfolio",
+  "PROJECT": "Project"
+}

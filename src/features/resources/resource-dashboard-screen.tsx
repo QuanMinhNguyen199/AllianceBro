@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button, Select, Table, UnstyledButton } from "@mantine/core";
-import { CalendarDays, ChevronRight, ClipboardList, TriangleAlert, Upload } from "lucide-react";
+import { CalendarDays, ChevronRight, TriangleAlert, Upload } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { TableFrame } from "@/components/shared/data-table/table-frame";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table/data-table";
@@ -91,7 +91,7 @@ export function ResourceDashboard({ data, onWeekChange, onRelease, imports, onIm
                 {t("import.open")}
               </Button>
             )}
-            <Button component={Link} href="/resources/bookings" className="@max-lg:flex-1" size="md" leftSection={<ClipboardList aria-hidden />}>
+            <Button component={Link} href="/resources/bookings" className="@max-lg:flex-1" size="md">
               {t("dashboard.bookingRequests")}
             </Button>
           </div>
@@ -278,7 +278,7 @@ function HeatmapTab({ data, onRelease }: { data: ResourceDashboardData; onReleas
             <TableFrame>
               <caption className="sr-only">{t("dashboard.heatmapTitle")}</caption>
               <Table.Thead>
-                <Table.Tr className="border-0 hover:bg-transparent">
+                <Table.Tr className="border-0">
                   <Table.Th className="sticky left-0 z-10 w-48 min-w-32 bg-card px-3">{t("dashboard.colPerson")}</Table.Th>
                   <Table.Th className="px-3">{t("dashboard.colRole")}</Table.Th>
                   <Table.Th className="px-3">{t("dashboard.sourceLabel")}</Table.Th>
@@ -314,7 +314,7 @@ function PersonRow({ person: p, bookings, onRelease }: PersonPanelProps) {
   const locale = useLocale();
   const pct = (v: number) => formatPercent(v, "percent", locale, 0);
   return (
-    <Table.Tr className="hover:bg-row-hover">
+    <Table.Tr>
       <Table.Td className="sticky left-0 z-10 bg-card px-2 whitespace-normal wrap-anywhere">
         <UnstyledButton
           data-card-action

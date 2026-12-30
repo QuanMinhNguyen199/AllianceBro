@@ -47,7 +47,6 @@
   "revisionNote": "The previous version stays available. The new draft copies its inputs and requires a fresh simulation before submission.",
   "search": "Search Business Case or ID",
   "owner": "Demand Owner",
-  "roundLabel": "Round {number}",
   "pendingStatus": "Pending",
   "back": "Back to Enterprise Architect Review",
   "noMatch": "No matching business cases.",
@@ -55,10 +54,8 @@
   "desc": "Descending",
   "ownerTitle": "Approval Decision",
   "ownerNotes": "Comment",
-  "opHorizon": "Operational cost, over horizon",
-  "benefitHorizon": "Benefits, over horizon",
   "planning": "Planning horizon",
-  "rerunCost": "Project cost · rerun Simulation",
+  "rerunCost": "Simulation needs a rerun",
   "totalOnly": "Total over the planning horizon. Individual lines unavailable.",
   "costDays": "days",
   "ownerHistory": "Approval History",
@@ -87,7 +84,6 @@
   "qualityCheck": "Check",
   "fullCase": "View full Business Case",
   "flowByYear": "Cash flow by year ({currency})",
-  "paidYear": "Paid back in {year}",
   "flowBenefit": "Benefit",
   "flowCost": "Cost",
   "flowNet": "Net",
@@ -100,7 +96,6 @@
   "requiredRationale": "Decision rationale (required)",
   "revisionAction": "Return for revision",
   "trail": "Approval trail",
-  "ownershipCost": "Total cost of ownership {total} · Peak year {year}: {amount}",
   "boardBack": "Back to Board Decision",
   "approvedWithConditions": "Approved with conditions",
   "rejected": "Rejected",
@@ -190,5 +185,11 @@
     "noBenefit": "No benefits linked directly",
     "close": "Close",
     "overview": "Open Project Overview"
-  }
+  },
+  "flowTab": "Cash flow",
+  "qualityMet": "Criteria met",
+  "ownershipTotal": "Total cost of ownership",
+  "ownershipPeak": "Peak year",
+  "roundLabel": "Round {number}",
+  "flowPaid": "Payback year"
 }

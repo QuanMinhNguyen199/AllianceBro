@@ -81,7 +81,7 @@ export function DataTable<T>({
       <TableFrame>
         {caption && <caption className="sr-only">{caption}</caption>}
         <Table.Thead>
-          <Table.Tr className="hover:bg-transparent">
+          <Table.Tr>
             {columns.map((col) => {
               const active = sort?.columnId === col.id ? sort.direction : undefined;
               const ariaSort = active === "asc" ? "ascending" : active === "desc" ? "descending" : undefined;
@@ -117,7 +117,7 @@ export function DataTable<T>({
             {rows.map((row) => (
               <Table.Tr
                 key={getRowId(row)}
-                className="border-b border-border hover:bg-row-hover"
+                className="border-b border-border"
               >
                 {columns.map((col) => (
                   <Table.Td
@@ -133,7 +133,7 @@ export function DataTable<T>({
         )}
         {!body && footer && (
           <Table.Tfoot>
-            <Table.Tr className="hover:bg-transparent">
+            <Table.Tr>
               {columns.map((col) => (
                 <Table.Td key={col.id} className={cn("px-3 font-semibold text-foreground", ALIGN[col.align ?? "left"], col.className)}>
                   {footer[col.id]}

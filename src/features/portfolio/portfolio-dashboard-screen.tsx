@@ -102,7 +102,7 @@ const groupedTable = cn(
   "[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-10",
   "[&_tr>*:first-child]:w-[22%] [&_tr>*:first-child]:min-w-48 @lg:[&_tr>*:first-child]:min-w-52",
   "[&_td:first-child]:bg-card [&_td:first-child]:whitespace-normal [&_td:first-child]:wrap-break-word",
-  "[&_tr[data-group]>td]:bg-muted [&_tr:hover>td]:bg-row-hover",
+  "[&_tr[data-group]>td]:bg-muted",
 );
 
 function RegisterTab({ data, onPropose }: { data: PortfolioDashboardData; onPropose?: Propose }) {
@@ -116,6 +116,7 @@ function RegisterTab({ data, onPropose }: { data: PortfolioDashboardData; onProp
   return (
     <>
       <ProjectTable
+        wideAction
         title={t("registerTitle")}
         rows={projects.map((p) => ({ ...p, spentRatio: p.budget ? p.spent / p.budget : 0, spendSignal: null }))}
         action={
@@ -166,7 +167,7 @@ function FinancialTab({ projects }: { projects: PortfolioProject[] }) {
         <TableFrame className={groupedTable}>
           <caption className="sr-only">{t("financialTitle")}</caption>
           <Table.Thead>
-            <Table.Tr className="hover:bg-transparent">
+            <Table.Tr>
               {headers.map((h, i) => (
                 <Table.Th key={h} className={cn("px-2", [2, 3, 5, 6].includes(i) && "text-right")}>
                   {h}
@@ -188,7 +189,7 @@ function FinancialTab({ projects }: { projects: PortfolioProject[] }) {
                 <Table.Td className="px-2 text-right tabular-nums">{variance(g.forecast - g.budget)}</Table.Td>
               </Table.Tr>,
               ...g.rows.map((p) => (
-                <Table.Tr key={p.code} className="hover:bg-row-hover">
+                <Table.Tr key={p.code}>
                   <Table.Td className="px-3">
                     <ProjectName code={p.code} name={p.name} />
                   </Table.Td>

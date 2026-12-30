@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useNow, useTranslations } from "next-intl";
-import { Button } from "@mantine/core";
+import { Button, Select } from "@mantine/core";
 import { Plus } from "lucide-react";
 import { NoAccess } from "@/components/no-access";
 import type { DataTableColumn } from "@/components/shared/data-table/data-table";
@@ -11,7 +11,7 @@ import { InboxTable } from "@/components/shared/data-table/inbox-table";
 import { RowOpener } from "@/components/shared/data-table/row-actions";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
-import { LoadingState } from "@/components/shared/feedback/loading-state";
+import { PageSkeleton } from "@/components/shared/feedback/page-skeleton";
 import { FilterBar } from "@/components/shared/filters/filter-bar";
 import { useMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
@@ -24,13 +24,13 @@ import {
   inboxAction, inboxPage, latestRows, statusOptions, statusFilter,
   type Demand, type Filter, type InboxRow,
 } from "./model";
-import { FilterChips } from "@/components/shared/filters/filter-chips";
+import { ViewToggle } from "@/components/shared/filters/view-toggle";
+import { NewsDot } from "@/components/shared/display/news-dot";
 import { useNews } from "@/hooks/use-news";
 
 const rowsPerPage = 10;
 const attention = "Attention";
 const attentionKey = "/demands|" + attention;
-const views = [attention, ...statusOptions] as const;
 type View = typeof attention | Filter;
 
 export function DemandInboxScreen({ initialRows }: { initialRows: Demand[] | null }) {
@@ -39,7 +39,7 @@ export function DemandInboxScreen({ initialRows }: { initialRows: Demand[] | nul
   const { rows, drafts } = useCases(initialRows);
   if (!can(me, "demand.read")) return <NoAccess />;
   if (!initialRows) return <EmptyState title={t("unavailable")} />;
-  if (!rows) return <LoadingState />;
+  if (!rows) return <PageSkeleton />;
   return <Inbox key={me?.user.id} initialRows={rows} drafts={drafts} canCreate={can(me, "demand.create")} />;
 }
 
@@ -48,6 +48,7 @@ function Inbox({ initialRows, drafts, canCreate }: { initialRows: Demand[]; draf
   const params = useSearchParams();
   const query = params.get("q") ?? "";
   const status: View = params.get("status") === attention ? attention : statusFilter(params.get("status"));
+  const picked: Filter = status === attention ? "All" : status;
   const now = useNow({ updateInterval: 60_000 }).getTime();
   const byCode = new Map(drafts?.map(draft => [draft.code, draft]));
   const all = latestRows(initialRows);
@@ -104,10 +105,26 @@ function Inbox({ initialRows, drafts, canCreate }: { initialRows: Demand[]; draf
           search={query}
           searchPlaceholder={t("search")}
           onSearchChange={(value) => update(value, status)}
-          hasActiveFilters={!!query}
-          onReset={() => update("", status)}
+          hasActiveFilters={!!query || picked !== "All"}
+          onReset={() => update("", status === attention ? attention : "All")}
           className="w-full [&_input]:bg-card"
         >
+          <ViewToggle
+            label={t("cases")}
+            value={status === attention ? attention : "All"}
+            options={[
+              { value: "All", label: t("All") },
+              { value: attention, label: <span className="flex items-center justify-center gap-2">{t(attention)}{news.has(attentionKey) && <NewsDot />}</span> },
+            ]}
+            onChange={(value) => update(query, value as View)}
+          />
+          <Select
+            aria-label={t("status")}
+            className="sm:w-48"
+            data={statusOptions.map((value) => ({ value, label: t(value === "All" ? "allStatuses" : value) }))}
+            value={picked}
+            onChange={(value) => value && update(query, value as Filter)}
+          />
           {canCreate && (
             <Button
               component={Link}
@@ -118,12 +135,6 @@ function Inbox({ initialRows, drafts, canCreate }: { initialRows: Demand[]; draf
             >{t("create")}</Button>
           )}
         </FilterBar>
-        <FilterChips
-          label={t("status")}
-          options={views.map((value) => ({ value, label: t(value), isNew: value === attention && news.has(attentionKey) }))}
-          value={status}
-          onChange={(value) => update(query, value)}
-        />
         <InboxTable
           title={t("cases")}
           columns={columns}

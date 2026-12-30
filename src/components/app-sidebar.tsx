@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type Ref } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { NavLink } from "@mantine/core";
 import { IconAction } from "@/components/shared/interaction/icon-action";
 import { useTranslations } from "next-intl";
 import { House, PanelLeft, X } from "lucide-react";
+import { useNavReport } from "@/components/nav-pending";
 import { AccountMenu } from "@/components/account-menu";
 import { queues } from "@/features/my-actions/model";
 import { useMyActions } from "@/features/my-actions/provider";
@@ -43,12 +45,23 @@ export function useQueueNews(groups: NavGroup[], activeHref?: string) {
 function MenuEntry({ item, active, isNew, onNavigate }: { item: NavItem; active: boolean; isNew: boolean; onNavigate?: () => void }) {
   const t = useTranslations("nav");
   const Icon = item.icon;
+  const pathname = usePathname();
+  const report = useNavReport();
+  // Pointing at an entry fetches its page, so most clicks open it without a wait.
+  const [near, setNear] = useState(false);
 
   return (
     <NavLink
       component={Link}
       href={item.href}
-      onNavigate={onNavigate}
+      prefetch={near ? true : undefined}
+      onPointerEnter={() => setNear(true)}
+      onFocus={() => setNear(true)}
+      onNavigate={() => {
+        // Not from the link itself: the small-screen menu closes and takes its links with it.
+        if (item.href !== pathname) report(item.href);
+        onNavigate?.();
+      }}
       active={active}
       aria-current={active ? "page" : undefined}
       label={t(item.label)}

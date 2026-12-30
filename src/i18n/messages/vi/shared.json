@@ -44,8 +44,8 @@
     "GREEN": "Đúng kế hoạch",
     "NONE": "Chưa báo cáo",
     "group": {
-      "RED": "{count, plural, other {# dự án cần can thiệp}}",
-      "AMBER": "{count, plural, other {# dự án cần theo dõi}}"
+      "RED": "{count, plural, other {# cần can thiệp}}",
+      "AMBER": "{count, plural, other {# cần theo dõi}}"
     },
     "cause": {
       "schedule": "Tiến độ",

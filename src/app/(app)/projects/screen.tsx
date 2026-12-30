@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { NoAccess } from "@/components/no-access";
-import { LoadingState } from "@/components/shared/feedback/loading-state";
+import { PageSkeleton } from "@/components/shared/feedback/page-skeleton";
 import { demoProjectOverview } from "@/features/projects/demo";
 import { reword, withCauses } from "@/features/projects/health-demo";
 import { buildDemoClosure, demoKickoffQueue } from "@/features/projects/lifecycle-demo";
@@ -22,7 +22,7 @@ export default function ProjectsPage() {
   if (!can(me, "projects.read")) return <NoAccess />;
 
   return (
-    <Suspense fallback={<LoadingState variant="block" />}>
+    <Suspense fallback={<PageSkeleton />}>
       <OverviewScreen />
     </Suspense>
   );

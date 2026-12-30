@@ -7,6 +7,8 @@ import type { ProjectStatus } from "./status-model";
 // The demo files themselves stay as they are because the classic UI reads them.
 
 const WORDS: [RegExp, string][] = [
+  // The project has its own column next to this text.
+  [/^Báo cáo tình trạng gần nhất của .+ là (?=Đỏ$|Vàng$)/, "Báo cáo gần nhất là "],
   [/ là Đỏ$/, ": Cần can thiệp"],
   [/ là Vàng$/, ": Cần theo dõi"],
   [/cao nhất Critical$/, "cao nhất Nghiêm trọng"],

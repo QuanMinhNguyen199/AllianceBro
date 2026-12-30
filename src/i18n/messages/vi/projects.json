@@ -33,16 +33,16 @@
     "alert": {
       "MILESTONE_MISSED": "Mốc bị trễ",
       "MILESTONE_OVERDUE": "Mốc quá hạn",
-      "RAID_HIGH": "Rủi ro hoặc vấn đề mức cao",
+      "RAID_HIGH": "Rủi ro, vấn đề cao",
       "STATUS_RED": "Báo cáo tình trạng",
-      "SPEND_AHEAD": "Chi nhanh hơn kế hoạch",
-      "SPEND_BEHIND": "Chi chậm hơn kế hoạch",
+      "SPEND_AHEAD": "Chi vượt tiến độ",
+      "SPEND_BEHIND": "Chi chậm tiến độ",
       "MILESTONE_AT_RISK": "Mốc có rủi ro",
-      "RAID_MEDIUM": "Rủi ro hoặc vấn đề mức trung bình"
+      "RAID_MEDIUM": "Rủi ro, vấn đề trung bình"
     },
     "projectsTitle": "Dự án",
     "groupByPortfolio": "Theo danh mục",
-    "groupByModel": "Theo mô hình triển khai",
+    "groupByModel": "Theo mô hình",
     "search": "Tìm theo mã hoặc tên",
     "lifecycleLabel": "Vòng đời",
     "lifecycleFilter": {

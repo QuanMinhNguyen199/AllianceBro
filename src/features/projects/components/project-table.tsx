@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Button, Select, Table, UnstyledButton } from "@mantine/core";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
+import { Select, Table, UnstyledButton } from "@mantine/core";
+import { ArrowDown, ArrowUp, ChevronRight, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Pagination } from "@/components/shared/data-table/pagination";
 import { getPageCount } from "@/components/shared/data-table/pagination-range";
@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { InboxFilters } from "@/components/shared/filters/filter-bar";
 import { ViewToggle } from "@/components/shared/filters/view-toggle";
+import { IconAction } from "@/components/shared/interaction/icon-action";
 import { EMPTY_VALUE, formatDate, formatMoney, formatPercent } from "@/lib/formatters";
 import { needsActionFirst, type HealthCause } from "@/lib/health";
 import { noOrphan } from "@/lib/no-orphan";
@@ -22,6 +23,8 @@ import { milestoneTone } from "../tones";
 import { ProjectName } from "./project-name";
 
 const PAGE_SIZE = 10;
+// "All" leads every filter; Classic reads the shared list in its own order.
+const lifecycleOptions: LifecycleFilter[] = ["ALL", ...lifecycleFilters.filter((f) => f !== "ALL")];
 
 export interface ProjectTableRow
   extends Pick<ProjectRow, "code" | "name" | "portfolio" | "deliveryModel" | "lifecycle" | "phase" | "health" | "nextMilestone" | "allMilestonesAchieved" | "lateMilestones" | "openRisks" | "highRisks" | "spentRatio" | "spendSignal"> {
@@ -38,10 +41,12 @@ interface ProjectTableProps {
   focus?: string | null;
   // Last column; leave out when the user can do nothing on a row.
   action?: (row: ProjectTableRow) => ReactNode;
+  // The last column holds a button with words instead of an icon.
+  wideAction?: boolean;
 }
 
 // The list of projects on the project and the portfolio screens: same columns, same order, needs-action rows first.
-export function ProjectTable({ title, rows, groupings = ["portfolio"], focus = null, action }: ProjectTableProps) {
+export function ProjectTable({ title, rows, groupings = ["portfolio"], focus = null, action, wideAction = false }: ProjectTableProps) {
   const t = useTranslations("projects.overview");
   const locale = useLocale();
   const [groupBy, setGroupBy] = useState<GroupBy>(groupings[0]);
@@ -75,56 +80,60 @@ export function ProjectTable({ title, rows, groupings = ["portfolio"], focus = n
       return next;
     });
 
-  const headers: { label: string; right?: boolean; hidden?: boolean }[] = [
-    { label: t("colProject") },
-    { label: t("colHealth") },
-    { label: t("colMilestone") },
-    { label: t("colDue") },
-    { label: t("colRisks") },
-    { label: t("colPhase") },
-    { label: t("colBudget"), right: true },
-    { label: t("colSpend"), right: true },
-    ...(action ? [{ label: t("colAction"), hidden: true }] : []),
+  // Fixed widths: folding a group must not move the columns.
+  const headers: { label: string; width: string; right?: boolean; hidden?: boolean }[] = [
+    { label: t("colProject"), width: "" },
+    { label: t("colHealth"), width: "@4xl:w-[22.6%]" },
+    { label: t("colMilestone"), width: wideAction ? "@4xl:w-[13%]" : "@4xl:w-[13.6%]" },
+    { label: t("colDue"), width: "@4xl:w-[10.4%]" },
+    { label: t("colRisks"), width: "@4xl:w-[5.7%]" },
+    { label: t("colPhase"), width: wideAction ? "@4xl:w-[7.4%]" : "@4xl:w-[11.1%]" },
+    { label: t("colBudget"), width: "@4xl:w-[10%]", right: true },
+    { label: t("colSpend"), width: "@4xl:w-[6.6%]", right: true },
+    ...(action ? [{ label: t("colAction"), width: wideAction ? "@4xl:w-[9.6%]" : "@4xl:w-[4.5%]", hidden: true }] : []),
   ];
 
   return (
     <section className="flex flex-col gap-4" aria-label={title}>
       <InboxFilters search={search} onSearchChange={(value) => change(() => setSearch(value))} searchPlaceholder={t("search")}>
-        <Select
-          aria-label={t("lifecycleLabel")}
-          className="sm:w-48"
-          data={lifecycleFilters.map((f) => ({ value: f, label: t(`lifecycleFilter.${f}`) }))}
-          value={lifecycle}
-          onChange={(v) => v && change(() => setLifecycle(v as LifecycleFilter))}
-        />
-        {groupings.length > 1 && (
-          <ViewToggle
-            label={title}
-            value={groupBy}
-            options={groupings.map((g) => ({ value: g, label: t(g === "portfolio" ? "groupByPortfolio" : "groupByModel") }))}
-            onChange={(g) => change(() => setGroupBy(g))}
+        {/* On a phone the fold button shares the last row instead of filling one. */}
+        <div className="grid grid-cols-[1fr_auto] items-center gap-2 sm:flex sm:gap-3">
+          <Select
+            aria-label={t("lifecycleLabel")}
+            className={cn("sm:w-48", groupings.length > 1 && "max-sm:col-span-2")}
+            data={lifecycleOptions.map((f) => ({ value: f, label: t(`lifecycleFilter.${f}`) }))}
+            value={lifecycle}
+            onChange={(v) => v && change(() => setLifecycle(v as LifecycleFilter))}
           />
-        )}
-        <Button
-          variant="default"
-          size="md"
-          disabled={groups.length === 0}
-          onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(groups.map((g) => g.key)))}
-          leftSection={allCollapsed ? <ChevronsUpDown aria-hidden /> : <ChevronsDownUp aria-hidden />}
-        >
-          {t(allCollapsed ? "expandAll" : "collapseAll")}
-        </Button>
+          {groupings.length > 1 && (
+            <ViewToggle
+              label={title}
+              value={groupBy}
+              options={groupings.map((g) => ({ value: g, label: t(g === "portfolio" ? "groupByPortfolio" : "groupByModel") }))}
+              onChange={(g) => change(() => setGroupBy(g))}
+            />
+          )}
+          <IconAction
+            variant="default"
+            className="size-control"
+            label={t(allCollapsed ? "expandAll" : "collapseAll")}
+            disabled={groups.length === 0}
+            onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(groups.map((g) => g.key)))}
+          >
+            {allCollapsed ? <ChevronsUpDown aria-hidden /> : <ChevronsDownUp aria-hidden />}
+          </IconAction>
+        </div>
       </InboxFilters>
       <div className="@container min-w-0">
         {groups.length === 0 ? (
           <EmptyState variant="no-results" title={t("projectsEmpty")} />
         ) : (
-          <TableFrame className="overflow-hidden border-b @max-4xl:block @max-4xl:[&_tbody]:block @max-4xl:[&_tr]:h-auto [&_tr>*]:px-2 @4xl:@max-[68rem]:[&_tr>*]:px-1.5 @4xl:[&_tr>*:first-child]:pl-3">
+          <TableFrame className="overflow-hidden border-b @4xl:min-w-[66rem] @4xl:table-fixed @max-4xl:block @max-4xl:[&_tbody]:block @max-4xl:[&_tr]:h-auto @max-4xl:[--cell-hover:transparent] @max-4xl:[&_tbody_tr]:rounded-lg @max-4xl:[&_tbody_tr:hover]:bg-row-hover [&_tr>*]:px-2 @4xl:@max-[68rem]:[&_tr>*]:px-1.5 @4xl:[&_tr>*:first-child]:pl-3">
             <caption className="sr-only">{title}</caption>
             <Table.Thead className="@max-4xl:sr-only [&_th]:text-muted-foreground">
-              <Table.Tr className="border-0 hover:bg-transparent">
-                {headers.map(({ label, right, hidden }) => (
-                  <Table.Th key={label} className={cn("whitespace-nowrap", right && "text-right", hidden && "relative")}>
+              <Table.Tr className="border-0">
+                {headers.map(({ label, width, right, hidden }) => (
+                  <Table.Th key={label} className={cn("whitespace-nowrap", width, right && "text-right", hidden && "relative")}>
                     {hidden ? <span className="sr-only">{label}</span> : label}
                   </Table.Th>
                 ))}
@@ -133,10 +142,9 @@ export function ProjectTable({ title, rows, groupings = ["portfolio"], focus = n
             <Table.Tbody>
               {groups.filter((g) => g.rows.some((r) => visible.has(r.code))).map((g) => {
                 const open = !collapsed.has(g.key);
-                const Icon = open ? ChevronDown : ChevronRight;
                 const late = g.rows.reduce((sum, r) => sum + r.lateMilestones, 0);
                 return [
-                  <Table.Tr key={`group-${g.key}`} className="bg-muted hover:bg-muted has-aria-expanded:bg-muted @max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center">
+                  <Table.Tr key={`group-${g.key}`} className="bg-muted @max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center">
                     <Table.Td className="@max-4xl:w-full">
                       <UnstyledButton
                         data-card-action
@@ -145,7 +153,7 @@ export function ProjectTable({ title, rows, groupings = ["portfolio"], focus = n
                         onClick={() => toggle(g.key)}
                         className="flex w-full items-center gap-2 rounded-sm py-1 text-foreground"
                       >
-                        <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                        <ChevronRight data-chevron className={cn("size-4 shrink-0 text-muted-foreground", open && "rotate-90")} aria-hidden />
                         <span className="font-semibold">{g.key}</span>
                       </UnstyledButton>
                     </Table.Td>
@@ -180,8 +188,8 @@ function Row({ row: r, action }: { row: ProjectTableRow; action?: ProjectTablePr
   );
 
   return (
-    <Table.Tr className="hover:bg-row-hover @max-4xl:grid @max-4xl:grid-cols-2 @max-4xl:items-start @max-4xl:py-2 @md:@max-4xl:grid-cols-4">
-      <Table.Td className="min-w-40 whitespace-normal @max-4xl:col-span-full">
+    <Table.Tr data-fold className="@max-4xl:grid @max-4xl:grid-cols-2 @max-4xl:items-start @max-4xl:py-2 @md:@max-4xl:grid-cols-4">
+      <Table.Td className="whitespace-normal @max-4xl:col-span-full">
         <ProjectName code={r.code} name={r.name} />
       </Table.Td>
       <Table.Td className="@max-4xl:col-span-2">

@@ -34,28 +34,26 @@ export function ArchitectureDecision({ architecture, extras, onSubmit }: {
   }
 
   return (
-    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr]">
+    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr]">
       <ArchitectureChecklist value={architecture} checks={checks} noteRequired={result === "conditional"}
         onChange={(key, check) => setChecks((all) => ({ ...all, [key]: check }))} />
-      <section className={panel + " xl:row-span-2"}>
-        <div className="xl:sticky xl:top-5">
-          <DecisionForm
-            title={t("decision")}
-            before={<CheckProgress className="hidden xl:block" label={t("archProgress", { count, total: criteria.length })} value={count} max={criteria.length} />}
-            options={results.map((value) => ({ value, label: t(value) }))}
-            value={result}
-            onChange={(value) => { setResult(value); setFailed(false); }}
-            comment={comment}
-            onCommentChange={setComment}
-            commentLabel={t(result === "conditional" ? "conclusionRequired" : result === "return" ? "unfitReason" : "conclusion")}
-            commentRequired={!!result && result !== "fit"}
-            missing={missing()}
-            outcome={t(result === "return" ? "backToOwner" : "nextGate")}
-            error={failed ? t("failed") : undefined}
-            submitLabel={t("archSubmit")}
-            onSubmit={() => { if (result) setFailed(!onSubmit({ checks, result, comment })); }}
-          />
-        </div>
+      <section className={panel + " xl:sticky xl:top-0 xl:row-span-2"}>
+        <DecisionForm
+          title={t("decision")}
+          before={<CheckProgress className="hidden xl:block" label={t("archProgress", { count, total: criteria.length })} value={count} max={criteria.length} />}
+          options={results.map((value) => ({ value, label: t(value) }))}
+          value={result}
+          onChange={(value) => { setResult(value); setFailed(false); }}
+          comment={comment}
+          onCommentChange={setComment}
+          commentLabel={t(result === "conditional" ? "conclusionRequired" : result === "return" ? "unfitReason" : "conclusion")}
+          commentRequired={!!result && result !== "fit"}
+          missing={missing()}
+          outcome={t(result === "return" ? "backToOwner" : "nextGate")}
+          error={failed ? t("failed") : undefined}
+          submitLabel={t("archSubmit")}
+          onSubmit={() => { if (result) setFailed(!onSubmit({ checks, result, comment })); }}
+        />
       </section>
       {/* Read later, so on a narrow screen it comes after the decision. */}
       {extras}

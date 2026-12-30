@@ -26,6 +26,17 @@ const red: MantineColorsTuple = ["#fdeded", "#f9dcdc", "#f3c9c9", "#e79b9b", "#d
 
 const OVERLAY_Z = 300;
 
+// Menus drop out of their button, dialogs settle into place. Mantine turns both off for reduced motion.
+const ease = "cubic-bezier(0.2, 0, 0, 1)";
+const drop = {
+  transition: { in: { opacity: 1, transform: "translateY(0)" }, out: { opacity: 0, transform: "translateY(-4px)" }, transitionProperty: "opacity, transform" },
+  duration: 120, exitDuration: 80, timingFunction: ease,
+};
+export const settle = {
+  transition: { in: { opacity: 1, transform: "scale(1)" }, out: { opacity: 0, transform: "scale(0.97)" }, transitionProperty: "opacity, transform" },
+  duration: 180, exitDuration: 120, timingFunction: ease,
+};
+
 export const theme = createTheme({
   colors: { brand, red },
   primaryColor: "brand",
@@ -51,17 +62,17 @@ export const theme = createTheme({
         rightSectionPointerEvents: "none",
         checkIconPosition: "right",
         maxDropdownHeight: 320,
-        comboboxProps: { shadow: "md", offset: 4, zIndex: OVERLAY_Z, transitionProps: { transition: "fade", duration: 100 } },
+        comboboxProps: { shadow: "md", offset: 4, zIndex: OVERLAY_Z, transitionProps: drop },
       },
     }),
-    Menu: Menu.extend({ defaultProps: { returnFocus: true, shadow: "md", offset: 4, zIndex: OVERLAY_Z, transitionProps: { transition: "fade", duration: 100 } } }),
-    Popover: Popover.extend({ defaultProps: { returnFocus: true, shadow: "lg", offset: 6, zIndex: OVERLAY_Z, transitionProps: { transition: "fade", duration: 100 } } }),
+    Menu: Menu.extend({ defaultProps: { returnFocus: true, shadow: "md", offset: 4, zIndex: OVERLAY_Z, transitionProps: drop } }),
+    Popover: Popover.extend({ defaultProps: { returnFocus: true, shadow: "lg", offset: 6, zIndex: OVERLAY_Z, transitionProps: drop } }),
     Tooltip: Tooltip.extend({ defaultProps: { withArrow: true, openDelay: 250, offset: 6, zIndex: OVERLAY_Z, events: { hover: true, focus: true, touch: false } } }),
     Modal: Modal.extend({
-      defaultProps: { centered: true, padding: "lg", radius: "lg", overlayProps: { backgroundOpacity: 0.25 }, transitionProps: { transition: "fade", duration: 120 } },
+      defaultProps: { centered: true, padding: "lg", radius: "lg", overlayProps: { backgroundOpacity: 0.25 }, transitionProps: settle },
     }),
-    SegmentedControl: SegmentedControl.extend({ defaultProps: { size: "sm", withItemsBorders: false, transitionDuration: 150 } }),
-    Table: Table.extend({ defaultProps: { highlightOnHover: true, captionSide: "top" } }),
+    SegmentedControl: SegmentedControl.extend({ defaultProps: { size: "sm", withItemsBorders: false, transitionDuration: 200, transitionTimingFunction: ease } }),
+    Table: Table.extend({ defaultProps: { captionSide: "top" } }),
     Textarea: Textarea.extend({ defaultProps: { resize: "vertical" } }),
     Tabs: Tabs.extend({ defaultProps: { variant: "none" } }),
   },

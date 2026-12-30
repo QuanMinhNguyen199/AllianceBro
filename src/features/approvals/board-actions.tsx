@@ -85,7 +85,7 @@ export function PortfolioDecisions() {
             <div data-card className={cn("flex flex-col gap-3 px-3 py-3 @sm:px-4 @4xl:flex-row @4xl:items-center", expanded ? "bg-selected" : "hover:bg-row-hover")}>
               <UnstyledButton className="flex min-w-0 flex-1 items-center gap-3 rounded-sm wrap-anywhere"
                 data-card-action aria-expanded={expanded} aria-controls={impactId} onClick={() => select(expanded ? null : p.id)}>
-                <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-primary", !expanded && "-rotate-90")} />
+                <ChevronDown data-chevron aria-hidden className={cn("size-4 shrink-0 text-primary", !expanded && "-rotate-90")} />
                 <span className="min-w-0 space-y-1">
                   <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <span className="font-semibold">{p.projectName}</span>
@@ -117,7 +117,7 @@ export function PortfolioDecisions() {
                 ))}
               </div>
             </div>
-            <div id={impactId} hidden={!expanded}>
+            <div id={impactId} hidden={!expanded} data-reveal>
               {expanded && <ProposalImpact proposal={p} />}
             </div>
           </div>

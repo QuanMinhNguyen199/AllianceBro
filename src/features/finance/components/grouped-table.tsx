@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Table, UnstyledButton } from "@mantine/core";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { TableFrame } from "@/components/shared/data-table/table-frame";
 import { budgetHead } from "./budget-section";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,8 @@ export interface GroupedTableColumn<T> {
   header: string;
   cell: (row: T) => ReactNode;
   align?: "left" | "right";
+  // Fixed width such as "w-[20%]", so folding a group does not move the columns; one column stays free.
+  width?: string;
 }
 
 export interface GroupedTableGroup<T> {
@@ -48,14 +50,14 @@ export function GroupedTable<T>({ caption, columns, groups, getRowId, empty, exp
   if (groups.length === 0) return <>{empty}</>;
 
   return (
-    <TableFrame className="overflow-hidden border-b @max-3xl:block @max-3xl:[&_tbody]:block @max-3xl:[&_tr]:flex @max-3xl:[&_tr]:h-auto @max-3xl:[&_tr]:flex-wrap @max-3xl:[&_tr]:items-center">
+    <TableFrame className="overflow-hidden border-b @3xl:min-w-[60rem] @3xl:table-fixed @max-3xl:block @max-3xl:[&_tbody]:block @max-3xl:[&_tr]:flex @max-3xl:[&_tr]:h-auto @max-3xl:[--cell-hover:transparent] @max-3xl:[&_tbody_tr]:rounded-lg @max-3xl:[&_tbody_tr:hover]:bg-row-hover @max-3xl:[&_tr]:flex-wrap @max-3xl:[&_tr]:items-center">
       <caption className="sr-only">{caption}</caption>
       <Table.Thead className="@max-3xl:sr-only">
-        <Table.Tr className="hover:bg-transparent">
+        <Table.Tr>
           {columns.map((c) => (
             <Table.Th
               key={c.id}
-              className={cn(budgetHead, c.align === "right" && "text-right")}
+              className={cn(budgetHead, c.width, c.align === "right" && "text-right")}
             >
               {c.header}
             </Table.Th>
@@ -65,9 +67,8 @@ export function GroupedTable<T>({ caption, columns, groups, getRowId, empty, exp
       <Table.Tbody>
         {groups.map((g) => {
           const expanded = open.has(g.id);
-          const Icon = expanded ? ChevronDown : ChevronRight;
           return [
-            <Table.Tr key={g.id} className="hover:bg-row-hover has-aria-expanded:bg-muted">
+            <Table.Tr key={g.id} className="has-aria-expanded:bg-muted">
               <Table.Td colSpan={columns.length - (hasActions ? 2 : 1)} className="px-2 @max-3xl:flex-1">
                 <UnstyledButton
                   data-card-action
@@ -76,7 +77,7 @@ export function GroupedTable<T>({ caption, columns, groups, getRowId, empty, exp
                   onClick={() => toggle(g.id)}
                   className="inline-flex w-full items-center gap-2 rounded-sm px-1 py-2 text-body whitespace-normal hover:text-primary"
                 >
-                  <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+                  <ChevronRight data-chevron className={cn("size-4 shrink-0 text-primary", expanded && "rotate-90")} aria-hidden />
                   <span className="font-medium">{g.label}</span>
                 </UnstyledButton>
               </Table.Td>
@@ -85,7 +86,7 @@ export function GroupedTable<T>({ caption, columns, groups, getRowId, empty, exp
             </Table.Tr>,
             ...(expanded
               ? g.rows.map((row) => (
-                  <Table.Tr key={getRowId(row)} className="hover:bg-row-hover @max-3xl:py-2">
+                  <Table.Tr key={getRowId(row)} data-fold className="@max-3xl:py-2">
                     {columns.map((c) => (
                       <Table.Td
                         key={c.id}

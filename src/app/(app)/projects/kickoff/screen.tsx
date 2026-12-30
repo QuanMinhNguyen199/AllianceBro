@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { NoAccess } from "@/components/no-access";
-import { LoadingState } from "@/components/shared/feedback/loading-state";
+import { PageSkeleton } from "@/components/shared/feedback/page-skeleton";
 import { KickoffScreen } from "@/features/projects/kickoff-screen";
 import { demoKickoffQueue } from "@/features/projects/lifecycle-demo";
 import { applyKickoffs, type KickoffCandidate, type KickoffForm } from "@/features/projects/lifecycle-model";
@@ -17,7 +17,7 @@ export default function KickoffPage() {
   if (!can(me, "projects.read")) return <NoAccess />;
 
   return (
-    <Suspense fallback={<LoadingState variant="block" />}>
+    <Suspense fallback={<PageSkeleton />}>
       <KickoffPageContent />
     </Suspense>
   );

@@ -26,7 +26,7 @@ export function InboxTable<T>({ title, columns, rows, getRowId, empty, sort, onS
         onSortChange={onSortChange}
         className={cn(
           "@3xl:[&_tr>*]:px-2 @3xl:[&_tr>*:first-child]:pl-3 @min-[56rem]:[&_tr>*]:px-3",
-          "@max-3xl:[&_tbody_tr]:flex @max-3xl:[&_tbody_tr]:h-auto @max-3xl:[&_tbody_tr]:flex-wrap",
+          "@max-3xl:[--cell-hover:transparent] @max-3xl:[&_tbody_tr]:rounded-lg @max-3xl:[&_tbody_tr]:px-3 @max-3xl:[&_tbody_tr:hover]:bg-row-hover @max-3xl:[&_tbody_tr]:flex @max-3xl:[&_tbody_tr]:h-auto @max-3xl:[&_tbody_tr]:flex-wrap",
           "@max-3xl:[&_tbody_tr]:items-center @max-3xl:[&_tbody_tr]:gap-x-4 @max-3xl:[&_tbody_tr]:py-3",
           "@max-3xl:[&_td]:px-0 @max-3xl:[&_td]:py-1",
           onSortChange

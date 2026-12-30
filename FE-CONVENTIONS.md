@@ -24,7 +24,7 @@ Hai người thống nhất trước các cột, dữ liệu mẫu, trạng thá
 | features/<module>/ | Màn hình, component, hook và logic riêng của module |
 | theme/ | Theme, CSS và provider của Mantine, chỉ cho bản mới |
 | components/shared/data-table/ | DataTable, TableFrame, Pagination, RowOpener, RowMenu, RowAction, định nghĩa cột dùng chung |
-| components/shared/filters/ | FilterBar, FilterChips, ViewToggle |
+| components/shared/filters/ | FilterBar, ViewToggle |
 | components/shared/overlays/ | AppDialog |
 | components/shared/interaction/ | Bấm cả thẻ, cả dòng; IconAction |
 | components/shared/forms/ | FormField, DecisionForm và các điều khiển nhập liệu dùng lại |

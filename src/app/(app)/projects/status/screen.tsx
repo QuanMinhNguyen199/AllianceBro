@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { NoAccess } from "@/components/no-access";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
-import { LoadingState } from "@/components/shared/feedback/loading-state";
+import { PageSkeleton } from "@/components/shared/feedback/page-skeleton";
 import { StatusReports } from "@/features/projects/status-reports-screen";
 import { demoProjectOverview } from "@/features/projects/demo";
 import { toSummary } from "@/features/projects/model";
@@ -26,7 +26,7 @@ export default function StatusPage() {
   if (!can(me, "projects.read")) return <NoAccess />;
 
   return (
-    <Suspense fallback={<LoadingState variant="block" />}>
+    <Suspense fallback={<PageSkeleton />}>
       <StatusScreen />
     </Suspense>
   );

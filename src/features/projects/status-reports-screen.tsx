@@ -36,7 +36,7 @@ const reportTable = cn(
   "tabular-nums [&_tr>*]:px-3 [&_th]:whitespace-normal [&_td]:wrap-break-word",
   "[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-10",
   "[&_tr>*:first-child]:w-44 [&_tr>*:first-child]:min-w-32 @max-lg:[&_tr>*:first-child]:w-28 @max-lg:[&_tr>*:first-child]:min-w-28",
-  "[&_th:first-child]:bg-card [&_td:first-child]:bg-card [&_tr:hover>td:first-child]:bg-row-hover",
+  "[&_th:first-child]:bg-card [&_td:first-child]:bg-card",
   "@max-[64rem]:[&_tr>*:first-child]:shadow-[1px_0_var(--border)]",
 );
 

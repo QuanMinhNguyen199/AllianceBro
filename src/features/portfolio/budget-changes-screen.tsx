@@ -35,7 +35,7 @@ export function BudgetChanges({ data, onDecide }: BudgetChangesProps) {
       )}
 
       {/* The queue comes first, then the decision, then the past; on a wide screen the decision stays beside both lists. */}
-      <div className={cn("grid min-w-0 gap-4 lg:gap-5", selected && "xl:grid-cols-[minmax(0,1fr)_24rem] xl:grid-rows-[auto_1fr]")}>
+      <div className={cn("grid min-w-0 gap-4 lg:gap-5", selected && "xl:grid-cols-[minmax(0,1fr)_24rem] xl:grid-rows-[auto_1fr] xl:items-start")}>
       <Section title={t("waitingTitle")}>
         {waiting.length === 0 ? (
           <EmptyState title={t("waitingEmpty")} />
@@ -49,7 +49,7 @@ export function BudgetChanges({ data, onDecide }: BudgetChangesProps) {
       </Section>
 
       {selected && (
-        <Section title={`${selected.projectCode} · ${selected.projectName}`} className="xl:col-start-2 xl:row-span-2 xl:row-start-1">
+        <Section title={`${selected.projectCode} · ${selected.projectName}`} className="xl:sticky xl:top-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <RequestFacts request={selected} />
           {onDecide && (
             <RequestDecision
@@ -94,7 +94,7 @@ function WaitingRow({ request: r, selected, onSelect }: { request: GovernanceReq
         : t("askAmount", { amount: money(r.amount) });
 
   return (
-    <li data-card className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3", selected && "bg-selected")}>
+    <li data-card data-selected={selected || undefined} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
       <div className="basis-full"><RowOpener aria-pressed={selected} onClick={onSelect}>{r.projectCode + " · " + r.projectName}</RowOpener></div>
       <span className="text-sm whitespace-nowrap">{t(r.type === "CLOSURE" ? "typeClosure" : "typeBudget")}</span>
       <span className="text-sm whitespace-nowrap tabular-nums">{formatDate(r.submittedAt, locale)}</span>

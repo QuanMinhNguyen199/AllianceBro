@@ -1,5 +1,6 @@
 "use client";
 
+import { settle } from "@/theme/mantine-theme";
 import { useState, type ReactNode } from "react";
 import { Button, Modal, Textarea } from "@mantine/core";
 import { useTranslations } from "next-intl";
@@ -17,7 +18,7 @@ interface AlertModalProps {
 export function AlertModal({ opened, onClose, title, description, children }: AlertModalProps) {
   useReturnFocus(opened);
   return (
-    <Modal.Root opened={opened} onClose={onClose} closeOnClickOutside={false} size="26rem" centered padding="lg" radius="lg" transitionProps={{ transition: "fade", duration: 120 }}>
+    <Modal.Root opened={opened} onClose={onClose} closeOnClickOutside={false} size="26rem" centered padding="lg" radius="lg" transitionProps={settle}>
       <Modal.Overlay backgroundOpacity={0.25} />
       <Modal.Content ref={(node) => { node?.setAttribute("role", "alertdialog"); }}>
         <Modal.Header>

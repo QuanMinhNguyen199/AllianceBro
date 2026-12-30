@@ -213,17 +213,18 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
               header: t("bc.colItem"),
               cell: (i) => (editable ? <RowOpener className="font-medium" onClick={() => setForm({ open: true, item: i })}>{i.name}</RowOpener> : i.name),
             },
-            { id: "group", header: t("bc.colGroup"), cell: (i) => t(`groups.${i.group}`) },
-            { id: "itClass", header: t("bc.colItClass"), cell: (i) => t(`itClass.${i.itClassification}`) },
-            { id: "type", header: t("bc.colType"), cell: (i) => t(`types.${i.type}`) },
-            { id: "start", header: t("bc.colStart"), cell: (i) => i.monthIncurred },
-            { id: "years", header: t("bc.colYears"), cell: yearsCell },
-            { id: "amount", header: t("bc.colAmount"), cell: amountCell, align: "right" },
+            { id: "group", header: t("bc.colGroup"), width: "@3xl:w-[13%]", cell: (i) => t(`groups.${i.group}`) },
+            { id: "itClass", header: t("bc.colItClass"), width: "@3xl:w-[12%]", cell: (i) => t(`itClass.${i.itClassification}`) },
+            { id: "type", header: t("bc.colType"), width: "@3xl:w-[11%]", cell: (i) => t(`types.${i.type}`) },
+            { id: "start", header: t("bc.colStart"), width: "@3xl:w-[13%]", cell: (i) => i.monthIncurred },
+            { id: "years", header: t("bc.colYears"), width: "@3xl:w-[13%]", cell: yearsCell },
+            { id: "amount", header: t("bc.colAmount"), width: "@3xl:w-[16%]", cell: amountCell, align: "right" },
             ...(editable
               ? [
                   {
                     id: "actions",
                     header: t("bc.edit.colActions"),
+                    width: "@3xl:w-[8%]",
                     align: "right" as const,
                     cell: (i: CostItem) => (
                       <RowMenu
@@ -268,7 +269,7 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
           <TableFrame>
             <caption className="sr-only">{t("bc.planTitle")}</caption>
             <Table.Thead>
-              <Table.Tr className="hover:bg-transparent">
+              <Table.Tr>
                 {[t("bc.colCheck"), t("bc.colBusinessCase"), t("bc.colCostItems"), t("bc.colResult")].map((h) => (
                   <Table.Th key={h} className={budgetHead}>
                     {h}
@@ -323,7 +324,7 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
 function CheckRow({ label, businessCase, costItems, ok, result }: { label: string; businessCase: string; costItems: string; ok: boolean; result: string }) {
   const Icon = ok ? CircleCheck : CircleAlert;
   return (
-    <Table.Tr className="hover:bg-row-hover">
+    <Table.Tr>
       <Table.Td className="px-3 text-body font-medium">{label}</Table.Td>
       <Table.Td className="px-3 text-body tabular-nums">{businessCase}</Table.Td>
       <Table.Td className="px-3 text-body tabular-nums">{costItems}</Table.Td>

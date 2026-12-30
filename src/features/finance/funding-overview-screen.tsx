@@ -23,13 +23,12 @@ import type {
   StoppedProjectItem,
 } from "./types";
 import { handlingValid } from "./funding-review";
-import { FilterChips } from "@/components/shared/filters/filter-chips";
 
 const PAGE_SIZE = 10;
 const CURRENCY = "EUR";
 
 const filters = [
-  { value: "", label: "funding.total" },
+  { value: "", label: "funding.allStatuses" },
   { value: "AWAITING", label: "funding.statusAWAITING" },
   { value: "AWAITING_CONDITIONS", label: "funding.statusAWAITING_CONDITIONS" },
   { value: "RETURNED", label: "funding.statusRETURNED" },
@@ -167,7 +166,12 @@ export function FundingOverview({ data, onReview, notice, listPage, onConfirmHan
     <PageTabs
       actions={
         <InboxFilters key={view} className="grow" search={query}
-          searchPlaceholder={t(`funding.${view}Search`)} onSearchChange={q => update({ q })} />
+          searchPlaceholder={t(`funding.${view}Search`)} onSearchChange={q => update({ q })}>
+          {view === "queue" && (
+            <Select aria-label={t("funding.colStatus")} className="sm:w-52" value={status} onChange={value => value !== null && update({ status: value })}
+              data={filters.map(f => ({ value: f.value, label: t(f.label) }))} />
+          )}
+        </InboxFilters>
       }
       label={t("funding.title")}
       value={view}
@@ -183,10 +187,6 @@ export function FundingOverview({ data, onReview, notice, listPage, onConfirmHan
         <div role="status" className="rounded-lg border border-success-border bg-success-subtle px-4 py-3 text-body text-success">
           {notice}
         </div>
-      )}
-      {view === "queue" && (
-        <FilterChips label={t("funding.colStatus")} value={status} onChange={value => update({ status: value })}
-          options={filters.map(f => ({ value: f.value, label: t(f.label) }))} />
       )}
       {view === "queue" && (
         <InboxTable {...pagination} title={t("funding.queueTitle")} columns={queueColumns}

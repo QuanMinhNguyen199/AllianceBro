@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import { SegmentedControl, type SegmentedControlProps } from "@mantine/core";
 
 interface ViewToggleProps<T extends string> extends Pick<SegmentedControlProps, "className" | "fullWidth"> {
   label: string;
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: ReactNode }[];
   onChange: (value: T) => void;
 }
 

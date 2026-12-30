@@ -307,7 +307,7 @@ function PlanTable<T>({ columns, lead, ...props }: React.ComponentProps<typeof D
           </>
         ),
       }))}
-      className="tabular-nums [&_tr:has([data-phase=true])]:bg-muted/60 [&_tr>*]:px-2 @min-[65rem]:[&_tr>*]:px-3 @max-4xl:[&_tr]:h-auto @max-4xl:[&_thead]:sr-only
+      className="tabular-nums [&_tr:has([data-phase=true])]:bg-muted/60 [&_tr>*]:px-2 @min-[65rem]:[&_tr>*]:px-3 @max-4xl:[&_tr]:h-auto @max-4xl:[--cell-hover:transparent] @max-4xl:[&_tbody_tr]:rounded-lg @max-4xl:[&_tbody_tr]:px-3 @max-4xl:[&_tbody_tr:hover]:bg-row-hover @max-4xl:[&_thead]:sr-only
         @max-4xl:[&_tbody_tr]:grid @max-4xl:[&_tbody_tr]:h-auto @max-4xl:[&_tbody_tr]:gap-2 @max-4xl:[&_tbody_tr]:py-4
         @max-4xl:[&_td]:grid @max-4xl:[&_td]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @max-4xl:[&_td]:items-center @max-4xl:[&_td]:gap-2 @max-4xl:[&_tr_td]:p-0"
     />

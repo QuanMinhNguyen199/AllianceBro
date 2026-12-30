@@ -8,9 +8,9 @@ import { ArrowLeft, CircleAlert, CircleCheck, CircleX, Info } from "lucide-react
 import { useLocale, useTranslations } from "next-intl";
 import { TableFrame } from "@/components/shared/data-table/table-frame";
 import { NoAccess } from "@/components/no-access";
-import { LoadingState } from "@/components/shared/feedback/loading-state";
+import { PageSkeleton } from "@/components/shared/feedback/page-skeleton";
 import { useFundingQueue } from "./funding-context";
-import { PageHeader } from "@/components/shared/display/page-header";
+import { RecordHeader } from "@/components/shared/display/record-header";
 import { CheckProgress } from "@/components/shared/display/check-progress";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { DecisionForm } from "@/components/shared/forms/decision-form";
@@ -38,7 +38,7 @@ export function FundingReviewScreen({ projectId, page }: FundingReviewScreenProp
   const funding = useFundingQueue();
   if (!can(me, "finance.funding.read")) return <NoAccess />;
   if (funding === undefined) return <Message text={t("unavailable")} page={page} />;
-  if (!funding) return <LoadingState variant="block" />;
+  if (!funding) return <PageSkeleton />;
   const review = funding.getReview(projectId);
   if (!review) return <Message text={t("notFound")} page={page} />;
   return <ReviewForm key={review.projectId} review={review} page={page} canWrite={can(me, "finance.funding.write")} />;
@@ -131,18 +131,18 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
           {t("back")}
         </Button>
       </div>
-      <PageHeader title={review.name} />
-      <div className="-mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-body">
-        <span className="text-ink-secondary tabular-nums">{review.code}</span>
-        <span className="font-medium">{t("currentStep", { number: review.returned ? 1 : 2, name: t(review.returned ? "stepBoard" : "stepAllocation") })}</span>
-        {review.returned && <StatusBadge label={t("stateReturned")} tone="danger" />}
-        <span className="text-ink-secondary">
-          {review.plannedStart && review.plannedEnd
-            ? t("planned", { from: formatMonthYear(review.plannedStart, locale), to: formatMonthYear(review.plannedEnd, locale) })
-            : t("timelineNotSet")}
-          {review.priority && ` · ${t("priority", { value: review.priority })}`}
-        </span>
-      </div>
+      <RecordHeader title={review.name} facts={[
+        { label: t("factCode"), value: review.code },
+        { label: t("factStep"), value: t("currentStep", { number: review.returned ? 1 : 2, name: t(review.returned ? "stepBoard" : "stepAllocation") }) },
+        ...(review.returned ? [{ label: t("factStatus"), value: <StatusBadge label={t("stateReturned")} tone="danger" /> }] : []),
+        {
+          label: t("factPlanned"),
+          value: review.plannedStart && review.plannedEnd
+            ? `${formatMonthYear(review.plannedStart, locale)} – ${formatMonthYear(review.plannedEnd, locale)}`
+            : t("timelineNotSet"),
+        },
+        ...(review.priority ? [{ label: t("factPriority"), value: review.priority }] : []),
+      ]} />
 
       {message?.tone === "warning" && (
         <div
@@ -234,7 +234,7 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
                 <TableFrame>
                   <caption className="sr-only">{t("allocationTitle")}</caption>
                   <Table.Thead>
-                    <Table.Tr className="hover:bg-transparent">
+                    <Table.Tr>
                       {[t("colBucket"), t("colFiscalYear"), t("colPool"), t("colCommitted"), t("colAvailableBefore"), t("colAllocate"), t("colAvailableAfter")].map((h, i) => (
                         <Table.Th key={h} className={cn("px-3 text-caption font-medium text-ink-secondary", i >= 2 && "text-right")}>
                           {h}
@@ -243,7 +243,7 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
-                    <Table.Tr className="hover:bg-transparent">
+                    <Table.Tr data-static>
                       <Table.Td className="px-3">
                         {bucket.code} · {bucket.name}
                       </Table.Td>

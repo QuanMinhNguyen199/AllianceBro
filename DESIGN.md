@@ -228,7 +228,7 @@ Khung app gồm thanh bên và vùng làm việc cuộn riêng. Từ 1024px khô
 - Khoảng cách theo bội số 4px. Trong nhóm dùng 8 và 12px, giữa các khối dùng 16 và 20px.
 - Màn có nhiều nội dung thì chia tab bằng `PageTabs`, nằm trong trang. Phần áp dụng cho mọi tab (chọn dự án, tên hồ sơ) nằm trên hàng tab. Ô tìm kiếm và bộ lọc nằm dưới hàng tab, sát trên bảng, bắt đầu từ lề trái và ô tìm kiếm luôn đứng đầu.
 - Bảng rộng cuộn trong khung riêng, cột đầu ghim lại.
-- Card đứng cạnh nhau cao bằng nhau và thẳng mép dưới, kể cả khi một bên là nhiều card xếp chồng.
+- Card đứng cạnh nhau cao bằng nhau và thẳng mép dưới, kể cả khi một bên là nhiều card xếp chồng. Riêng khi bên phải là khung dính lúc cuộn thì mỗi bên cao theo nội dung của mình.
 
 **Thứ tự cho màn của Demand manager:** hồ sơ cần xử lý, danh sách đầy đủ, rồi đến số liệu chi tiết. Màn khác có việc cần xử lý cũng theo thứ tự này: danh sách rủi ro đứng trước biểu đồ, việc cần chú ý của dự án đứng trước dải chỉ số.
 
@@ -246,11 +246,11 @@ Dòng cần xử lý đứng trước. Bảng theo nhóm thì nhóm có dự án
 
 **Bố cục mẫu** (đã dựng ở hộp thư nhu cầu và hồ sơ):
 
-- **Hộp thư:** một hàng gồm ô tìm kiếm và nút tạo, một hàng bộ lọc (đầu tiên là "Cần xử lý"), rồi một bảng 10 dòng. Hồ sơ cần xử lý luôn đứng đầu bảng. Mỗi ô một dòng chữ.
+- **Hộp thư:** một hàng gồm ô tìm kiếm, nút chuyển "Cần xử lý" / "Tất cả", ô chọn trạng thái và nút tạo, rồi một bảng 10 dòng. Hồ sơ cần xử lý luôn đứng đầu bảng. Mỗi ô một dòng chữ.
 - **Chi tiết hồ sơ:** tên, trạng thái, mã và các nút nằm trên cùng của trang; rồi tiến độ duyệt đặt cạnh tóm tắt. Số ngày chờ và lý do trả lại nằm ngay tại bước duyệt liên quan, không có khối thông báo riêng.
 - **Biểu mẫu nhiều bước:** thanh bước ở trên, thanh nút Quay lại, Lưu nháp, Tiếp tục dính ở đáy. Dưới 640px có thêm dòng "Bước 2/7". Ở bước cuối, các mục còn thiếu nằm cạnh nút gửi.
 - **Danh sách và hàng đợi:** ô tìm kiếm và bộ lọc nằm sát trên bảng, số kết quả nằm ở phân trang dưới bảng và luôn viết dạng "1–10 / 24". Dưới 640px mỗi ô lọc chiếm trọn một hàng. Bảng xếp thành thẻ thì tên của dòng làm tiêu đề thẻ.
-- **Hàng đợi kèm quyết định** (Đổi ngân sách): danh sách chờ, khung quyết định của mục đang chọn, rồi mục đã quyết định. Từ 1280px khung quyết định nằm bên phải, card cao bằng cột trái và nội dung bên trong dính khi cuộn.
+- **Hàng đợi kèm quyết định** (Đổi ngân sách): danh sách chờ, khung quyết định của mục đang chọn, rồi mục đã quyết định. Từ 1280px khung quyết định nằm bên phải và dính khi cuộn.
 - **Rà soát và ra quyết định:** phần nhận diện hồ sơ, checklist, khung quyết định, rồi phần mở tại chỗ cho thông tin bổ sung. Từ 1280px khung quyết định nằm bên phải và dính khi cuộn. Khổ nhỏ hơn thì tiến độ dính ở đầu checklist. Mỗi khổ màn hình chỉ thấy một thanh tiến độ. Dữ liệu trả lời cho tiêu chí nào thì nằm ngay dưới tiêu chí đó. Cả phần trống thì báo một lần, thiếu một phần thì đánh dấu đúng mục.
 
 ## Elevation & Depth
@@ -282,6 +282,7 @@ Bản mới dùng Mantine. Mật độ, bo góc và trạng thái được đặ
 
 - **Shape:** bo 8px, chữ 14px độ đậm 500. Mặc định cao 32px, nút cạnh ô nhập cao bằng ô điều khiển.
 - **Primary:** nền xanh đậm, chữ trắng. Mỗi vùng thao tác có một nút chính.
+- **Biểu tượng:** chỉ dùng cho thao tác quen thuộc như thêm, đóng, tải, in, quay lại. Bước nghiệp vụ (khởi động dự án, giải phóng nhân sự) chỉ có chữ; không gắn hình minh hoạ như tên lửa.
 - **Hover / Focus:** nền đậm hơn khi rê chuột, vòng focus xanh nhìn rõ, nhích 1px khi nhấn.
 - **Khác:** `variant="default"` cho hành động phụ, `subtle` cho nút biểu tượng và liên kết trong bảng, `light` màu đỏ cho phá huỷ. Nút xác nhận phá huỷ trong hộp thoại dùng nền đỏ đặc.
 - **Cỡ:** `xs` 28px, `sm` 32px (mặc định), `md` bằng ô điều khiển, `lg` 48px (chỉ ở đăng nhập).
@@ -294,7 +295,7 @@ Bản mới dùng Mantine. Mật độ, bo góc và trạng thái được đặ
 - Bảng nhiều chỉ số ghi thẳng vấn đề vào ô, chỉ số bình thường để "—".
 - `ProjectTable`: danh sách dự án dùng chung cho màn Dự án và Danh mục.
 - `FlaggedDate`: ngày hoặc số tiền kèm chữ khi quá hạn, chậm, vượt mức hoặc có rủi ro. Bảng hẹp dùng `compact`: khổ rộng thay chữ bằng biểu tượng cảnh báo. Trạng thái bình thường chỉ đọc bằng trình đọc màn hình.
-- `FilterChips`: nhóm nút có `aria-pressed`, mục đang chọn nền xanh đậm.
+- **Chọn kiểu lọc:** hai hoặc ba cách xem dùng hằng ngày thì dùng `ViewToggle`. Trạng thái hoặc danh sách từ bốn mục thì dùng `Select`, đứng cạnh ô tìm kiếm. Không trải nhiều nút lọc thành một hàng riêng. Lựa chọn "Tất cả" luôn đứng đầu, kể cả khi mặc định là mục khác.
 - `NewsDot`: chấm đỏ 8px kèm chữ ẩn cho trình đọc màn hình.
 
 ### Khối và chỉ số
@@ -304,7 +305,7 @@ Bản mới dùng Mantine. Mật độ, bo góc và trạng thái được đặ
 - `RowOpener`: tên đối tượng là điểm mở của dòng. Chuyển trang thì là liên kết, mở hộp thoại thì là nút. Không thêm nút "Mở", "Xem" hay "Chi tiết" ở cuối dòng. Mũi tên cuối dòng nếu có chỉ để trang trí và không nhận Tab.
 - `RowMenu`: thao tác phụ của dòng nằm trong menu "⋯", mỗi mục có biểu tượng và chữ.
 - `RowAction`: nút có chữ cho bước nghiệp vụ cần thấy ngay trên dòng.
-- `IconAction`: nút chỉ có biểu tượng, luôn kèm tên truy cập và tooltip khi rê chuột hoặc focus. Chỉ dùng cho thao tác quen thuộc. Màn cảm ứng không có tooltip, nên thao tác khó đoán phải nằm trong `RowMenu` hoặc có chữ. Tạo, gửi duyệt, phê duyệt, trả về và từ chối luôn có chữ.
+- `IconAction`: nút chỉ có biểu tượng, luôn kèm tên truy cập và tooltip khi rê chuột hoặc focus. Chỉ dùng cho thao tác quen thuộc, gồm thu gọn và mở tất cả nhóm. Màn cảm ứng không có tooltip, nên thao tác khó đoán phải nằm trong `RowMenu` hoặc có chữ. Tạo, gửi duyệt, phê duyệt, trả về và từ chối luôn có chữ.
 
 ### Bấm cả thẻ
 
@@ -337,11 +338,23 @@ Nút nổi và nút góc dùng chung biểu tượng `PanelLeft`, nhấc lên 1p
 
 Mục đang mở có nền `sidebar-accent`, chữ trắng và vạch vàng. Mục có việc mới hiện chấm đỏ, mở ra thì chấm mất.
 
-`PageTabs` là nhóm nút trong trang, tab đang chọn nền trắng trên nền xám nhạt.
+`PageTabs` là nhóm nút trong trang, tab đang chọn nền trắng trên nền xám nhạt. Tab và `ViewToggle` có lề ngang 16px mỗi nhãn, các nhãn cách nhau 4px, nhóm nút lọc cách nhau 8px.
+
+### Record header
+
+Màn chi tiết của một hồ sơ hay dự án mở đầu bằng `RecordHeader`: tên (hoặc ô chọn dự án) và nút ở trên, thông tin nhận diện ở dưới. Mỗi thông tin là một cột, nhãn 12px ở trên, giá trị 14px đậm 500 ở dưới, các cột cách nhau bằng vạch mảnh. Chỗ hẹp thì xếp hai cột. Không viết nhãn và giá trị nối nhau thành một dòng chữ.
+
+### Rà soát tài chính
+
+Thứ tự: `RecordHeader`, một dải chỉ số, rồi tab. Bảng dòng tiền là một tab. Số liệu dùng màu chữ thường, số âm nhận biết bằng dấu trừ; chỉ cột năm hoàn vốn có nền `selected`. Trong tab chất lượng dữ liệu, tiêu chí chưa đạt nằm trên và là chỗ duy nhất dùng màu đỏ; tiêu chí đã đạt gập lại.
 
 ### Data table
 
 Đầu bảng cao 40px, chữ `muted-foreground` độ đậm 500, không nền. Mọi hàng cao 52px, vừa cho hai dòng chữ, nên hàng một dòng và hàng hai dòng cao bằng nhau. Chiều cao đặt một lần trong `src/theme/mantine.css`; bảng không tự đặt lề dọc cho ô. Nội dung cần ba dòng thì nới cột. `footer` là hàng tổng. Bảng tự lo bốn trạng thái: đang tải, lỗi, rỗng và không có kết quả lọc.
+
+Rê chuột lên một dòng thì cả dòng có nền xanh rất nhạt `row-hover`, bo 8px ở hai đầu; nhấn thì đậm hơn một bậc (`row-pressed`). Dòng đang chọn có thêm vạch xanh bên trái. Quy tắc nằm một chỗ trong `src/theme/mantine.css`, không đặt màu hover riêng cho từng bảng. Tên bản ghi không gạch chân khi rê chuột, vì cả dòng đã đổi nền. Dòng không phải bản ghi thì gắn `data-static`.
+
+Bảng có nhóm gập được dùng độ rộng cột cố định, nên gập hay mở nhóm không làm dịch cột.
 
 ### Feedback
 
@@ -353,7 +366,12 @@ Chuyển động chỉ để giải thích trạng thái hoặc quan hệ. Phong
 
 | Việc | Thời lượng |
 |---|---|
-| Rê chuột, menu, hộp thoại nhỏ | 100ms |
+| Rê chuột (nút, dòng, tab, menu) | 100ms |
+| Menu, danh sách thả xuống: mở, đóng | 120, 80ms |
+| Hộp thoại: mở, đóng | 180, 120ms |
+| Vào màn, đổi nội dung tab, thông báo hiện ra | 200ms |
+| Nền trắng của tab trượt sang tab mới | 200ms |
+| Chờ trước khi hiện skeleton | 120ms |
 | Đóng ngăn kéo | 150ms |
 | Mở vùng gập | 200ms |
 | Mở ngăn kéo | 250ms |
@@ -364,6 +382,9 @@ Chuyển động chỉ để giải thích trạng thái hoặc quan hệ. Phong
 - Đường cong chính: `cubic-bezier(0.2, 0, 0, 1)`. Vào thì chậm dần, ra thì nhanh dần.
 - Hình minh hoạ ở trang đăng nhập chạy một lần trong 1,4 giây. Đây là ngoại lệ duy nhất.
 - Bật giảm chuyển động thì bỏ dịch chuyển, nội dung hiện ngay. Mantine theo cùng quy tắc này (`respectReducedMotion`).
+- Vào màn thì nội dung mờ dần và nhích lên 6px, chạy một lần. Dòng của nhóm vừa mở chỉ mờ dần, không đẩy dòng khác.
+- Bấm menu thì mục đó sáng ngay. Màn mới chưa tới sau 120ms thì hiện `PageSkeleton` đúng dạng màn sắp mở (danh sách, tổng quan, chi tiết). Không dùng dòng chữ "Đang tải" cho cả màn.
+- Quy tắc nằm một chỗ trong `src/theme/motion.css`. Thêm chuyển động bằng `data-reveal`, `data-fold`, `data-chevron`; nhóm tab dùng `TabList`.
 - CSS đang đủ dùng. Thêm thư viện chuyển động phải hỏi trước.
 
 ## Do's and Don'ts

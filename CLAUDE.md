@@ -41,7 +41,8 @@ Chuẩn chung là [../CLAUDE.md](../CLAUDE.md). Các quy tắc dưới đây do 
 7. **Bấm được cả thẻ, cả dòng.** Thẻ hoặc dòng có một hành động mở hay chuyển trang thì bấm chỗ nào trên đó cũng chạy hành động ấy. Đánh dấu nút hoặc liên kết đó bằng `data-card-action`, thẻ bằng `data-card` (dòng bảng không cần). Không đánh dấu nút làm đổi dữ liệu.
 8. **Nhất quán, không lệch thấp cao.** Cùng loại thì cùng kích thước, vị trí và thứ tự ở mọi màn.
    - Card đứng cạnh nhau cao bằng nhau. Lưới card không dùng `items-start`. Một bên là nhiều card xếp chồng thì card cuối giãn ra để hai cột thẳng mép dưới.
-   - Khung dính khi cuộn: card kéo hết chiều cao cột, phần nội dung bên trong mới `sticky`.
+   - Ngoại lệ: bên phải là khung dính khi cuộn thì mỗi bên cao theo nội dung của mình. Lưới dùng `items-start`, chính khung đó `sticky`.
+   - Gập, mở không làm dịch cột hay nhảy trang. Bảng có nhóm gập được thì dùng `table-fixed` và đặt độ rộng cho cột; vị trí cuộn do `useSteadyScroll` ở khung app giữ.
    - Mọi dòng của mọi bảng cao bằng nhau, theo `--table-row-height`. Không đặt `py-*` hay chiều cao riêng cho ô. Nội dung một ô tối đa hai dòng; dài hơn thì nới cột.
    - Ngoại lệ: dòng xếp thành thẻ trên điện thoại cao theo nội dung, và bảng số nhỏ đặt trong thẻ (dòng tiền theo năm).
 

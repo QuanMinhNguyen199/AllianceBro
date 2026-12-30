@@ -3,14 +3,13 @@
 import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button, Select, Textarea } from "@mantine/core";
-import { ArrowLeft, Rocket } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { RowOpener } from "@/components/shared/data-table/row-actions";
 import { PageHeader } from "@/components/shared/display/page-header";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { DatePicker } from "@/components/shared/forms/date-picker";
 import { EMPTY_VALUE, formatDate, formatMoney } from "@/lib/formatters";
-import { cn } from "@/lib/utils";
 import { validateKickoff, type KickoffCandidate, type KickoffError, type KickoffForm, type KickoffQueue } from "./lifecycle-model";
 import { Section } from "@/components/shared/display/section";
 import { StatCard, StatStrip } from "@/components/shared/display/stat-card";
@@ -55,7 +54,7 @@ export function KickoffScreen({ data, selectedId, onSelect, onStart, notice }: K
             {waiting.map((w) => {
               const isSelected = w.projectId === selected?.projectId;
               return (
-                <li key={w.projectId} data-card className={cn("flex flex-wrap items-center justify-between gap-3 px-4 py-3", isSelected && "bg-selected")}>
+                <li key={w.projectId} data-card data-selected={isSelected || undefined} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-48 flex-1"><RowOpener aria-pressed={isSelected} onClick={() => onSelect(w.projectId)}>{w.code + " · " + w.name}</RowOpener></div>
                   <span className="w-40 whitespace-nowrap">{managerName(w.projectManagerId) ?? t("notAssigned")}</span>
                   <span className="w-24 whitespace-nowrap tabular-nums">{w.plannedStart ? formatDate(w.plannedStart, locale) : t("startNotSet")}</span>
@@ -182,7 +181,7 @@ function KickoffFormCard({ candidate: c, managers, onStart }: { candidate: Kicko
       )}
       {!onStart && <p className="text-body text-ink-secondary">{t("noPermission")}</p>}
       <div>
-        <Button type="submit" disabled={!onStart} leftSection={<Rocket aria-hidden />}>
+        <Button type="submit" disabled={!onStart}>
           {t("submit")}
         </Button>
       </div>

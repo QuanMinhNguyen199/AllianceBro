@@ -2,24 +2,12 @@ import type { ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 import { DataTable } from "@/components/shared/data-table/data-table";
+import { FactStrip, RecordHeader } from "@/components/shared/display/record-header";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { architectureCosts } from "./architecture-demo";
 import { dueDate } from "./demo";
 import { panel } from "./review-components";
 import type { ReviewRequest } from "./review-queue";
-
-function Facts({ rows }: { rows: readonly (readonly [string, string])[] }) {
-  return (
-    <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-      {rows.map(([label, value]) => (
-        <div key={label} className="flex gap-2">
-          <dt className="shrink-0 text-muted-foreground">{label}</dt>
-          <dd className="font-medium">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 // Which case this is and by when it needs an answer. Everything else waits in ArchitectureExtras.
 export function ArchitectureHeader({ item, actions }: { item: ReviewRequest; actions?: ReactNode }) {
@@ -29,19 +17,11 @@ export function ArchitectureHeader({ item, actions }: { item: ReviewRequest; act
   const { decision } = item;
   const date = (value: number | Date) => fmt.dateTime(value, { day: "2-digit", month: "2-digit", year: "numeric" });
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0 space-y-2">
-        <h1 className="text-page-title font-semibold wrap-anywhere">{item.form.name}</h1>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-          <StatusBadge tone={decision?.result === "return" ? "danger" : "neutral"} label={t(decision?.result ?? "pendingArch")} />
-          <Facts rows={[
-            [d("code"), item.code],
-            decision ? [t("date"), date(decision.at)] : [t("due"), date(item.dueAt ?? dueDate(item.submittedAt))],
-          ]} />
-        </div>
-      </div>
-      {actions}
-    </header>
+    <RecordHeader title={item.form.name} actions={actions} facts={[
+      { label: d("status"), value: <StatusBadge tone={decision?.result === "return" ? "danger" : "neutral"} label={t(decision?.result ?? "pendingArch")} /> },
+      { label: d("code"), value: item.code },
+      decision ? { label: t("date"), value: date(decision.at) } : { label: t("due"), value: date(item.dueAt ?? dueDate(item.submittedAt)) },
+    ]} />
   );
 }
 
@@ -58,16 +38,16 @@ export function ArchitectureExtras({ item, reviewer }: { item: ReviewRequest; re
     <details className={panel + " group"}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-card-title font-semibold hover:text-primary [&::-webkit-details-marker]:hidden">
         {t("extras")}
-        <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground group-open:rotate-180" />
+        <ChevronDown data-chevron aria-hidden className="size-4 shrink-0 text-muted-foreground group-open:rotate-180" />
       </summary>
       <div className="mt-4 space-y-5">
-        <Facts rows={[
-          [d("version"), d("revision", { number: item.revision })],
-          [t("round"), String(item.round ?? 1)],
-          [d("owner"), form.owner],
-          [b("sponsor"), form.sponsor || "—"],
-          [t("horizon"), `${year}–${year + 4}`],
-          [t("reviewer"), reviewer],
+        <FactStrip facts={[
+          { label: d("version"), value: "V" + item.revision },
+          { label: t("round"), value: String(item.round ?? 1) },
+          { label: d("owner"), value: form.owner },
+          { label: b("sponsor"), value: form.sponsor || "—" },
+          { label: t("horizon"), value: `${year}–${year + 4}` },
+          { label: t("reviewer"), value: reviewer },
         ]} />
         {[
           { title: t("resourceBudget"), total: project, rows: resources.map(r => ({

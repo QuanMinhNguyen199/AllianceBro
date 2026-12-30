@@ -5,7 +5,7 @@
 ## Mẫu dùng trong bảng
 
 ```tsx
-<tr className="border-b border-border hover:bg-row-hover active:bg-row-pressed">
+<tr className="border-b border-border">
   <td className="px-4 text-body text-foreground">{name}</td>
   <td className="px-4">
     <StatusBadge label={statusLabel} tone="review" />
@@ -25,7 +25,7 @@ Bảng nghiệp vụ dùng `DataTable`, mẫu trên chỉ dành cho bảng đặ
 | Chữ phụ, chú thích | `text-ink-secondary`, `text-muted-foreground` |
 | Nút chính | `bg-primary text-primary-foreground hover:bg-primary-hover` |
 | Ô nhập | `h-control border border-input` |
-| Hàng bảng | `hover:bg-row-hover active:bg-row-pressed` |
+| Hàng bảng | có sẵn trong `src/theme/mantine.css`, không thêm class |
 | Mục đang chọn | `bg-selected border border-selected-border` |
 | Thanh bên | `bg-sidebar text-sidebar-foreground`, chữ phụ `text-sidebar-muted` |
 | Menu đang chọn | `bg-sidebar-accent text-sidebar-accent-foreground`, vạch `bg-sidebar-marker` |

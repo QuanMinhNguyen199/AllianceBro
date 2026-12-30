@@ -159,12 +159,12 @@
       "PUSHED_BY_PM": "PM đẩy lên",
       "MILESTONE_MISSED": "Mốc bị trễ",
       "MILESTONE_OVERDUE": "Mốc quá hạn",
-      "RAID_HIGH": "Rủi ro hoặc vấn đề cao",
+      "RAID_HIGH": "Rủi ro, vấn đề cao",
       "STATUS_RED": "Báo cáo tình trạng",
-      "SPEND_AHEAD": "Chi nhanh hơn kế hoạch",
-      "SPEND_BEHIND": "Chi chậm hơn kế hoạch",
+      "SPEND_AHEAD": "Chi vượt tiến độ",
+      "SPEND_BEHIND": "Chi chậm tiến độ",
       "MILESTONE_AT_RISK": "Mốc có rủi ro",
-      "RAID_MEDIUM": "Rủi ro hoặc vấn đề trung bình"
+      "RAID_MEDIUM": "Rủi ro, vấn đề trung bình"
     },
     "exposureMode": {
       "R": "Rủi ro",
@@ -206,8 +206,8 @@
     "colStatus": "Trạng thái",
     "sharedBenefits": "chia ở cấp hồ sơ đề xuất đầu tư",
     "benefitStatus": {
-      "STOPPED": "Đã dừng: lợi ích có rủi ro",
-      "CLOSED": "Đã đóng: giai đoạn hiện thực hoá",
+      "STOPPED": "Đã dừng, lợi ích rủi ro",
+      "CLOSED": "Đã đóng, đang thu lợi ích",
       "RUNNING": "Đang triển khai"
     },
     "exceptionsTitle": "Ngoại lệ danh mục",
@@ -223,7 +223,7 @@
       "RAID_EXPOSURE": "Mức độ RAID",
       "LATE_MILESTONE": "Mốc trễ",
       "REPORT_OVERDUE": "Báo cáo quá hạn",
-      "CLOSURE_CANDIDATE": "Ứng viên đóng dự án",
+      "CLOSURE_CANDIDATE": "Có thể đóng",
       "CLOSE_OUT": "Quyết toán còn tồn"
     },
     "exceptionsEmpty": "Không có ngoại lệ nào.",
@@ -243,7 +243,7 @@
       "SUBMITTED": "Đã gửi",
       "UNDER_REVIEW": "Đang xem xét",
       "DECIDED": "Đã quyết định",
-      "WITHDRAWN": "Đã trả lại hoặc rút"
+      "WITHDRAWN": "Trả lại hoặc rút"
     },
     "decisionBy": {
       "PFM": "Quản lý danh mục",

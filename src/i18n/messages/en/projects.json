@@ -35,14 +35,14 @@
       "MILESTONE_OVERDUE": "Milestone overdue",
       "RAID_HIGH": "High risk or issue",
       "STATUS_RED": "Status report",
-      "SPEND_AHEAD": "Spend ahead of plan",
-      "SPEND_BEHIND": "Spend behind plan",
+      "SPEND_AHEAD": "Spend ahead",
+      "SPEND_BEHIND": "Spend behind",
       "MILESTONE_AT_RISK": "Milestone at risk",
       "RAID_MEDIUM": "Medium risk or issue"
     },
     "projectsTitle": "Projects",
     "groupByPortfolio": "By portfolio",
-    "groupByModel": "By delivery model",
+    "groupByModel": "By model",
     "search": "Search code or name",
     "lifecycleLabel": "Lifecycle",
     "lifecycleFilter": {

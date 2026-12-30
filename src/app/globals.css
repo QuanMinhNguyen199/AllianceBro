@@ -5,6 +5,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "../theme/mantine.css";
+@import "../theme/motion.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -125,8 +126,8 @@
   --border: #e3e7ed;
   --input: #868d99;
   --ring: var(--primary);
-  --row-hover: rgb(65 104 170 / 8%);
-  --row-pressed: rgb(65 104 170 / 14%);
+  --row-hover: #f0f5fe;
+  --row-pressed: #e0eafb;
   --selected: var(--accent);
   --selected-border: var(--primary);
 

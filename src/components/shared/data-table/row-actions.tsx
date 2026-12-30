@@ -5,6 +5,7 @@ import { useRef, type ComponentProps, type ReactNode } from "react";
 import { ActionIcon, Button, Menu, Tooltip, UnstyledButton } from "@mantine/core";
 import { Ellipsis } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { LinkSignal } from "@/components/nav-pending";
 import { noOrphan } from "@/lib/no-orphan";
 import { cn } from "@/lib/utils";
 
@@ -16,12 +17,12 @@ type RowOpenerProps = RowTarget & Pick<ComponentProps<"button">, "aria-pressed" 
 export function RowOpener({ href, onClick, className, children, ...aria }: RowOpenerProps) {
   const props = {
     "data-card-action": true,
-    className: cn("inline-block rounded-sm text-left font-semibold wrap-anywhere text-primary hover:underline", className),
+    className: cn("inline-block rounded-sm text-left font-semibold wrap-anywhere text-primary", className),
   } as const;
   const name = typeof children === "string" ? noOrphan(children) : children;
   return href === undefined
     ? <UnstyledButton {...props} {...aria} onClick={onClick}>{name}</UnstyledButton>
-    : <Link {...props} href={href}>{name}</Link>;
+    : <Link {...props} href={href}>{name}<LinkSignal href={href} /></Link>;
 }
 
 interface RowActionProps {
@@ -36,7 +37,7 @@ export function RowAction({ label, context, href, onClick, opensRow = false }: R
   const props = { variant: "subtle", "aria-label": label + " · " + context, "data-card-action": opensRow || undefined } as const;
   return href === undefined
     ? <Button {...props} onClick={onClick}>{label}</Button>
-    : <Button {...props} component={Link} href={href}>{label}</Button>;
+    : <Button {...props} component={Link} href={href}>{label}<LinkSignal href={href} /></Button>;
 }
 
 export type RowMenuItem = RowTarget & { label: string; icon?: ReactNode; danger?: boolean };

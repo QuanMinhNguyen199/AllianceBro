@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@mantine/core";
-import { Archive, FileText, Rocket } from "lucide-react";
+import { Archive, FileText } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { DashboardTable } from "@/components/shared/data-table/dashboard-table";
 import type { DataTableColumn } from "@/components/shared/data-table/data-table";
@@ -78,7 +78,7 @@ export function ProjectOverview({ data, closure, focus = null }: { data: Project
           items={sortAttention(data.attention).map((item) => ({ ...item, label: t(`alert.${item.kind}`) }))}
           actions={
             data.awaitingKickoff > 0 && (
-              <Button component={Link} href="/projects/kickoff" size="md" leftSection={<Rocket aria-hidden />}>{t("kickoffAction")}</Button>
+              <Button component={Link} href="/projects/kickoff" size="md">{t("kickoffAction")}</Button>
             )
           }
         />

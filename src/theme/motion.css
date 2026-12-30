@@ -1,0 +1,72 @@
+/* Motion of the new UI, see "Motion" in DESIGN.md. [data-page] exists in the new shell only. */
+@keyframes page-in {
+  from { opacity: 0; translate: 0 6px; }
+}
+@keyframes reveal-in {
+  from { opacity: 0; translate: 0 -4px; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes dot-in {
+  from { scale: 0; }
+}
+
+@layer components {
+  /* Colour only, so these also run with reduced motion. */
+  .mantine-Button-root,
+  .mantine-ActionIcon-root,
+  .mantine-NavLink-root,
+  .mantine-Tabs-tab,
+  .mantine-Input-input,
+  .mantine-Table-tbody > .mantine-Table-tr > .mantine-Table-td {
+    transition: background-color 100ms ease-out, border-color 100ms ease-out, color 100ms ease-out;
+  }
+  [data-page] :is(summary, button) > svg[data-chevron] {
+    transition: rotate 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  /* Rows of an opened group. Opacity only: the rows below must not wait for them. */
+  [data-page] tr[data-fold] {
+    animation: fade-in 200ms ease-out backwards;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-page] > *,
+    [data-page-skeleton] {
+      animation: page-in 200ms cubic-bezier(0.2, 0, 0, 1) backwards;
+    }
+    [data-page] .mantine-Tabs-panel > * {
+      animation: fade-in 200ms ease-out backwards;
+    }
+    [data-page] :is([data-reveal], [role="alert"], [role="status"]:not(.sr-only)) {
+      animation: reveal-in 200ms cubic-bezier(0.2, 0, 0, 1) backwards;
+    }
+    [data-news-dot] {
+      animation: dot-in 200ms cubic-bezier(0.2, 0, 0, 1) backwards;
+    }
+    /* Browsers without ::details-content open at once, as before. */
+    [data-page] details {
+      interpolate-size: allow-keywords;
+    }
+    [data-page] details::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      overflow-clip-margin: 4px;
+      opacity: 0;
+      transition: block-size 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms ease-out, content-visibility 200ms allow-discrete;
+    }
+    [data-page] details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-page] tr[data-fold] {
+      animation: none;
+    }
+    [data-page] svg[data-chevron] {
+      transition: none;
+    }
+  }
+}

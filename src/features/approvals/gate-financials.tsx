@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Tabs } from "@mantine/core";
-import { Check, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { ApprovalTrail } from "./approval-trail";
-import { FinanceQuality } from "./finance-panels";
+import { FinanceFlow, FinanceQuality } from "./finance-panels";
 import type { financeChecks } from "./finance-quality";
 import { useFormatter, useTranslations } from "next-intl";
+import { noOrphan } from "@/lib/no-orphan";
+import { TabList } from "@/components/shared/interaction/tab-list";
 import { DataTable } from "@/components/shared/data-table/data-table";
 import { panel } from "./review-components";
 import type { ReviewRequest } from "./review-queue";
@@ -18,8 +21,9 @@ export function GateFinancials({ item, checks, boardReviewer }: { boardReviewer?
   const fmt = useFormatter();
   const { totals, resources, financialLines, stale, summaryOnly, currency, mock } = gateDetails(item, !!checks);
   const board = boardReviewer !== undefined;
+  const [tab, setTab] = useState(board ? "trail" : checks ? "quality" : "project");
   const passed = checks?.every(check => check.ok) ?? true;
-  const QualityIcon = passed ? Check : TriangleAlert;
+  const flow = (board || !!checks) && item.plan.simulated;
   const money = (amount?: number, unit = currency) =>
     amount == null || !Number.isFinite(amount) ? "—" : fmt.number(amount) + " " + unit;
   const rowsFor = (key: typeof groups[number]) => {
@@ -50,35 +54,43 @@ export function GateFinancials({ item, checks, boardReviewer }: { boardReviewer?
       };
     });
   };
-  if (!totals && (mock || board || (checks && item.financeDecision && !item.plan.projects.length))) return <p className={panel}>{t("ownerOnly")}</p>;
+  if (!totals && (mock || board || (checks && item.financeDecision && !item.plan.projects.length))) return <section className={panel + " space-y-4"}>
+    <p>{t("ownerOnly")}</p>
+    {flow && <FinanceFlow item={item} board={board} />}
+  </section>;
   return <>
-    <StatStrip className="[&>*]:flex-[1_1_30%] min-[1700px]:[&>*]:flex-[1_1_10rem]">
+    {stale && !checks && <p className="flex items-center gap-2 text-sm font-medium text-warning">
+      <TriangleAlert aria-hidden className="size-4 shrink-0" />{t("rerunCost")}
+    </p>}
+    <StatStrip className="[&>*]:flex-[1_1_8rem]">
       {([
         ["NPV", money(totals?.npv)],
-        [stale ? t("rerunCost") : b("project"), money(totals?.project)],
-        [board || checks ? b("costs") : t("opHorizon"), money(totals?.costs)],
-        [board || checks ? b("benefits") : t("benefitHorizon"), money(totals?.benefits)],
+        [b("project"), money(totals?.project)],
+        [b("costs"), money(totals?.costs)],
+        [b("benefits"), money(totals?.benefits)],
         [b("payback"), totals?.months == null ? "—" : t("months", { count: totals.months })],
       ] as const).map(([label, value], index) => (
         <StatCard key={label} label={label} value={value}
-          className={(index === 1 && stale ? "[&_dt]:text-danger " : "") + (index === 0 && totals && totals.npv < 0 ? "[&_dd]:text-danger" : "")} />
+          className={index === 0 && totals && totals.npv < 0 ? "[&_dd]:text-danger" : undefined} />
       ))}
     </StatStrip>
-    <Tabs defaultValue={board ? "trail" : checks ? "quality" : "project"}
-      className={"min-w-0 space-y-3 rounded-lg border bg-card p-3 " + (checks && !passed ? "has-[[data-quality]:not([style*=none])]:border-warning-border has-[[data-quality]:not([style*=none])]:bg-warning-subtle" : "")}>
-      <Tabs.List aria-label={b("summary")} className="w-fit">
+    <Tabs value={tab} onChange={next => next && setTab(next)}
+      className="min-w-0 space-y-3 rounded-lg border bg-card p-4">
+      <TabList value={tab} aria-label={b("summary")} className="w-fit">
         {board && <Tabs.Tab value="trail">{t("trail")}</Tabs.Tab>}
-        {checks && <Tabs.Tab value="quality" leftSection={<QualityIcon aria-hidden className={"size-4 " + (passed ? "text-success" : "text-warning")} />}>{t("qualityTab")}</Tabs.Tab>}
+        {checks && <Tabs.Tab value="quality" leftSection={!passed && <TriangleAlert aria-hidden className="size-4 text-warning" />}>{t("qualityTab")}</Tabs.Tab>}
+        {flow && <Tabs.Tab value="flow">{t("flowTab")}</Tabs.Tab>}
         {groups.map(key => <Tabs.Tab key={key} value={key}>{b(key)}</Tabs.Tab>)}
-      </Tabs.List>
+      </TabList>
       {board && <Tabs.Panel value="trail"><ApprovalTrail item={item} reviewer={boardReviewer} /></Tabs.Panel>}
-      {checks && <Tabs.Panel value="quality" data-quality><FinanceQuality checks={checks} /></Tabs.Panel>}
+      {checks && <Tabs.Panel value="quality"><FinanceQuality checks={checks} /></Tabs.Panel>}
+      {flow && <Tabs.Panel value="flow" className="min-w-0"><FinanceFlow item={item} board={board} /></Tabs.Panel>}
       {groups.map(key => (
         <Tabs.Panel key={key} value={key} className="min-w-0">
           <DataTable caption={b(key)} rows={rowsFor(key).map((row, id) => ({ ...row, id }))} getRowId={r => String(r.id)}
             columns={[
-              { id: "name", header: t("costLine"), cell: r => r.name },
-              { id: "detail", header: t("costDetail"), className: "w-[34%]", cell: r => r.detail },
+              { id: "name", header: t("costLine"), className: "min-w-72", cell: r => noOrphan(r.name) },
+              { id: "detail", header: t("costDetail"), className: "w-[34%] whitespace-nowrap", cell: r => r.detail },
               { id: "amount", header: t("costAmount"), align: "right", className: "w-36 whitespace-nowrap font-semibold", cell: r => r.value },
             ]} />
           {key === "costs" && !item.plan.operating && <p>{item.plan.reason}</p>}

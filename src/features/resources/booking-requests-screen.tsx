@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Button, Select, Switch, Table } from "@mantine/core";
-import { UserMinus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { TableFrame } from "@/components/shared/data-table/table-frame";
 import { PageTabs } from "@/components/page-tabs";
@@ -271,7 +270,7 @@ function Outlook({ weeks, rows }: { weeks: string[]; rows: BookingQueue["outlook
       <TableFrame className="tabular-nums">
         <caption className="sr-only">{t("outlookTitle")}</caption>
         <Table.Thead>
-          <Table.Tr className="border-0 hover:bg-transparent">
+          <Table.Tr className="border-0">
             <Table.Th className="sticky left-0 z-10 w-44 min-w-28 bg-card pl-0 font-medium text-ink-secondary">
               {t("colName")}
             </Table.Th>
@@ -284,7 +283,7 @@ function Outlook({ weeks, rows }: { weeks: string[]; rows: BookingQueue["outlook
         </Table.Thead>
         <Table.Tbody>
           {rows.map((row) => (
-            <Table.Tr key={row.person} className="border-0 hover:bg-transparent">
+            <Table.Tr data-static key={row.person} className="border-0">
               <Table.Td className="sticky left-0 z-10 bg-card pl-0 font-medium whitespace-normal wrap-anywhere">{row.person}</Table.Td>
               {row.confirmed.map((confirmed, i) => {
                 const label = t("outlookCell", { confirmed: pct(confirmed), requested: pct(row.requested[i]) });
@@ -326,7 +325,7 @@ function ReleasesTable({ onRelease, ...props }: ListProps<ReleaseRequest> & { on
             align: "center" as const,
             className: "w-px @max-3xl:ml-auto @max-3xl:w-auto",
             cell: (r: ReleaseRequest) => (
-              <Button size="xs" variant="default" className="text-primary" onClick={() => onRelease(r)} leftSection={<UserMinus aria-hidden />}>
+              <Button size="xs" variant="default" className="text-primary" onClick={() => onRelease(r)}>
                 {t("release")}
               </Button>
             ),

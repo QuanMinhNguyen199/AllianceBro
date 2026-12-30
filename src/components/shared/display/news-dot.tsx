@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export function NewsDot({ className }: { className?: string }) {
   const t = useTranslations("shared");
   return (
-    <span className={cn("relative size-2 shrink-0 rounded-full bg-notify", className)}>
+    <span data-news-dot className={cn("relative size-2 shrink-0 rounded-full bg-notify", className)}>
       <span className="sr-only">{t("hasNew")}</span>
     </span>
   );

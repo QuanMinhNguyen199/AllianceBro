@@ -142,7 +142,6 @@
     line-height: 1.25rem;
     --table-border-color: var(--border);
     border-color: var(--border);
-    --table-hover-color: color-mix(in srgb, var(--muted) 60%, transparent);
   }
   .mantine-Table-tr {
     border-color: var(--border);
@@ -198,10 +197,12 @@
   }
 
   .mantine-SegmentedControl-label {
+    padding: 0.25rem 1rem;
     line-height: 1.25rem;
     color: var(--ink-secondary);
   }
   .mantine-SegmentedControl-root {
+    gap: 0.25rem;
     max-width: 100%;
     background-color: var(--muted);
   }
@@ -228,6 +229,8 @@
   }
 
   .mantine-Tabs-list {
+    position: relative;
+    isolation: isolate;
     flex-wrap: nowrap;
     max-width: 100%;
     overflow-x: auto;
@@ -238,9 +241,10 @@
     scrollbar-width: none;
   }
   .mantine-Tabs-tab {
+    position: relative;
     flex-shrink: 0;
     height: 2rem;
-    padding: 0 0.75rem;
+    padding: 0 1rem;
     border-radius: 0.375rem;
     font-weight: 500;
     white-space: nowrap;
@@ -250,9 +254,19 @@
     background-color: transparent;
     color: var(--primary);
   }
+  /* The marker is a layer of its own, so it can slide under the labels (see tab-list.tsx). */
   .mantine-Tabs-tab[data-active] {
-    background-color: var(--card);
     color: var(--primary);
+  }
+  .mantine-Tabs-tab[data-active]::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    z-index: -1;
+    width: 100%;
+    border-radius: inherit;
+    background-color: var(--card);
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   }
   .mantine-Tabs-tab:focus-visible {
@@ -271,15 +285,48 @@
   :is([data-card], tbody > tr):has([data-card-action]:not(:disabled)) {
     cursor: pointer;
   }
-  tbody > tr:has([data-card-action]:not(:disabled)):hover,
-  li[data-card]:has([data-card-action]:not(:disabled)):hover {
+  /* The colour sits behind the item, so its corners round without bending the line above. */
+  li[data-card] {
+    position: relative;
+    isolation: isolate;
+  }
+  li[data-card][data-selected] {
+    background-color: var(--selected);
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+  li[data-card]:not([data-selected]):has([data-card-action]:not(:disabled))::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--radius);
+  }
+  li[data-card]:has([data-card-action]:not(:disabled)):hover::before {
     background-color: var(--row-hover);
   }
-  tbody > tr:has([data-card-action]:not(:disabled)):active,
-  li[data-card]:has([data-card-action]:not(:disabled)):active {
+  li[data-card]:has([data-card-action]:not(:disabled)):active::before {
     background-color: var(--row-pressed);
   }
   [data-card]:not(tr, li):has([data-card-action]:not(:disabled)):hover {
     border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  }
+}
+
+/* Row hover: one soft colour with round ends, over pinned cells too. A row that is not a record sets data-static;
+   a table that stacks its rows turns the cells off with --cell-hover and colours the row itself. */
+@layer utilities {
+  .mantine-Table-tbody > .mantine-Table-tr:not([data-static]):hover > .mantine-Table-td {
+    background-color: var(--cell-hover, var(--row-hover));
+  }
+  .mantine-Table-tbody > .mantine-Table-tr:has([data-card-action]:not(:disabled)):active > .mantine-Table-td {
+    background-color: var(--cell-hover, var(--row-pressed));
+  }
+  .mantine-Table-tbody > .mantine-Table-tr > .mantine-Table-td:first-child {
+    border-start-start-radius: var(--radius);
+    border-end-start-radius: var(--radius);
+  }
+  .mantine-Table-tbody > .mantine-Table-tr > .mantine-Table-td:last-child {
+    border-start-end-radius: var(--radius);
+    border-end-end-radius: var(--radius);
   }
 }

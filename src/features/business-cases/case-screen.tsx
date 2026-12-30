@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { PageSkeleton } from "@/components/shared/feedback/page-skeleton";
 import { NoAccess } from "@/components/no-access";
 import { useMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
@@ -25,7 +26,7 @@ export function CaseScreen({ initial, edit, id }: { initial: Demand[] | null; ed
   const { rows, drafts, save, revise } = useCases(initial);
   if (!can(me, "demand.read") || !can(me, "business-case.read")) return <NoAccess />;
   if (!initial) return <p>{t("demands.unavailable")}</p>;
-  if (!rows) return <p role="status">{t("common.loading")}</p>;
+  if (!rows) return <PageSkeleton />;
   const row = latestRows(rows).find((item) => item.code === id);
   if (id && !row) return (
     <div role="alert">

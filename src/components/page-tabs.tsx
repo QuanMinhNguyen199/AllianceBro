@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Tabs } from "@mantine/core";
+import { TabList } from "@/components/shared/interaction/tab-list";
 import { NewsDot } from "@/components/shared/display/news-dot";
 import { useNews } from "@/hooks/use-news";
 
@@ -31,14 +32,14 @@ export function PageTabs({ label, tabs, value, onChange, scope = "", header, act
   return (
     <Tabs value={value} onChange={(next) => { if (next) onChange(next); }} className="flex min-w-0 shrink-0 flex-col gap-4 lg:gap-5">
       {header && <div className="@container min-w-0">{header}</div>}
-      <div className="flex min-w-0 flex-col gap-3">
-        <Tabs.List aria-label={label} className="self-start">
+      <div className="flex min-w-0 flex-col gap-4">
+        <TabList value={value} aria-label={label} className="self-start">
           {tabs.map((tab) => (
             <Tabs.Tab key={tab.value} value={tab.value} rightSection={news.has(keyOf(tab.value)) && <NewsDot />}>
               {tab.label}
             </Tabs.Tab>
           ))}
-        </Tabs.List>
+        </TabList>
         {actions}
       </div>
       <Tabs.Panel value={value} className="flex min-w-0 flex-col gap-4 outline-none lg:gap-5">

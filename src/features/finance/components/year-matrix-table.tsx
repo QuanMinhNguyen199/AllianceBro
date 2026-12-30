@@ -44,7 +44,7 @@ export function YearMatrixTable({ caption, firstHeader, years, rows, totals, gra
       <TableFrame>
         <caption className="sr-only">{caption}</caption>
         <Table.Thead>
-          <Table.Tr className="hover:bg-transparent">
+          <Table.Tr>
             <Table.Th className={cn(budgetHead, pinned, "bg-card")}>
               {noOrphan(firstHeader)}
             </Table.Th>
@@ -58,7 +58,7 @@ export function YearMatrixTable({ caption, firstHeader, years, rows, totals, gra
         </Table.Thead>
         <Table.Tbody>
           {rows.map((r) => (
-            <Table.Tr key={r.id} className="hover:bg-row-hover">
+            <Table.Tr key={r.id}>
               <Table.Td className={cn(pinned, "bg-card text-body")}>{r.label}</Table.Td>
               {r.amounts.map((a, i) => (
                 <Table.Td key={years[i]} className={cn(yearClass(years[i]), "text-body")}>
@@ -71,7 +71,7 @@ export function YearMatrixTable({ caption, firstHeader, years, rows, totals, gra
         </Table.Tbody>
         {totals && (
           <Table.Tfoot>
-            <Table.Tr className="hover:bg-transparent">
+            <Table.Tr>
               <Table.Td className={cn(pinned, "bg-muted text-body font-semibold")}>{t("total")}</Table.Td>
               {totals.map((a, i) => (
                 <Table.Td key={years[i]} className={cn(yearClass(years[i]), "text-body font-semibold")}>

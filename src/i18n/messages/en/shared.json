@@ -44,8 +44,8 @@
     "GREEN": "On track",
     "NONE": "Not reported",
     "group": {
-      "RED": "{count, plural, one {# project needs action} other {# projects need action}}",
-      "AMBER": "{count, plural, one {# project to watch} other {# projects to watch}}"
+      "RED": "{count, plural, one {# needs action} other {# need action}}",
+      "AMBER": "{count, plural, other {# to watch}}"
     },
     "cause": {
       "schedule": "Schedule",

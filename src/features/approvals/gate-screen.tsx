@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@mantine/core";
 import { ArrowLeft } from "lucide-react";
+import { PageSkeleton } from "@/components/shared/feedback/page-skeleton";
 import { NoAccess } from "@/components/no-access";
 import { useMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
@@ -33,7 +34,7 @@ export function GateScreen({ initial, gate }: { gate: Exclude<Gate, "architectur
   const [message, setMessage] = useState("");
   if (!can(me, permission) || !can(me, "demand.read") || !can(me, "business-case.read")) return <NoAccess />;
   if (!initial) return <p>{d("unavailable")}</p>;
-  if (!rows) return <p role="status">{t("loading")}</p>;
+  if (!rows) return <PageSkeleton />;
 
   const examples = board ? boardHistory : finance ? financeHistory : ownerHistory;
   const { waiting, reviewed } = reviewQueue(gate, rows, drafts, examples);

@@ -105,7 +105,7 @@ export function OpenTasks({ tasks, complete }: OpenTasksProps) {
         rows={rows}
         columns={columns}
         empty={<p className="p-6 text-center text-muted-foreground">{t("empty")}</p>}
-        className="max-md:[&_thead]:sr-only max-md:[&_tbody_tr]:flex max-md:[&_tbody_tr]:h-auto
+        className="max-md:[&_thead]:sr-only max-md:[--cell-hover:transparent] max-md:[&_tbody_tr]:rounded-lg max-md:[&_tbody_tr]:px-3 max-md:[&_tbody_tr:hover]:bg-row-hover max-md:[&_tbody_tr]:flex max-md:[&_tbody_tr]:h-auto
           max-md:[&_tbody_tr]:flex-wrap max-md:[&_tbody_tr]:items-center max-md:[&_tbody_tr]:gap-x-3
           max-md:[&_tbody_tr]:py-2 max-md:[&_tbody_tr>td]:px-0 max-md:[&_tbody_tr>td]:py-1"
       />

@@ -113,9 +113,9 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
           caption={t("report.detailTitle", { year: fiscalYear })}
           columns={[
             { id: "item", header: t("report.colItem"), cell: (r) => r.name },
-            { id: "group", header: t("report.colGroup"), cell: (r) => t(`groups.${r.group}`) },
-            { id: "type", header: t("report.colType"), cell: (r) => t(`types.${r.type}`) },
-            { id: "amount", header: t("report.colAmount"), cell: (r) => money(r.amount), align: "right" },
+            { id: "group", header: t("report.colGroup"), width: "@3xl:w-[20%]", cell: (r) => t(`groups.${r.group}`) },
+            { id: "type", header: t("report.colType"), width: "@3xl:w-[20%]", cell: (r) => t(`types.${r.type}`) },
+            { id: "amount", header: t("report.colAmount"), width: "@3xl:w-[20%]", cell: (r) => money(r.amount), align: "right" },
           ]}
           groups={[...data.itemDetail]
             .sort((a, b) => a.code.localeCompare(b.code))
@@ -137,7 +137,7 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
           <TableFrame className="tabular-nums">
             <caption className="sr-only">{t("report.glTitle")}</caption>
             <Table.Thead>
-              <Table.Tr className="hover:bg-transparent">
+              <Table.Tr>
                 <Table.Th className={budgetHead}>{t("report.colGl")}</Table.Th>
                 <Table.Th className={budgetHead}>{t("report.colCostCenter")}</Table.Th>
                 <Table.Th className={budgetHead}>{t("report.colTreatment")}</Table.Th>
@@ -146,7 +146,7 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
             </Table.Thead>
             <Table.Tbody>
               {gl.rows.map(row => (
-                <Table.Tr key={row.id} className="hover:bg-row-hover">
+                <Table.Tr key={row.id}>
                   <Table.Td className="min-w-36 px-3 whitespace-normal">{noOrphan(row.glAccount)}</Table.Td>
                   <Table.Td className="px-3 whitespace-nowrap">{row.costCenter ?? EMPTY_VALUE}</Table.Td>
                   <Table.Td className="px-3">{t(`treatment.${row.treatment}`)}</Table.Td>
@@ -155,7 +155,7 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
               ))}
             </Table.Tbody>
             <Table.Tfoot>
-              <Table.Tr className="font-semibold hover:bg-transparent">
+              <Table.Tr className="font-semibold">
                 <Table.Td colSpan={3} className="px-3">{t("total")}</Table.Td>
                 {gl.totals.map((total, index) => <Table.Td key={gl.years[index]} className="px-3 text-right">{money(total)}</Table.Td>)}
               </Table.Tr>

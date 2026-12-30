@@ -47,7 +47,6 @@
   "revisionNote": "Bản cũ vẫn được lưu để đối chiếu. Bản mới sẽ sao chép dữ liệu và cần chạy lại mô phỏng trước khi gửi duyệt.",
   "search": "Tìm theo tên hoặc mã hồ sơ",
   "owner": "Chủ nhu cầu",
-  "roundLabel": "Lần {number}",
   "pendingStatus": "Chờ xử lý",
   "back": "Quay lại danh sách rà soát kiến trúc",
   "noMatch": "Không tìm thấy hồ sơ phù hợp.",
@@ -55,10 +54,8 @@
   "desc": "Giảm dần",
   "ownerTitle": "Quyết định phê duyệt",
   "ownerNotes": "Nhận xét",
-  "opHorizon": "Chi phí vận hành trong kỳ",
-  "benefitHorizon": "Lợi ích trong kỳ",
   "planning": "Kỳ kế hoạch",
-  "rerunCost": "Chi phí dự án · Cần chạy lại mô phỏng",
+  "rerunCost": "Cần chạy lại mô phỏng",
   "totalOnly": "Tổng trong kỳ kế hoạch. Chưa có chi tiết từng khoản.",
   "costDays": "ngày",
   "ownerHistory": "Lịch sử phê duyệt",
@@ -87,7 +84,6 @@
   "qualityCheck": "Cần kiểm tra",
   "fullCase": "Xem toàn bộ hồ sơ đề xuất đầu tư",
   "flowByYear": "Dòng tiền theo năm ({currency})",
-  "paidYear": "Hoàn vốn năm {year}",
   "flowBenefit": "Lợi ích",
   "flowCost": "Chi phí",
   "flowNet": "Dòng tiền thuần",
@@ -100,7 +96,6 @@
   "requiredRationale": "Lý do quyết định (bắt buộc)",
   "revisionAction": "Trả lại để chỉnh sửa",
   "trail": "Quá trình phê duyệt",
-  "ownershipCost": "Tổng chi phí sở hữu {total} · Năm có chi phí cao nhất {year}: {amount}",
   "boardBack": "Quay lại quyết định của Hội đồng",
   "approvedWithConditions": "Đã duyệt có điều kiện",
   "rejected": "Đã từ chối",
@@ -190,5 +185,11 @@
     "noBenefit": "Chưa có lợi ích gắn trực tiếp với dự án",
     "close": "Đóng",
     "overview": "Mở tổng quan dự án"
-  }
+  },
+  "flowTab": "Dòng tiền",
+  "qualityMet": "Tiêu chí đã đạt",
+  "ownershipTotal": "Tổng chi phí sở hữu",
+  "ownershipPeak": "Năm chi cao nhất",
+  "roundLabel": "Lần {number}",
+  "flowPaid": "Năm hoàn vốn"
 }

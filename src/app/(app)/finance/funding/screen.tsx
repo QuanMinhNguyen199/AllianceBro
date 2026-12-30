@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { NoAccess } from "@/components/no-access";
-import { LoadingState } from "@/components/shared/feedback/loading-state";
+import { PageSkeleton } from "@/components/shared/feedback/page-skeleton";
 import { FundingOverview } from "@/features/finance/funding-overview-screen";
 import { useFundingQueue } from "@/features/finance/funding-context";
 import { applyHandlings } from "@/features/finance/funding-review";
@@ -20,7 +20,7 @@ export default function FundingPage() {
   if (!can(me, "finance.funding.read")) return <NoAccess />;
 
   return (
-    <Suspense fallback={<LoadingState variant="block" />}>
+    <Suspense fallback={<PageSkeleton />}>
       <FundingScreen />
     </Suspense>
   );
@@ -51,7 +51,7 @@ function FundingScreen() {
   }
 
   if (funding === undefined) return <p>{t("unavailable")}</p>;
-  if (!funding) return <LoadingState variant="block" />;
+  if (!funding) return <PageSkeleton />;
   return (
     <FundingOverview
       data={applyHandlings(funding.overview, handlings ?? [])}

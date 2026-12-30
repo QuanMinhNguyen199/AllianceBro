@@ -95,7 +95,7 @@ export function ClosurePanel({ info, onSubmit, onCancel }: ClosurePanelProps) {
             <TableFrame>
               <caption className="sr-only">{t("costTitle")}</caption>
               <Table.Thead>
-                <Table.Tr className="hover:bg-transparent">
+                <Table.Tr>
                   <Table.Th className="px-3">{t("colItem")}</Table.Th>
                   <Table.Th className="px-3 text-right">{t("colAllocated")}</Table.Th>
                   <Table.Th className="px-3 text-right">{t("colFinal")}</Table.Th>
@@ -108,7 +108,7 @@ export function ClosurePanel({ info, onSubmit, onCancel }: ClosurePanelProps) {
                   .map((c) => {
                     const unspent = c.allocated - c.final;
                     return (
-                      <Table.Tr key={c.id} className="hover:bg-row-hover">
+                      <Table.Tr key={c.id}>
                         <Table.Td className="px-3">{c.name}</Table.Td>
                         <Table.Td className="px-3 text-right tabular-nums">{money(c.allocated)}</Table.Td>
                         <Table.Td className="px-3 text-right tabular-nums">{money(c.final)}</Table.Td>
@@ -120,7 +120,7 @@ export function ClosurePanel({ info, onSubmit, onCancel }: ClosurePanelProps) {
                   })}
               </Table.Tbody>
               <Table.Tfoot>
-                <Table.Tr className="hover:bg-transparent">
+                <Table.Tr>
                   <Table.Td colSpan={2} className="px-3 font-semibold">{t("total", { budget: money(info.budget) })}</Table.Td>
                   <Table.Td className="px-3 text-right font-semibold tabular-nums">{money(info.finalCost)}</Table.Td>
                   <Table.Td className="px-3 text-right font-semibold tabular-nums">{money(Math.max(0, info.budget - info.finalCost))}</Table.Td>

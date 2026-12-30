@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "lucide-react";
+import { LinkSignal } from "@/components/nav-pending";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import type { InboxRow } from "@/features/demands/model";
 import { statusTone } from "@/features/demands/status-tone";
@@ -14,7 +15,7 @@ export function CaseBack({ className }: { className?: string }) {
   const params = useSearchParams();
   return (
     <Link href={inboxUrl(params)} className={cn("flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring print:hidden", className)}>
-      <ArrowLeft aria-hidden className="size-4" />{t("inbox")}
+      <ArrowLeft aria-hidden className="size-4" />{t("inbox")}<LinkSignal href={inboxUrl(params)} />
     </Link>
   );
 }

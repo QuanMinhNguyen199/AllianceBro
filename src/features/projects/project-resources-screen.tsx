@@ -48,7 +48,7 @@ const resourceTable = cn(
   "tabular-nums [&_tr>*]:px-3 [&_th]:whitespace-normal",
   "[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-10",
   "[&_tr>*:first-child]:w-40 [&_tr>*:first-child]:min-w-32 [&_tr>*:first-child]:wrap-anywhere",
-  "[&_th:first-child]:bg-card [&_td:first-child]:bg-card [&_tr:hover>td:first-child]:bg-row-hover",
+  "[&_th:first-child]:bg-card [&_td:first-child]:bg-card",
   "@max-lg:[&_tr>*:first-child]:w-36 @max-lg:[&_tr>*:first-child]:min-w-36",
   "@max-[64rem]:[&_tr>*:first-child]:shadow-[1px_0_var(--border)]",
 );
@@ -297,7 +297,7 @@ function CoverageTab({ data, onScaleChange }: { data: ProjectResourcesData; onSc
             <TableFrame className="[&_tr>*:first-child]:shadow-[1px_0_var(--border)] [&_tr>*:first-child]:w-48 [&_tr>*:first-child]:max-w-48 [&_tr>*:first-child]:wrap-anywhere @lg:[&_tr>*:first-child]:w-60 @lg:[&_tr>*:first-child]:max-w-60">
               <caption className="sr-only">{t("matrixTitle")}</caption>
               <Table.Thead>
-                <Table.Tr className="hover:bg-transparent">
+                <Table.Tr>
                   <Table.Th className="sticky left-0 z-10 min-w-48 bg-card px-3 whitespace-normal text-caption font-medium text-ink-secondary">{t("colRole")}</Table.Th>
                   {columns.map((p) => (
                     <Table.Th key={p.start} className="px-1 text-center text-caption font-medium whitespace-nowrap text-ink-secondary">
@@ -308,7 +308,7 @@ function CoverageTab({ data, onScaleChange }: { data: ProjectResourcesData; onSc
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                <Table.Tr className="bg-muted/50 hover:bg-muted/50">
+                <Table.Tr data-static className="bg-muted/50">
                   <Table.Td className="sticky left-0 z-10 bg-muted px-3 font-semibold whitespace-normal">{t("totalShortfall")}</Table.Td>
                   {columns.map((p) => (
                     <Table.Td key={p.start} className="px-1 text-center font-semibold tabular-nums">
@@ -319,7 +319,7 @@ function CoverageTab({ data, onScaleChange }: { data: ProjectResourcesData; onSc
                 </Table.Tr>
                 {roles.map((r) => (
                   <Fragment key={r.id}>
-                    <Table.Tr className="hover:bg-row-hover">
+                    <Table.Tr>
                       <Table.Td className="sticky left-0 z-10 bg-card px-3 whitespace-normal">
                         <span className="font-medium">{noOrphan([roleLabel(r), roleSub(r)].filter(Boolean).join(" · "))}</span>
                       </Table.Td>
@@ -340,7 +340,7 @@ function CoverageTab({ data, onScaleChange }: { data: ProjectResourcesData; onSc
                     </Table.Tr>
                     {view === "DETAIL" &&
                       detailRows.map((row) => (
-                        <Table.Tr key={row} className="text-caption text-ink-secondary hover:bg-transparent">
+                        <Table.Tr data-static key={row} className="text-caption text-ink-secondary">
                           <Table.Td className="sticky left-0 z-10 bg-card py-1 pr-2 pl-5 whitespace-normal">{t(`detail.${row}`)}</Table.Td>
                           {columns.map((p) => (
                             <Table.Td key={p.start} className="px-1 py-1 text-center tabular-nums">

@@ -161,8 +161,8 @@
       "MILESTONE_OVERDUE": "Milestone overdue",
       "RAID_HIGH": "High risk or issue",
       "STATUS_RED": "Status report",
-      "SPEND_AHEAD": "Spend ahead of plan",
-      "SPEND_BEHIND": "Spend behind plan",
+      "SPEND_AHEAD": "Spend ahead",
+      "SPEND_BEHIND": "Spend behind",
       "MILESTONE_AT_RISK": "Milestone at risk",
       "RAID_MEDIUM": "Medium risk or issue"
     },
@@ -206,8 +206,8 @@
     "colStatus": "Status",
     "sharedBenefits": "shared at business case level",
     "benefitStatus": {
-      "STOPPED": "Stopped: benefits at risk",
-      "CLOSED": "Closed: realisation phase",
+      "STOPPED": "Stopped, benefits at risk",
+      "CLOSED": "Closed, realising benefits",
       "RUNNING": "In delivery"
     },
     "exceptionsTitle": "Portfolio exceptions",

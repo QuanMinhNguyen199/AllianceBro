@@ -24,13 +24,12 @@ interface CostItemFormProps {
   // the item being edited, or undefined to add one
   initial?: { id: string } & CostItemInput;
   defaultMonth: string;
-  lastFiscalYear: number;
   // returns false when saving failed
   onSave: (input: CostItemInput, id?: string) => boolean;
   onCancel: () => void;
 }
 
-export function CostItemForm({ initial, defaultMonth, lastFiscalYear, onSave, onCancel }: CostItemFormProps) {
+export function CostItemForm({ initial, defaultMonth, onSave, onCancel }: CostItemFormProps) {
   const t = useTranslations("finance.budget");
   const ids = { name: useId(), group: useId(), itClass: useId(), amount: useId(), month: useId(), years: useId() };
   const [input, setInput] = useState<CostItemInput>(
@@ -119,7 +118,6 @@ export function CostItemForm({ initial, defaultMonth, lastFiscalYear, onSave, on
           </Field>
         )}
       </div>
-      <p className="text-caption text-ink-secondary">{t("bc.edit.formHint", { to: lastFiscalYear })}</p>
       {error && (
         <p role="alert" className="text-body text-danger">
           {error === "saveFailed" ? t("bc.edit.saveFailed") : t(`bc.edit.error.${error}`)}

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Check, Circle, FilePenLine, History, LayoutDashboard, Minus, Plus, Target, TriangleAlert, Wallet, X, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowUp, Check, FilePenLine, Minus, Plus, TriangleAlert, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table/data-table";
 import { Pagination } from "@/components/shared/data-table/pagination";
@@ -9,7 +9,7 @@ import { StatusBadge } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { HeaderTabs } from "@/components/header-tabs";
+import { PageTabs } from "@/components/page-tabs";
 import { EMPTY_VALUE, formatDate, formatMoney, formatNumber, formatPercent } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { ProjectSummary, Rag } from "./model";
@@ -27,6 +27,8 @@ import { ProjectHeader } from "./components/project-header";
 import { BudgetChangeButton, type BudgetChangeAccess } from "./components/budget-change-button";
 import { StatusReportFormCard } from "./components/status-report-form-card";
 import { parseActual, type OpenBlock, type ReportForm, type ReportSuggestion } from "./status-report-form";
+import { Section } from "@/components/shared/display/section";
+import { StatCard, StatStrip } from "@/components/shared/display/stat-card";
 
 const PAGE_SIZE = 10;
 
@@ -34,7 +36,7 @@ const reportTable = cn(
   "tabular-nums [&_tr>*]:px-3 [&_th]:whitespace-normal [&_td]:py-2.5 [&_td]:wrap-anywhere",
   "[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-10",
   "[&_tr>*:first-child]:w-44 [&_tr>*:first-child]:min-w-32 @max-lg:[&_tr>*:first-child]:w-28 @max-lg:[&_tr>*:first-child]:min-w-28",
-  "[&_th:first-child]:bg-accent [&_td:first-child]:bg-card [&_tr:hover>td:first-child]:bg-row-hover",
+  "[&_th:first-child]:bg-card [&_td:first-child]:bg-card [&_tr:hover>td:first-child]:bg-row-hover",
   "@max-[64rem]:[&_tr>*:first-child]:shadow-[1px_0_var(--border)]",
 );
 
@@ -52,8 +54,6 @@ const RAG_CELL: Record<Rag | "NONE", string> = {
   GREEN: "border-success-border bg-success-subtle text-success",
   NONE: "border-border bg-muted text-muted-foreground",
 };
-
-const CHANGE_ICON: Record<RagChange, LucideIcon | null> = { FIRST: null, BETTER: ArrowUp, WORSE: ArrowDown, SAME: Circle };
 
 export interface StatusReportWrites {
   suggestion: ReportSuggestion;
@@ -77,9 +77,18 @@ interface StatusReportsProps {
 
 export function StatusReports({ projects, selected, onSelect, data, writes, budgetChange }: StatusReportsProps) {
   const t = useTranslations("projects.status");
+  const locale = useLocale();
+  const periodLabel = usePeriodLabel();
   const [tab, setTab] = useState("overview");
   const [formOpen, setFormOpen] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const facts = data.latest
+    ? [
+        { label: t("factLatest"), value: periodLabel(data.latest.period) },
+        { label: t("factPublished"), value: formatDate(data.latest.publishedAt, locale) },
+      ]
+    : [];
 
   function toggleForm() {
     if (formOpen) return setFormOpen(false);
@@ -96,27 +105,15 @@ export function StatusReports({ projects, selected, onSelect, data, writes, budg
   }
 
   return (
-    <HeaderTabs
-      label={t("title")}
-      tabs={[
-        { value: "overview", label: t("tabOverview"), icon: LayoutDashboard },
-        { value: "history", label: t("tabHistory"), icon: History, count: data.history.length },
-        { value: "investment", label: t("tabInvestment"), icon: Wallet },
-        { value: "benefits", label: t("tabBenefits"), icon: Target },
-      ]}
-      value={tab}
-      onChange={(next) => {
-        setTab(next);
-        document.getElementById("main-content")?.scrollTo({ top: 0 });
-      }}
-    >
-      <div className="@container flex min-w-0 flex-col gap-4 lg:gap-5">
+    <PageTabs
+      scope={selected.code}
+      header={
         <ProjectHeader
           title={t("title")}
           projects={projects}
           selected={selected}
           onSelect={onSelect}
-          details={<ReportInfo data={data} />}
+          facts={facts}
           actions={
             <>
               {budgetChange && (
@@ -133,6 +130,21 @@ export function StatusReports({ projects, selected, onSelect, data, writes, budg
             </>
           }
         />
+      }
+      label={t("title")}
+      tabs={[
+        { value: "overview", label: t("tabOverview") },
+        { value: "history", label: t("tabHistory") },
+        { value: "investment", label: t("tabInvestment") },
+        { value: "benefits", label: t("tabBenefits") },
+      ]}
+      value={tab}
+      onChange={(next) => {
+        setTab(next);
+        document.getElementById("main-content")?.scrollTo({ top: 0 });
+      }}
+    >
+      <div className="@container flex min-w-0 flex-col gap-4 lg:gap-5">
         {message && (
           <p
             role="status"
@@ -154,33 +166,7 @@ export function StatusReports({ projects, selected, onSelect, data, writes, budg
           <BenefitsTab benefits={data.benefits} onSave={writes?.saveBenefit} closed={selected.lifecycle === "CLOSED"} />
         )}
       </div>
-    </HeaderTabs>
-  );
-}
-
-function ReportInfo({ data }: { data: ProjectStatus }) {
-  const t = useTranslations("projects");
-  const locale = useLocale();
-  const periodLabel = usePeriodLabel();
-  const { latest } = data;
-  if (!latest) return data.hasDraft ? <span>{t("status.draftInProgress")}</span> : null;
-
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-2">
-      <h2 className="font-semibold text-foreground">
-        {t("status.latest", { period: periodLabel(latest.period) })}
-      </h2>
-      <p className="text-caption text-ink-secondary">
-        {t("status.meta", {
-          date: formatDate(latest.publishedAt, locale),
-          from: formatDate(latest.periodStart, locale),
-          to: formatDate(latest.periodEnd, locale),
-          count: data.publishedCount,
-        })}
-        {data.hasDraft && ` · ${t("status.draftInProgress")}`}
-      </p>
-      <ChangeLine change={latest.change.overall} label={t(`status.trend.${latest.change.overall}`)} />
-    </div>
+    </PageTabs>
   );
 }
 
@@ -194,50 +180,50 @@ function OverviewTab({ data }: { data: ProjectStatus }) {
   return (
     <div className="flex flex-col gap-4">
       {!latest ? (
-        <Card>
-          <EmptyState description={t("status.emptyOverview")} />
-        </Card>
+        <Section>
+          <EmptyState title={t("status.emptyOverview")} />
+        </Section>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 @lg:grid-cols-3 @min-[60rem]:grid-cols-6">
+          <dl className="flex flex-wrap gap-px overflow-hidden rounded-lg border bg-border">
             {ragDimensions.map((d) => {
               const rag = latest.rag[d];
               return (
-                <div key={d} className="flex min-w-0 flex-col items-start gap-2 rounded-lg border bg-card p-3 @lg:p-4">
-                  <span className="text-body font-medium">{t(`dimension.${d}`)}</span>
-                  <StatusBadge label={rag ? t(`rag.${rag}`) : t("status.notAssessed")} tone={rag ? ragTone[rag] : "neutral"} />
-                  <ChangeLine change={latest.change[d]} label={t(`status.change.${latest.change[d]}`)} compact />
+                <div key={d} className="flex min-w-fit flex-[1_1_10rem] flex-col gap-1.5 bg-card px-4 py-3">
+                  <dt className="text-sm whitespace-nowrap text-muted-foreground">{t(`dimension.${d}`)}</dt>
+                  <dd className="flex items-center gap-2 whitespace-nowrap">
+                    <StatusBadge label={rag ? t(`rag.${rag}`) : t("status.notAssessed")} tone={rag ? ragTone[rag] : "neutral"} />
+                    <ChangeMark change={latest.change[d]} label={t(`status.change.${latest.change[d]}`)} />
+                  </dd>
                 </div>
               );
             })}
-          </div>
+          </dl>
 
           <div className="grid gap-4 @min-[58rem]:grid-cols-3">
-            <Card title={t("status.progressTitle")}>
+            <Section title={t("status.progressTitle")}>
               <Bar label={t("status.planned", { value: pct(latest.progress.planned) })} value={latest.progress.planned} className="bg-muted-foreground" />
               <Bar label={t("status.actual", { value: pct(latest.progress.actual) })} value={latest.progress.actual} className="bg-primary" />
               <p className={cn("mt-auto text-body", latest.progress.pointsBehind > 0 ? "text-danger" : "text-success")}>
                 {latest.progress.pointsBehind > 0 ? t("status.behind", { count: latest.progress.pointsBehind }) : t("status.onTrack")}
               </p>
-            </Card>
-            <Card title={t("status.costTitle")}>
+            </Section>
+            <Section title={t("status.costTitle")}>
               <dl className="grid grid-cols-[1fr_auto] gap-2 text-body">
                 <dt className="text-ink-secondary">{t("status.actualToDate")}</dt>
                 <dd className="text-right font-medium tabular-nums">{money(latest.cost.actual)}</dd>
                 <dt className="text-ink-secondary">{t("status.eac")}</dt>
                 <dd className="text-right font-medium tabular-nums">{money(latest.cost.estimateAtCompletion)}</dd>
+                <dt className="text-ink-secondary">{t("status.approvedBudget")}</dt>
+                <dd className="text-right font-medium tabular-nums">{money(latest.cost.approvedBudget)}</dd>
+                <dt className={cn("border-t pt-2 font-semibold", latest.cost.over > 0 && "text-danger")}>{t(latest.cost.over > 0 ? "plan.outlookOver" : "plan.outlookHeadroom")}</dt>
+                <dd className={cn("border-t pt-2 text-right font-semibold tabular-nums", latest.cost.over > 0 && "text-danger")}>
+                  {money(Math.abs(latest.cost.over))}
+                  {latest.cost.over > 0 && ` (${formatPercent(latest.cost.overRatio, "ratio", locale)})`}
+                </dd>
               </dl>
-              <p className={cn("mt-auto text-body", latest.cost.over > 0 ? "text-danger" : "text-ink-secondary")}>
-                {latest.cost.over > 0
-                  ? t("status.budgetOver", {
-                      budget: money(latest.cost.approvedBudget),
-                      over: money(latest.cost.over),
-                      ratio: formatPercent(latest.cost.overRatio, "ratio", locale),
-                    })
-                  : t("status.budgetHeadroom", { budget: money(latest.cost.approvedBudget), headroom: money(-latest.cost.over) })}
-              </p>
-            </Card>
-            <Card title={t("status.attentionTitle")}>
+            </Section>
+            <Section title={t("status.attentionTitle")}>
               {latest.attention.length === 0 ? (
                 <p className="text-body text-ink-secondary">{t("status.attentionEmpty")}</p>
               ) : (
@@ -250,17 +236,17 @@ function OverviewTab({ data }: { data: ProjectStatus }) {
                   ))}
                 </ul>
               )}
-            </Card>
+            </Section>
           </div>
 
-          <Card>
+          <Section>
             <div className="grid gap-5 @2xl:grid-cols-2">
               <Narrative title={t("status.summary")} text={latest.summary} />
               <Narrative title={t("status.achievements")} text={latest.achievements} />
               <Narrative title={t("status.nextPriorities")} text={latest.nextPriorities} />
               {latest.rationale && <Narrative title={t("status.rationale")} text={latest.rationale} />}
             </div>
-          </Card>
+          </Section>
         </>
       )}
     </div>
@@ -289,10 +275,10 @@ function HistoryTab({ history }: { history: ReportHistoryRow[] }) {
   return (
     <div className="flex flex-col gap-4">
       {trend.length > 0 && (
-        <Card title={t("status.trendTitle", { count: trend.length })}>
+        <Section title={t("status.trendTitle")}>
           <div className="overflow-x-auto">
             <table className="w-full text-caption [&_th:first-child]:sticky [&_th:first-child]:left-0 [&_th:first-child]:bg-card">
-              <caption className="sr-only">{t("status.trendTitle", { count: trend.length })}</caption>
+              <caption className="sr-only">{t("status.trendTitle")}</caption>
               <thead>
                 <tr>
                   <th className="w-32 pr-3 text-left font-medium text-ink-secondary" />
@@ -330,22 +316,20 @@ function HistoryTab({ history }: { history: ReportHistoryRow[] }) {
               </tbody>
             </table>
           </div>
-          <p className="text-caption text-ink-secondary">{t("status.trendLegend")}</p>
-        </Card>
+        </Section>
       )}
 
-      <Card title={t("status.historyTitle")}>
-        <p className="text-caption text-ink-secondary">{t("status.historyHint")}</p>
+      <div className="@container min-w-0">
         <DataTable
           className={cn(reportTable, "[&_table]:min-w-[64rem] [&_tr>*:first-child]:w-32 [&_th]:whitespace-nowrap")}
           caption={t("status.historyTitle")}
           columns={columns}
           rows={rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
           getRowId={(r) => r.id}
-          empty={<EmptyState description={t("status.historyEmpty")} />}
+          empty={<EmptyState title={t("status.historyEmpty")} />}
         />
         {rows.length > PAGE_SIZE && <Pagination page={page} pageSize={PAGE_SIZE} total={rows.length} onPageChange={setPage} />}
-      </Card>
+      </div>
     </div>
   );
 }
@@ -358,7 +342,8 @@ function InvestmentTab({ data, code }: { data: ProjectStatus; code: string }) {
   const { investment } = data;
 
   const projectColumns: DataTableColumn<InvestmentProjectRow>[] = [
-    { id: "project", header: t("status.colProject"), cell: (r) => `${r.code} · ${r.name}` },
+    { id: "code", header: t("overview.colCode"), cell: (r) => r.code },
+    { id: "project", header: t("status.colProject"), cell: (r) => r.name },
     { id: "budget", header: t("status.colBudget"), cell: (r) => money(r.budget), align: "right" },
     { id: "actual", header: t("status.colActual"), cell: (r) => money(r.actual), align: "right" },
     { id: "forecast", header: t("status.colForecast"), cell: (r) => money(r.forecast), align: "right" },
@@ -395,14 +380,12 @@ function InvestmentTab({ data, code }: { data: ProjectStatus; code: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title={t("status.fundingTitle")}>
-        <p className="text-body text-ink-secondary">
-          {t("status.fundingLine", {
-            plan: money(investment.costPlan),
-            allocated: money(investment.allocated),
-            notAllocated: money(investment.notAllocated),
-          })}
-        </p>
+      <Section title={t("status.fundingTitle")}>
+        <StatStrip>
+          <StatCard label={t("status.fundingPlan")} value={money(investment.costPlan)} />
+          <StatCard label={t("status.fundingAllocated")} value={money(investment.allocated)} />
+          <StatCard label={t("status.fundingOpen")} value={money(investment.notAllocated)} />
+        </StatStrip>
         <DataTable
           className={cn(reportTable, "[&_table]:min-w-[52rem]")}
           caption={t("status.fundingTitle")}
@@ -411,25 +394,24 @@ function InvestmentTab({ data, code }: { data: ProjectStatus; code: string }) {
           getRowId={(r) => r.code}
           empty={<EmptyState />}
         />
-      </Card>
-      <Card title={t("status.costItemsTitle", { code })}>
-        <p className="text-caption text-ink-secondary">{t("status.costItemsHint")}</p>
+      </Section>
+      <Section title={t("status.costItemsTitle", { code })}>
         <DataTable
           className={cn(reportTable, "[&_table]:min-w-[52rem]")}
           caption={t("status.costItemsTitle", { code })}
           columns={itemColumns}
           rows={[...investment.costItems].sort((a, b) => b.allocated - a.allocated)}
           getRowId={(r) => r.id}
-          empty={<EmptyState description={t("status.costItemsEmpty")} />}
+          empty={<EmptyState title={t("status.costItemsEmpty")} />}
+          footer={{
+            name: t("status.total"),
+            allocated: money(investment.costItemsTotal.allocated),
+            actual: money(investment.costItemsTotal.actual),
+            forecast: money(investment.costItemsTotal.forecast),
+            variance: signed(investment.costItemsTotal.variance),
+          }}
         />
-        {investment.costItems.length > 0 && (
-          <p className="rounded-lg bg-accent px-4 py-3 text-right text-body font-semibold tabular-nums">
-            {t("status.total")}: {money(investment.costItemsTotal.allocated)} · {t("status.colActual")} {money(investment.costItemsTotal.actual)} ·{" "}
-            {t("status.colForecast")} {money(investment.costItemsTotal.forecast)} · {t("status.colVariance")} {signed(investment.costItemsTotal.variance)}
-          </p>
-        )}
-        <p className="text-caption text-ink-secondary">{t("status.investmentFooter")}</p>
-      </Card>
+      </Section>
     </div>
   );
 }
@@ -463,14 +445,10 @@ function BenefitsTab({ benefits, onSave, closed }: { benefits: BenefitKpi[]; onS
       id: "name",
       header: t("colBenefit"),
       cell: (r) => (
-        <div className="flex flex-col">
-          <span className="font-medium">{r.name}</span>
-          <span className="text-caption text-ink-secondary">
-            {r.measuredAt ? t("measured", { date: formatDate(r.measuredAt, locale) }) : t("notMeasured")}
-          </span>
-        </div>
+        <span className="font-medium">{r.name}</span>
       ),
     },
+    { id: "measured", header: t("colMeasured"), cell: (r) => (r.measuredAt ? formatDate(r.measuredAt, locale) : t("notMeasured")) },
     { id: "target", header: t("colTarget"), cell: (r) => value(r.target, r.unit), align: "right" },
     {
       id: "actual",
@@ -527,8 +505,7 @@ function BenefitsTab({ benefits, onSave, closed }: { benefits: BenefitKpi[]; onS
   ];
 
   return (
-    <Card title={t("benefitsTitle")}>
-      <p className="text-caption text-ink-secondary">{t("benefitsHint")}</p>
+    <div className="@container flex min-w-0 flex-col gap-4">
       {message && (
         <p role="status" className={message.ok ? "text-body text-success" : "text-body text-danger"}>
           {message.text}
@@ -540,26 +517,20 @@ function BenefitsTab({ benefits, onSave, closed }: { benefits: BenefitKpi[]; onS
         columns={columns}
         rows={[...benefits].sort((a, b) => a.name.localeCompare(b.name))}
         getRowId={(r) => r.id}
-        empty={<EmptyState description={t("benefitsEmpty")} />}
+        empty={<EmptyState title={t("benefitsEmpty")} />}
       />
-    </Card>
+    </div>
   );
 }
 
-function ChangeLine({ change, label, compact = false }: { change: RagChange; label: string; compact?: boolean }) {
-  const Icon = CHANGE_ICON[change];
+// Movement since the previous report; no mark when nothing moved.
+function ChangeMark({ change, label }: { change: RagChange; label: string }) {
+  if (change !== "BETTER" && change !== "WORSE") return null;
+  const Icon = change === "BETTER" ? ArrowUp : ArrowDown;
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1",
-        compact ? "text-caption" : "text-body",
-        change === "BETTER" && "text-success",
-        change === "WORSE" && "text-danger",
-        (change === "SAME" || change === "FIRST") && "text-ink-secondary",
-      )}
-    >
-      {Icon && <Icon className="size-3.5 shrink-0" aria-hidden />}
-      {label}
+    <span title={label} className={change === "BETTER" ? "text-success" : "text-danger"}>
+      <Icon className="size-4" aria-hidden />
+      <span className="sr-only">{label}</span>
     </span>
   );
 }
@@ -581,14 +552,5 @@ function Narrative({ title, text }: { title: string; text: string }) {
       <h3 className="text-body font-semibold">{title}</h3>
       <p className="text-body whitespace-pre-line text-ink-secondary">{text}</p>
     </div>
-  );
-}
-
-function Card({ title, children }: { title?: string; children: ReactNode }) {
-  return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 wrap-anywhere xl:p-5">
-      {title && <h3 className="text-card-title font-semibold">{title}</h3>}
-      {children}
-    </section>
   );
 }

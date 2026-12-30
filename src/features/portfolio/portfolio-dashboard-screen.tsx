@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Folders, Landmark, LayoutDashboard, Milestone, TrendingUp, TriangleAlert, Wallet } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { DataTableColumn } from "@/components/shared/data-table/data-table";
 import { Pagination } from "@/components/shared/data-table/pagination";
-import { HeaderTabs } from "@/components/header-tabs";
+import { PageTabs } from "@/components/page-tabs";
 import { DashboardTable } from "@/components/shared/data-table/dashboard-table";
 import { getPageCount } from "@/components/shared/data-table/pagination-range";
 import { StatusBadge, type StatusTone } from "@/components/shared/display/status-badge";
@@ -14,7 +14,7 @@ import { InboxFilters } from "@/components/shared/filters/filter-bar";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EMPTY_VALUE, formatDate, formatMoney, formatMonthYear, formatNumber, formatPercent } from "@/lib/formatters";
+import { EMPTY_VALUE, formatDate, formatMoney, formatNumber, formatPercent } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import {
   filterRegister,
@@ -34,8 +34,12 @@ import {
 import { PortfolioOverview } from "./components/portfolio-overview";
 import { WhatIfDialog } from "./components/what-if-dialog";
 import { proposalBlock, type ProposalInput } from "./what-if";
+import { Section } from "@/components/shared/display/section";
+import { RowAction } from "@/components/shared/data-table/inbox-table";
+import { noOrphan } from "@/lib/no-orphan";
 
 const PAGE_SIZE = 10;
+const ATTENTION_SIZE = 5;
 const RAG_TONE: Record<Rag, StatusTone> = { RED: "danger", AMBER: "warning", GREEN: "success" };
 const MILESTONE_TONE: Record<MilestoneStatus, StatusTone> = { PLANNED: "neutral", AT_RISK: "warning", MISSED: "danger", OVERDUE: "danger", ACHIEVED: "success" };
 const CASE_TONE: Record<CaseStatus, StatusTone> = { SUBMITTED: "warning", UNDER_REVIEW: "warning", DECIDED: "success", WITHDRAWN: "neutral" };
@@ -56,7 +60,7 @@ export function PortfolioDashboard({ data, onPropose }: PortfolioDashboardProps)
   const title = t("title");
 
   return (
-    <HeaderTabs
+    <PageTabs
       label={title}
       value={tab}
       onChange={(next) => {
@@ -64,13 +68,13 @@ export function PortfolioDashboard({ data, onPropose }: PortfolioDashboardProps)
         document.getElementById("main-content")?.scrollTo({ top: 0 });
       }}
       tabs={[
-        { value: "overview", label: t("tab.overview"), icon: LayoutDashboard },
-        { value: "register", label: t("tab.register"), icon: Folders },
-        { value: "financial", label: t("tab.financial"), icon: Wallet },
-        { value: "delivery", label: t("tab.delivery"), icon: Milestone },
-        { value: "benefits", label: t("tab.benefits"), icon: TrendingUp },
-        { value: "exceptions", label: t("tab.exceptions"), icon: TriangleAlert, count: data.exceptions.length },
-        { value: "governance", label: t("tab.governance"), icon: Landmark, count: data.summary.governance.waiting },
+        { value: "overview", label: t("tab.overview") },
+        { value: "register", label: t("tab.register") },
+        { value: "financial", label: t("tab.financial") },
+        { value: "delivery", label: t("tab.delivery") },
+        { value: "benefits", label: t("tab.benefits") },
+        { value: "exceptions", label: t("tab.exceptions"), waiting: data.exceptions.length },
+        { value: "governance", label: t("tab.governance"), waiting: data.summary.governance.waiting },
       ]}
     >
       <h1 className="sr-only">{title}</h1>
@@ -100,12 +104,12 @@ export function PortfolioDashboard({ data, onPropose }: PortfolioDashboardProps)
         {tab === "exceptions" && <ExceptionsTab rows={data.exceptions} />}
         {tab === "governance" && <GovernanceTab rows={data.governance} />}
       </div>
-    </HeaderTabs>
+    </PageTabs>
   );
 }
 
 const groupedTable = cn(
-  "tabular-nums [&_th]:h-12 [&_th]:bg-accent [&_th]:font-semibold [&_th]:whitespace-normal [&_th]:text-accent-foreground",
+  "tabular-nums [&_th]:whitespace-nowrap [&_th:first-child]:bg-card",
   "[&_td]:py-3 [&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-10",
   "[&_tr>*:first-child]:w-[22%] [&_tr>*:first-child]:min-w-32 @lg:[&_tr>*:first-child]:min-w-52",
   "[&_td:first-child]:bg-card [&_td:first-child]:whitespace-normal [&_td:first-child]:wrap-anywhere",
@@ -130,9 +134,10 @@ function RegisterTab({ data, onPropose }: { data: PortfolioDashboardData; onProp
   const [open, setOpen] = useState<Set<string> | null>(null);
   const [page, setPage] = useState(1);
   const groups = groupByPortfolio(filterRegister(projects, search, lifecycle));
-  // Portfolios start collapsed; searching or filtering opens every group, like the Canvas app.
+  // Every portfolio starts open so the projects are visible at once.
   const all = new Set(groups.map((g) => g.portfolio));
-  const expandedGroups = open ?? (search || lifecycle !== "ACTIVE" ? all : new Set<string>());
+  const expandedGroups = open ?? all;
+  const allOpen = groups.length > 0 && groups.every((g) => expandedGroups.has(g.portfolio));
   const rows = groups.flatMap((g) => [
     { group: g },
     ...(expandedGroups.has(g.portfolio) ? g.rows.map((p) => ({ group: g, project: p })) : []),
@@ -144,7 +149,7 @@ function RegisterTab({ data, onPropose }: { data: PortfolioDashboardData; onProp
     else next.add(key);
     setOpen(next);
   };
-  const headers = [t("colProject"), t("colPhase"), t("colHealth"), t("colBudget"), t("colSpend"), t("colMilestone"), t("colRisks"), ...(onPropose ? [t("whatIf.colAction")] : [])];
+  const headers = [t("colProject"), t("colPhase"), t("colHealth"), t("colBudget"), t("colActual"), t("colSpent"), t("colMilestone"), t("colDue"), t("colRisks"), ...(onPropose ? [t("whatIf.colAction")] : [])];
 
   return (
     <>
@@ -177,45 +182,31 @@ function RegisterTab({ data, onPropose }: { data: PortfolioDashboardData; onProp
             ))}
           </SelectContent>
         </Select>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            className="h-control bg-card"
-            disabled={!groups.length || groups.every((g) => expandedGroups.has(g.portfolio))}
-            onClick={() => {
-              setOpen(all);
-              setPage(1);
-            }}
-          >
-            <ChevronsUpDown aria-hidden />
-            {t("expandAll")}
-          </Button>
-          <Button
-            variant="outline"
-            className="h-control bg-card"
-            disabled={!expandedGroups.size}
-            onClick={() => {
-              setOpen(new Set());
-              setPage(1);
-            }}
-          >
-            <ChevronsDownUp aria-hidden />
-            {t("collapseAll")}
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          className="h-control"
+          disabled={!groups.length}
+          onClick={() => {
+            setOpen(allOpen ? new Set() : all);
+            setPage(1);
+          }}
+        >
+          {allOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
+          {t(allOpen ? "collapseAll" : "expandAll")}
+        </Button>
       </InboxFilters>
 
-      <Card title={t("registerTitle")} hint={t("registerHint")}>
+      <div className="@container min-w-0">
         {groups.length === 0 ? (
-          <EmptyState variant="no-results" description={t("registerEmpty")} />
+          <EmptyState variant="no-results" title={t("registerEmpty")} />
         ) : (
-          <div className="overflow-hidden rounded-t-lg border-b">
+          <div className="overflow-hidden border-b">
             <Table className={groupedTable}>
               <caption className="sr-only">{t("registerTitle")}</caption>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   {headers.map((h, i) => (
-                    <TableHead key={h} className={cn("px-3", (i === 3 || i === 4) && "text-right")}>
+                    <TableHead key={h} className={cn("px-2", i >= 3 && i <= 5 && "text-right")}>
                       {h}
                     </TableHead>
                   ))}
@@ -239,78 +230,57 @@ function RegisterTab({ data, onPropose }: { data: PortfolioDashboardData; onProp
                           >
                             <Icon className="size-4 shrink-0 text-primary" aria-hidden />
                             <span className="font-semibold">{g.portfolio}</span>
-                            <span className="text-caption text-ink-secondary">{t("projectCount", { count: g.rows.length })}</span>
                           </button>
                         </TableCell>
                         <TableCell />
-                        <TableCell className="px-4">
+                        <TableCell className="px-2">
                           <HealthBadge rag={g.health} />
                         </TableCell>
-                        <TableCell className="px-4 text-right font-medium tabular-nums">{money(g.budget)}</TableCell>
-                        <TableCell className="px-4 text-right tabular-nums">{money(g.spent)}</TableCell>
-                        <TableCell className="px-4 text-caption text-danger">{g.lateMilestones > 0 ? t("lateCount", { count: g.lateMilestones }) : ""}</TableCell>
+                        <TableCell className="px-2 text-right font-medium tabular-nums">{money(g.budget)}</TableCell>
+                        <TableCell className="px-2 text-right tabular-nums">{money(g.spent)}</TableCell>
+                        <TableCell className="px-2 text-right tabular-nums">{formatPercent(g.budget ? g.spent / g.budget : 0, "ratio", locale, 0)}</TableCell>
+                        <TableCell colSpan={2} className="px-2 text-sm text-danger">{g.lateMilestones > 0 ? t("lateCount", { count: g.lateMilestones }) : ""}</TableCell>
                         <TableCell />
                         {onPropose && <TableCell />}
                       </TableRow>
                     );
                   }
                   const p = row.project;
-                  const dates = p.start && p.end ? `${formatMonthYear(p.start, locale)} – ${formatMonthYear(p.end, locale)}` : t("datesNotSet");
                   const ratio = p.budget ? p.spent / p.budget : 0;
                   return (
                     <TableRow key={p.code} className="h-table-row hover:bg-row-hover">
                       <TableCell className="px-3 @lg:pl-8 whitespace-normal">
-                        <div className="flex flex-col">
-                          <span className="font-medium">
-                            {p.code} · {p.name}
-                          </span>
-                          <span className="text-caption text-ink-secondary">
-                            {dates} · {p.deliveryModel}
-                          </span>
-                        </div>
+                        <span className="font-medium">{noOrphan(`${p.code} · ${p.name}`)}</span>
                       </TableCell>
-                      <TableCell className="px-4">{t(`phase.${p.phase}`)}</TableCell>
-                      <TableCell className="px-4">
+                      <TableCell className="px-2">{t(`phase.${p.phase}`)}</TableCell>
+                      <TableCell className="px-2">
                         <HealthBadge rag={p.health} />
                       </TableCell>
-                      <TableCell className="px-4 text-right tabular-nums">{money(p.budget)}</TableCell>
-                      <TableCell className="min-w-40 px-4">
-                        <div className="flex flex-col items-end gap-1">
-                          <span className="tabular-nums">
-                            {money(p.spent)} <span className="text-ink-secondary">({formatPercent(ratio, "ratio", locale, 0)})</span>
-                          </span>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
-                            <div className="h-full bg-primary" style={{ width: `${Math.min(1, ratio) * 100}%` }} />
-                          </div>
-                          <span className="text-caption text-ink-secondary">
-                            {isRunning(p) ? t("elapsed", { value: formatPercent(p.elapsed, "ratio", locale, 0) }) : t(`lifecycle.${p.lifecycle}`)}
-                          </span>
-                        </div>
+                      <TableCell className="px-2 text-right tabular-nums">{money(p.budget)}</TableCell>
+                      <TableCell className="px-2 text-right tabular-nums">{money(p.spent)}</TableCell>
+                      <TableCell className="px-2 text-right tabular-nums">{formatPercent(ratio, "ratio", locale, 0)}</TableCell>
+                      <TableCell className="min-w-36 px-2 whitespace-normal">
+                        {p.nextMilestone ? noOrphan(p.nextMilestone.name) : <span className="text-ink-secondary">{t(p.allMilestonesAchieved ? "allAchieved" : "noMilestone")}</span>}
                       </TableCell>
-                      <TableCell className="min-w-44 px-3 whitespace-normal">
+                      <TableCell className="px-3">
                         {p.nextMilestone ? (
-                          <div className="flex flex-col items-start gap-1">
-                            <span>{p.nextMilestone.name}</span>
-                            <span className="flex flex-wrap items-center gap-1.5 text-caption text-ink-secondary">
-                              {formatDate(p.nextMilestone.date, locale)}
-                              <StatusBadge label={t(`milestoneStatus.${p.nextMilestone.status}`)} tone={MILESTONE_TONE[p.nextMilestone.status]} />
-                            </span>
-                          </div>
+                          <span title={t(`milestoneStatus.${p.nextMilestone.status}`)}>
+                            <StatusBadge label={formatDate(p.nextMilestone.date, locale)} tone={MILESTONE_TONE[p.nextMilestone.status]} />
+                            <span className="sr-only">{t(`milestoneStatus.${p.nextMilestone.status}`)}</span>
+                          </span>
+                        ) : EMPTY_VALUE}
+                      </TableCell>
+                      <TableCell className="px-2">
+                        {p.openRisks === 0 ? (
+                          EMPTY_VALUE
                         ) : (
-                          <span className="text-ink-secondary">{t(p.allMilestonesAchieved ? "allAchieved" : "noMilestone")}</span>
+                          <StatusBadge tone={p.highRisks > 0 ? "danger" : "warning"} label={p.highRisks > 0 ? t("risksHigh", { count: p.highRisks }) : t("risksOpen", { count: p.openRisks })} />
                         )}
                       </TableCell>
-                      <TableCell className="px-4">
-                        {p.openRisks === 0
-                          ? EMPTY_VALUE
-                          : [t("risksOpen", { count: p.openRisks }), p.highRisks > 0 ? t("risksHigh", { count: p.highRisks }) : null].filter(Boolean).join(" · ")}
-                      </TableCell>
                       {onPropose && (
-                        <TableCell className="px-4">
+                        <TableCell className="px-2">
                           {isRunning(p) && (
-                            <Button size="sm" variant="outline" onClick={() => setWhatIfCode(p.code)}>
-                              {t("whatIf.open")}
-                            </Button>
+                            <RowAction label={t("whatIf.open")} context={p.code} onClick={() => setWhatIfCode(p.code)} />
                           )}
                         </TableCell>
                       )}
@@ -322,7 +292,7 @@ function RegisterTab({ data, onPropose }: { data: PortfolioDashboardData; onProp
           </div>
         )}
         {rows.length > PAGE_SIZE && <Pagination className="py-0" page={current} pageSize={PAGE_SIZE} total={rows.length} onPageChange={setPage} />}
-      </Card>
+      </div>
       {onPropose && whatIfProject && (
         <WhatIfDialog
           key={whatIfProject.code}
@@ -358,8 +328,8 @@ function FinancialTab({ projects }: { projects: PortfolioProject[] }) {
   const headers = [t("colProject"), t("colBudget"), t("colActual"), t("colSpent"), t("colForecast"), t("colVariance"), t("colRag")];
 
   return (
-    <Card title={t("financialTitle")} hint={t("financialHint")}>
-      <div className="overflow-hidden rounded-t-lg border-b">
+    <div className="@container min-w-0">
+      <div className="overflow-hidden border-b">
         <Table className={groupedTable}>
           <caption className="sr-only">{t("financialTitle")}</caption>
           <TableHeader>
@@ -375,7 +345,7 @@ function FinancialTab({ projects }: { projects: PortfolioProject[] }) {
             {groups.flatMap((g) => [
               <TableRow key={`g-${g.portfolio}`} data-group="" className="font-semibold">
                 <TableCell className="px-4">
-                  {g.portfolio} ({g.rows.length})
+                  {g.portfolio}
                 </TableCell>
                 <TableCell className="px-4 text-right tabular-nums">{money(g.budget)}</TableCell>
                 <TableCell className="px-4 text-right tabular-nums">{money(g.spent)}</TableCell>
@@ -405,81 +375,46 @@ function FinancialTab({ projects }: { projects: PortfolioProject[] }) {
           </TableBody>
         </Table>
       </div>
-      <p className="text-caption text-ink-secondary">{t("financialFooter")}</p>
-    </Card>
+    </div>
   );
 }
 
 function DeliveryTab({ data }: { data: PortfolioDashboardData }) {
   const t = useTranslations("portfolio.dashboard");
   const locale = useLocale();
-  const [showAll, setShowAll] = useState(false);
   const [page, setPage] = useState(1);
   const [mode, setMode] = useState<"R" | "M" | "H">("R");
   const attention = [...data.attention].sort((a, b) => a.order * 1000 + a.severity - (b.order * 1000 + b.severity));
-  const critical = attention.filter((a) => a.severity === 1).length;
   const maxSpend = Math.max(1, ...data.rollups.flatMap((r) => [r.budget, r.spent]));
   const maxRisks = Math.max(1, ...data.rollups.map((r) => r.openRisks));
   const compactMoney = (v: number) => formatMoney(v, "EUR", locale);
 
   return (
     <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
-      <Card title={t("attentionTitle")}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {critical > 0 && <StatusBadge label={t("attentionCritical", { count: critical })} tone="danger" />}
-            {attention.length - critical > 0 && <StatusBadge label={t("attentionWatch", { count: attention.length - critical })} tone="warning" />}
-            <span className={cn("text-caption", data.boardWaiting.length ? "text-warning" : "text-ink-secondary")}>
-              {data.boardWaiting.length ? t("boardWaiting", { names: data.boardWaiting.slice(0, 3).join(", ") }) : t("boardNone")}
-            </span>
-          </div>
-          {attention.length > 0 && (
-            <Button variant="outline" size="sm" aria-expanded={showAll} onClick={() => setShowAll((s) => !s)}>
-              {showAll ? t("hideList") : t("showAll", { count: attention.length })}
-            </Button>
-          )}
-        </div>
+      <Section title={t("attentionTitle")}>
         {attention.length === 0 ? (
-          <EmptyState description={t("attentionEmpty")} />
+          <EmptyState title={t("attentionEmpty")} />
         ) : (
-          showAll && (
-            <>
-              <ul className="divide-y divide-border rounded-lg border border-border">
-                {attention.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((a) => (
-                  <li
-                    key={a.id}
-                    className={cn(
-                      "grid grid-cols-1 gap-1 px-4 py-2 text-body @3xl:grid-cols-[6rem_11rem_1fr_6rem] @3xl:items-center @3xl:gap-3",
-                      a.severity === 1 ? "bg-danger-subtle" : "bg-warning-subtle",
-                    )}
-                  >
-                    <span className="font-semibold text-primary">{a.projectCode}</span>
-                    <span className={cn("font-medium", a.severity === 1 ? "text-danger" : "text-warning")}>{t(`alert.${a.kind}`)}</span>
-                    <span>
-                      {a.message}
-                    </span>
-                    <span className="text-caption text-ink-secondary @3xl:text-right">{a.when ? formatDate(a.when, locale) : ""}</span>
+          (
+            <div>
+              <ul className="divide-y">
+                {attention.slice((page - 1) * ATTENTION_SIZE, page * ATTENTION_SIZE).map((a) => (
+                  <li key={a.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-2.5 text-sm @3xl:grid-cols-[5rem_14rem_1fr_6rem] @3xl:items-center">
+                    <span className="font-semibold">{a.projectCode}</span>
+                    <StatusBadge label={t(`alert.${a.kind}`)} tone={a.severity === 1 ? "danger" : "warning"} className="@max-3xl:order-first @max-3xl:col-span-2" />
+                    <span className="wrap-anywhere @max-3xl:order-last @max-3xl:col-span-2">{a.message}</span>
+                    <span className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{a.when ? formatDate(a.when, locale) : ""}</span>
                   </li>
                 ))}
               </ul>
-              {attention.length > PAGE_SIZE && <Pagination page={page} pageSize={PAGE_SIZE} total={attention.length} onPageChange={setPage} />}
-            </>
+              {attention.length > ATTENTION_SIZE && <Pagination page={page} pageSize={ATTENTION_SIZE} total={attention.length} onPageChange={setPage} />}
+            </div>
           )
         )}
-      </Card>
+      </Section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 xl:px-5">
-        <h2 className="text-card-title font-semibold">{t("performanceTitle")}</h2>
-        <div role="group" aria-label={t("exposureLabel")} className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
-          {(["R", "M", "H"] as const).map((m) => (
-            <Button key={m} size="sm" variant="ghost" className="flex-1 aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm" aria-pressed={mode === m} onClick={() => setMode(m)}>
-              {t(`exposureMode.${m}`)}
-            </Button>
-          ))}
-        </div>
-      </div>
       <div className="grid gap-4 @4xl:grid-cols-2">
-        <Card title={t("spendTitle")} hint={t("spendHint")}>
+        <Section title={t("spendTitle")}>
           <ul className="flex flex-col gap-3">
             {data.rollups.map((r) => {
               const ahead = r.budget > 0 && (r.spent - r.plannedToDate) / r.budget > 0.1;
@@ -505,8 +440,19 @@ function DeliveryTab({ data }: { data: PortfolioDashboardData }) {
             <Legend className="bg-danger">{t("legendAhead")}</Legend>
             <Legend className="bg-primary/20">{t("legendUnspent")}</Legend>
           </ul>
-        </Card>
-        <Card title={t("exposureTitle", { mode: t(`exposureMode.${mode}`) })} hint={t(`exposureHint.${mode}`)}>
+        </Section>
+        <Section
+          title={t("exposureTitle")}
+          actions={
+            <div role="group" aria-label={t("exposureTitle")} className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+              {(["R", "M", "H"] as const).map((m) => (
+                <Button key={m} size="sm" variant="ghost" className="aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm" aria-pressed={mode === m} onClick={() => setMode(m)}>
+                  {t(`exposureMode.${m}`)}
+                </Button>
+              ))}
+            </div>
+          }
+        >
           {mode === "R" && (
             <>
               <ul className="flex flex-col gap-3">
@@ -546,7 +492,7 @@ function DeliveryTab({ data }: { data: PortfolioDashboardData }) {
             </ul>
           )}
           {mode === "H" && (
-            <div className="overflow-hidden rounded-t-lg border-b [&_th]:bg-accent [&_th]:text-accent-foreground">
+            <div className="@container min-w-0">
               <Table>
                 <caption className="sr-only">{t("exposureMode.H")}</caption>
                 <TableHeader>
@@ -576,12 +522,12 @@ function DeliveryTab({ data }: { data: PortfolioDashboardData }) {
               </Table>
             </div>
           )}
-        </Card>
+        </Section>
       </div>
 
-      <Card title={t("milestonesTitle")}>
+      <Section title={t("milestonesTitle")}>
         {data.milestones.length === 0 ? (
-          <EmptyState description={t("milestonesEmpty")} />
+          <EmptyState title={t("milestonesEmpty")} />
         ) : (
           <ul className="flex flex-col divide-y divide-border">
             {[...data.milestones]
@@ -589,15 +535,16 @@ function DeliveryTab({ data }: { data: PortfolioDashboardData }) {
               .slice(0, 7)
               .map((m) => (
                 <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-body">
-                  <span>
-                    <span className="text-caption text-ink-secondary">{formatDate(m.date, locale)}</span> <span className="font-medium">{m.projectCode}</span> {m.name}
+                  <span className="min-w-0 flex-1 wrap-anywhere">{m.projectCode} · {m.name}</span>
+                  <span title={t(`milestoneStatus.${m.status}`)}>
+                    <StatusBadge label={formatDate(m.date, locale)} tone={MILESTONE_TONE[m.status]} className="tabular-nums" />
+                    <span className="sr-only">{t(`milestoneStatus.${m.status}`)}</span>
                   </span>
-                  <StatusBadge label={t(`milestoneStatus.${m.status}`)} tone={MILESTONE_TONE[m.status]} />
                 </li>
               ))}
           </ul>
         )}
-      </Card>
+      </Section>
     </div>
   );
 }
@@ -607,7 +554,8 @@ function BenefitsTab({ projects }: { projects: PortfolioProject[] }) {
   const locale = useLocale();
   const money = (v: number) => formatMoney(v, "EUR", locale);
   const columns: DataTableColumn<PortfolioProject>[] = [
-    { id: "project", header: t("colProject"), cell: (p) => `${p.portfolio} · ${p.code} ${p.name}` },
+    { id: "project", header: t("colProject"), cell: (p) => <span className="font-medium">{p.code} · {p.name}</span> },
+    { id: "portfolio", header: t("colPortfolio"), cell: (p) => p.portfolio },
     { id: "benefits", header: t("colBenefits"), cell: (p) => (p.benefitsPerYear ? money(p.benefitsPerYear) : t("sharedBenefits")), align: "right" },
     { id: "forecast", header: t("colForecastCost"), cell: (p) => money(p.forecast), align: "right" },
     { id: "payback", header: t("colPayback"), cell: (p) => (p.benefitsPerYear ? formatNumber(p.forecast / p.benefitsPerYear, locale, 1) : EMPTY_VALUE), align: "right" },
@@ -623,7 +571,7 @@ function BenefitsTab({ projects }: { projects: PortfolioProject[] }) {
     },
   ];
   return (
-    <Card title={t("benefitsTableTitle")} hint={t("benefitsTableHint")}>
+    <div className="@container min-w-0">
       <DashboardTable
         caption={t("benefitsTableTitle")}
         columns={columns}
@@ -631,7 +579,7 @@ function BenefitsTab({ projects }: { projects: PortfolioProject[] }) {
         getRowId={(p) => p.code}
         empty={<EmptyState />}
       />
-    </Card>
+    </div>
   );
 }
 
@@ -645,15 +593,15 @@ function ExceptionsTab({ rows }: { rows: PortfolioException[] }) {
     { id: "owner", header: t("colOwner"), cell: (e) => e.owner },
   ];
   return (
-    <Card title={t("exceptionsTitle")} hint={t("exceptionsHint")}>
+    <div className="@container min-w-0">
       <DashboardTable
         caption={t("exceptionsTitle")}
         columns={columns}
         rows={[...rows].sort((a, b) => Number(b.critical) - Number(a.critical))}
         getRowId={(e) => e.id}
-        empty={<EmptyState description={t("exceptionsEmpty")} />}
+        empty={<EmptyState title={t("exceptionsEmpty")} />}
       />
-    </Card>
+    </div>
   );
 }
 
@@ -661,7 +609,7 @@ function GovernanceTab({ rows }: { rows: GovernanceCase[] }) {
   const t = useTranslations("portfolio.dashboard");
   const locale = useLocale();
   const columns: DataTableColumn<GovernanceCase>[] = [
-    { id: "project", header: t("colProject"), cell: (g) => `${g.projectCode} ${g.projectName}` },
+    { id: "project", header: t("colProject"), cell: (g) => <span className="font-medium">{g.projectCode} · {g.projectName}</span> },
     { id: "submitted", header: t("colSubmitted"), cell: (g) => formatDate(g.submittedAt, locale) },
     { id: "type", header: t("colType"), cell: (g) => t(`caseType.${g.type}`) },
     { id: "by", header: t("colDecisionBy"), cell: (g) => t(g.type === "BUDGET_CHANGE" || g.type === "CLOSURE" ? "decisionBy.PFM" : "decisionBy.BOARD") },
@@ -669,15 +617,15 @@ function GovernanceTab({ rows }: { rows: GovernanceCase[] }) {
     { id: "comment", header: t("colComment"), cell: (g) => g.comment },
   ];
   return (
-    <Card title={t("governanceTableTitle")} hint={t("governanceTableHint")}>
+    <div className="@container min-w-0">
       <DashboardTable
         caption={t("governanceTableTitle")}
         columns={columns}
         rows={[...rows].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).slice(0, 30)}
         getRowId={(g) => g.id}
-        empty={<EmptyState description={t("governanceEmpty")} />}
+        empty={<EmptyState title={t("governanceEmpty")} />}
       />
-    </Card>
+    </div>
   );
 }
 
@@ -687,17 +635,5 @@ function Legend({ className, children }: { className: string; children: ReactNod
       <span className={cn("size-2.5 rounded-sm", className)} aria-hidden />
       {children}
     </li>
-  );
-}
-
-function Card({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 wrap-anywhere xl:p-5">
-      <div className="space-y-1">
-        <h2 className="text-card-title font-semibold">{title}</h2>
-        {hint && <p className="text-caption text-ink-secondary">{hint}</p>}
-      </div>
-      {children}
-    </section>
   );
 }

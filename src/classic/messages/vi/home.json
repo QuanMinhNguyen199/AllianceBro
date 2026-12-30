@@ -1,0 +1,13 @@
+{
+  "roles": "Vai trò",
+  "scope": "Phạm vi",
+  "object": "Đối tượng",
+  "backup": "Dự phòng",
+  "validity": "Hiệu lực",
+  "permissions": "Quyền",
+  "yes": "Có",
+  "DEFAULT": "Mặc định",
+  "LEGAL_ENTITY": "Pháp nhân",
+  "PORTFOLIO": "Danh mục",
+  "PROJECT": "Dự án"
+}

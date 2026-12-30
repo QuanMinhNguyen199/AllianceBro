@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils";
 import { available, fundingChecks, type CheckState, type FundingForm, type FundingReview } from "./funding-review";
 import { useFundingDecisions } from "./mutations";
 import { fundingListUrl } from "./routes";
+import { Section } from "@/components/shared/display/section";
+import { EmptyState } from "@/components/shared/feedback/empty-state";
 
 const NO_COST_CENTER = "none";
 
@@ -108,7 +110,7 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div className="-mb-4 -ml-2.5">
         <Button asChild variant="ghost" size="sm">
           <Link href={fundingListUrl(page, undefined, params)}>
             <ArrowLeft aria-hidden />
@@ -116,11 +118,9 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
           </Link>
         </Button>
       </div>
-      <PageHeader title={t("title")} description={t("subtitle")} />
-      <div className="flex flex-wrap items-center gap-2 text-body">
-        <span className="text-card-title font-semibold">
-          {review.code} · {review.name}
-        </span>
+      <PageHeader title={review.name} />
+      <div className="-mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-body">
+        <span className="text-ink-secondary tabular-nums">{review.code}</span>
         <StatusBadge label={status.label} tone={status.tone} />
         <span className="text-ink-secondary">
           {review.plannedStart && review.plannedEnd
@@ -145,7 +145,7 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
 
       <div className="grid gap-4 xl:grid-cols-[1fr_24rem]">
         <div className="flex flex-col gap-4">
-          <Card title={t("boardTitle")}>
+          <Section title={t("boardTitle")}>
             <dl className="grid gap-x-4 gap-y-2 text-body sm:grid-cols-[14rem_1fr]">
               <dt className="text-ink-secondary">{t("sourceBusinessCase")}</dt>
               <dd>{review.board.businessCase}</dd>
@@ -155,11 +155,6 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
               <dd>{t("decidedByValue", { date: formatDate(review.board.decidedOn, locale) })}</dd>
               <dt className="text-ink-secondary">{t("fundingRequested")}</dt>
               <dd>{review.board.fundingRequested === null ? t("notEntered") : formatMoney(review.board.fundingRequested, review.board.currency, locale)}</dd>
-              <dt className="text-ink-secondary">{t("currency")}</dt>
-              <dd>
-                {review.board.currency}
-                {review.board.currency !== "EUR" && review.remaining !== null && <span className="block text-caption text-ink-secondary">{t("currencyNote")}</span>}
-              </dd>
               <dt className="text-ink-secondary">{t("boardRationale")}</dt>
               <dd>{review.board.rationale ?? EMPTY_VALUE}</dd>
             </dl>
@@ -168,23 +163,22 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
                 <span className="font-medium">{t("boardConditions")}</span> {review.board.conditions}
               </p>
             )}
-          </Card>
+          </Section>
 
-          <Card title={t("costTitle")}>
+          <Section title={t("costTitle")}>
             <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-body">
-              <CostLine label={t("resources")} hint={t("resourcesHint")} value={money(review.cost.resources)} />
-              <CostLine label={t("oneOff")} hint={t("oneOffHint")} value={money(review.cost.oneOff)} />
+              <CostLine label={t("resources")} value={money(review.cost.resources)} />
+              <CostLine label={t("oneOff")} value={money(review.cost.oneOff)} />
               <CostLine
                 label={t("sharedOneOff")}
-                hint={review.cost.sharedOneOff ? t("sharedValue", { amount: money(review.cost.sharedOneOff.amount), count: review.cost.sharedOneOff.projects }) : t("sharedNone")}
                 value={review.cost.sharedOneOff ? money(review.cost.sharedOneOff.amount / review.cost.sharedOneOff.projects) : EMPTY_VALUE}
               />
               <div className="col-span-2 border-t border-border" />
-              <CostLine label={t("costTotal")} hint={t("costTotalHint", { businessCase: review.board.businessCase })} value={money(review.cost.total)} strong />
+              <CostLine label={t("costTotal")} value={money(review.cost.total)} strong />
             </dl>
-          </Card>
+          </Section>
 
-          <Card title={t("allocationTitle")} hint={t(review.remaining === null ? "missingEstimate" : "allocationHint")}>
+          <Section title={t("allocationTitle")}>
             <div className="grid gap-4 md:grid-cols-3">
               <Field id={ids.bucket} label={t("bucketLabel")} required>
                 <Select value={form.bucket} onValueChange={(v) => set("bucket", v)} disabled={review.returned}>
@@ -232,7 +226,7 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
             </div>
 
             {bucket && (
-              <div className="overflow-x-auto rounded-lg border border-border">
+              <div >
                 <Table>
                   <caption className="sr-only">{t("allocationTitle")}</caption>
                   <TableHeader>
@@ -264,11 +258,11 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
               </div>
             )}
             {bucket && bucket.pool === null && <p className="text-caption text-warning">{t("poolNotSet")}</p>}
-          </Card>
+          </Section>
         </div>
 
         <div className="flex flex-col gap-4">
-          <Card title={t("decisionTitle")}>
+          <Section title={t("decisionTitle")}>
             <ul className="flex flex-col gap-1.5 text-body">
               {review.returned && <Check state="fail" label={t("checkReturned")} />}
               <Check state={checks.bucket} label={t("checkBucket")} />
@@ -310,18 +304,8 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
                 {t("returnToBoard")}
               </Button>
             </div>
-            <p className="text-caption text-ink-secondary">{t("goNote")}</p>
-            <p className="text-caption text-ink-secondary">{t("returnNote")}</p>
-            <p className="text-caption text-muted-foreground">{t("demoNote")}</p>
-          </Card>
+          </Section>
 
-          <Card title={t("workflowTitle")}>
-            <ol className="flex flex-col gap-2 text-body">
-              <Step label={t("stepBoard")} value={t(review.board.withConditions ? "stateWithConditions" : "stateApproved")} tone="success" />
-              <Step label={t("stepAllocation")} value={t(review.returned ? "stateReturned" : "statePending")} tone={review.returned ? "danger" : "warning"} />
-              <Step label={t("stepGo")} value={t("stateNotIssued")} tone="neutral" />
-            </ol>
-          </Card>
         </div>
       </div>
     </div>
@@ -347,22 +331,10 @@ function Check({ state, label }: { state: CheckState; label: string }) {
   );
 }
 
-function Step({ label, value, tone }: { label: string; value: string; tone: "success" | "warning" | "danger" | "neutral" }) {
-  return (
-    <li className="flex items-center justify-between gap-2">
-      <span>{label}</span>
-      <StatusBadge label={value} tone={tone} />
-    </li>
-  );
-}
-
-function CostLine({ label, hint, value, strong = false }: { label: string; hint: string; value: string; strong?: boolean }) {
+function CostLine({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <>
-      <dt>
-        <span className={strong ? "font-semibold" : undefined}>{label}</span>
-        <span className="block text-caption text-ink-secondary">{hint}</span>
-      </dt>
+      <dt className={strong ? "font-semibold" : undefined}>{label}</dt>
       <dd className={cn("text-right tabular-nums", strong && "font-semibold")}>{value}</dd>
     </>
   );
@@ -384,23 +356,11 @@ function Message({ text, page }: { text: string; page: number }) {
   const t = useTranslations("finance.funding.detail");
   const params = useSearchParams();
   return (
-    <div role="alert" className="flex flex-col items-start gap-3">
-      <p className="text-body">{text}</p>
-      <Link href={fundingListUrl(page, undefined, params)} className="text-primary underline">
-        {t("back")}
-      </Link>
+    <div role="alert" className="m-auto">
+      <EmptyState
+        title={text}
+        action={<Button asChild variant="outline" className="h-control"><Link href={fundingListUrl(page, undefined, params)}>{t("back")}</Link></Button>}
+      />
     </div>
-  );
-}
-
-function Card({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-      <div>
-        <h2 className="text-card-title font-semibold">{title}</h2>
-        {hint && <p className="text-caption text-ink-secondary">{hint}</p>}
-      </div>
-      {children}
-    </section>
   );
 }

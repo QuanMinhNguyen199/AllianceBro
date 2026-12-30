@@ -7,8 +7,9 @@ import type { Snapshot } from "@/features/approvals/workflow";
 import { PagedTable } from "./paged-table";
 import { exampleDiscount } from "../plan-demo";
 import { readyToRun, type StepProps } from "../plan";
+import { StatusBadge } from "@/components/shared/display/status-badge";
 import { FormSelect } from "@/components/shared/forms/form-select";
-import { heading, panel } from "./collection";
+import { heading, panel, tableText } from "./collection";
 import { cashLine } from "./financial-lines";
 import { usePeriod } from "./projects";
 
@@ -35,23 +36,14 @@ export function FinancialOverview({ data, plan, expanded = false }: Pick<StepPro
   return (
     <details className={panel} open={expanded}>
       <summary className={heading + " cursor-pointer"}>{t(expanded ? "inputs" : "financial")} ({data.currency})</summary>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {groups.map((group) => (
-          <button type="button" key={group} aria-pressed={group === filter}
-            className="rounded-lg border bg-muted p-4 text-left text-sm hover:border-primary aria-pressed:border-primary aria-pressed:bg-accent"
-            onClick={() => setFilter(group === filter ? "all" : group)}>
-            {t(group)}<strong className="mt-1 block text-xl">{entries.filter((item) => item.group === group).length}</strong>
-          </button>
-        ))}
-      </div>
       <div className="flex flex-wrap gap-2">
         {(["all", ...groups] as const).map((key) => (
-          <Button key={key} type="button" size="sm" variant={key === filter ? "default" : "outline"}
+          <Button key={key} type="button" aria-pressed={key === filter} variant={key === filter ? "default" : "outline"}
             onClick={() => setFilter(key)}>{t(key)}</Button>
         ))}
       </div>
       <PagedTable key={filter} rows={entries.filter((entry) => filter === "all" || entry.group === filter)} getRowId={(entry) => entry.id}
-        caption={t("inputs")} columns={[
+        className={tableText} caption={t("inputs")} columns={[
           { id: "name", header: t("item"), cell: (r) => r.name },
           { id: "project", header: t("allocation"), cell: (r) => r.project },
           { id: "period", header: t("period"), cell: (r) => r.period },
@@ -75,16 +67,14 @@ export function Simulation({ data, plan, update, locked, revision, history = [] 
   return (
     <>
       {locked && !result && <p role="status" className={panel}>{t("noRun")}</p>}
-      {!locked && <><p role="status" className="rounded-lg border border-warning-border bg-warning-subtle p-3 text-sm text-warning">
-        {t(!ready ? "needInputs" : plan.simulated ? "example" : "runNeeded")}
-      </p>
-      <div className="grid items-center gap-4 md:grid-cols-[1.4fr_1fr_auto]">
-        <div className={panel}><h2 className="text-sm text-muted-foreground">{t("policy")}</h2><strong>{t("policyValue")}</strong></div>
-        <div className={panel}><h2 className="text-sm text-muted-foreground">{t("discount")}</h2>
-          <strong>{fmt.number(exampleDiscount, { style: "percent", minimumFractionDigits: 2 })}</strong>
+      {!locked && <section className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-lg border bg-card p-4 text-sm lg:px-5">
+        <p><span className="text-muted-foreground">{t("policy")}:</span> <strong className="font-semibold">{t("policyValue")}</strong></p>
+        <p><span className="text-muted-foreground">{t("discount")}:</span> <strong className="font-semibold whitespace-nowrap">{fmt.number(exampleDiscount, { style: "percent", minimumFractionDigits: 2 })}</strong></p>
+        <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
+          {!ready && <p role="status" className="text-warning">{t("needInputs")}</p>}
+          <Button type="button" className="h-control px-4" disabled={!ready} onClick={() => update(simulatedPlan(plan, data.currency))}>{t("run")}</Button>
         </div>
-        <Button type="button" disabled={!ready} onClick={() => update(simulatedPlan(plan, data.currency))}>{t("run")}</Button>
-      </div></>}
+      </section>}
       {!!versions.length && (
         <section className={panel}>
           <div className="flex flex-wrap items-center gap-3">
@@ -97,7 +87,10 @@ export function Simulation({ data, plan, update, locked, revision, history = [] 
         </section>
       )}
       {result && totals && <section className={panel}>
-        <h2 className={heading}>{t("simulation")} · V{revision} · {result.currency}</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className={heading}>{t("simulation")} · V{revision} · {result.currency}</h2>
+          <StatusBadge label={t("example")} />
+        </div>
         <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {(["project", "costs", "benefits", "npv"] as const).map(key => (
             <div key={key} className="rounded-lg bg-accent p-4 text-primary">
@@ -132,7 +125,6 @@ function Comparison({ current, currency, revision, previous }: { currency: strin
     .map((key) => ({ key, left: left[key], right: right[key] }));
   return (
     <>
-      <p className="text-sm text-muted-foreground">{t("comparisonNote")} {t("example")}</p>
       <PagedTable rows={rows} getRowId={(row) => row.key} caption={t("compare")} columns={[
         { id: "item", header: t("item"), cell: (row) => t(row.key) },
         { id: "current", header: "V" + revision, cell: (row) => row.left },

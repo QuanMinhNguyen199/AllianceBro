@@ -92,21 +92,20 @@ export function RaidDetailDialog({ item, writes, budgetChange, onClose }: RaidDe
 
         <section className="flex flex-col gap-3 rounded-lg border border-border p-3">
           <h3 className="text-body font-semibold">{t("edit.explainTitle")}</h3>
-          <p className="text-caption text-ink-secondary">{item.escalatedAt ? t("edit.pushedOn", { date: date(item.escalatedAt) }) : t("edit.notPushed")}</p>
+          {item.escalatedAt && <p className="text-sm">{t("edit.pushedOn", { date: date(item.escalatedAt) })}</p>}
           {writes ? (
             <>
-              <label htmlFor={ids.cause} className="sr-only">
+              <label htmlFor={ids.cause} className="text-body font-medium">
                 {t("edit.causeLabel")}
               </label>
-              <Textarea id={ids.cause} rows={2} value={cause} placeholder={t("edit.causePlaceholder")} onChange={(e) => setCause(e.target.value)} />
-              <label htmlFor={ids.explanation} className="sr-only">
+              <Textarea id={ids.cause} rows={2} value={cause} onChange={(e) => setCause(e.target.value)} />
+              <label htmlFor={ids.explanation} className="text-body font-medium">
                 {t("edit.explanationLabel")}
               </label>
               <Textarea
                 id={ids.explanation}
                 rows={3}
                 value={explanation}
-                placeholder={t("edit.explanationPlaceholder")}
                 onChange={(e) => setExplanation(e.target.value)}
               />
               <div className="flex flex-wrap gap-2">

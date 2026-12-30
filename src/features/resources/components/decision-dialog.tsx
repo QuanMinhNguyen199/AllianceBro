@@ -49,7 +49,6 @@ export function DecisionDialog({ request: r, onDecide, onClose }: DecisionDialog
         <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3">
           <label htmlFor={ids.allocation} className="text-body font-medium">
             {t("fieldAllocation")}
-            <span className="ml-1 font-normal text-ink-secondary">{t("allocationHint")}</span>
           </label>
           <Input
             id={ids.allocation}
@@ -61,9 +60,9 @@ export function DecisionDialog({ request: r, onDecide, onClose }: DecisionDialog
             aria-invalid={error === "allocation"}
             className="h-control max-w-32 bg-card tabular-nums"
           />
-          <p className="text-caption text-ink-secondary">{t("costLine", { cost: formatMoney(cost, "EUR", locale) })}</p>
-          {r.remainingBudget !== null && cost > r.remainingBudget && <p className="text-caption text-warning">{t("overBudget", { amount: formatMoney(r.remainingBudget, "EUR", locale) })}</p>}
-          {after > 100 && <p className="text-caption text-danger">{t("overCapacity", { after: pct(after) })}</p>}
+          <p className="text-sm text-ink-secondary">{t("costLine", { cost: formatMoney(cost, "EUR", locale) })}</p>
+          {r.remainingBudget !== null && cost > r.remainingBudget && <p className="text-sm text-warning">{t("overBudget", { amount: formatMoney(r.remainingBudget, "EUR", locale) })}</p>}
+          {after > 100 && <p className="text-sm text-danger">{t("overCapacity", { after: pct(after) })}</p>}
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -92,7 +91,6 @@ export function DecisionDialog({ request: r, onDecide, onClose }: DecisionDialog
             {t("cancel")}
           </Button>
         </div>
-        <p className="text-caption text-muted-foreground">{t("demoNote")}</p>
       </DialogContent>
     </Dialog>
   );

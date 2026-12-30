@@ -16,7 +16,6 @@
   "loading": "Đang tải dữ liệu…",
   "emptyTitle": "Chưa có dữ liệu",
   "noResultsTitle": "Không có kết quả phù hợp",
-  "noResultsHint": "Thử đổi hoặc xoá bộ lọc.",
   "errorTitle": "Không tải được dữ liệu",
   "errorMessage": "Đã có lỗi xảy ra. Vui lòng thử lại.",
   "requestId": "Mã yêu cầu: {id}",
@@ -33,5 +32,6 @@
   "confirm": "Xác nhận",
   "cancel": "Huỷ",
   "processing": "Đang xử lý…",
-  "reason": "Lý do"
+  "reason": "Lý do",
+  "hasNew": "Có mục mới"
 }

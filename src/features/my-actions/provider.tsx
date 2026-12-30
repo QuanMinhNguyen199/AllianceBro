@@ -17,6 +17,8 @@ import { getOpenTasks, type MyActions } from "./model";
 
 interface ActionsState extends MyActions {
   tasksReady: boolean;
+  // False while a queue is still loading, when a count may be lower than it really is.
+  countsReady: boolean;
   complete: (id: string) => boolean;
   portfolio: PortfolioState;
   pending: PortfolioProposal[] | undefined;
@@ -40,6 +42,7 @@ export function MyActionsProvider({ data, demands, children }: { data: MyActions
   const funding = !can(me, "finance.funding.read") ? undefined
     : !decisions || (readCases && !rows) ? null
     : buildFundingQueue(readCases ? cases : [], decisions, me.user.name);
+  const queuesReady = funding !== null && (!readCases || !!rows);
   counts.funding = funding?.overview.summary.awaitingCount;
   if (rows) {
     for (const key of ["architecture", "owner", "finance", "board"] as const) {
@@ -50,14 +53,14 @@ export function MyActionsProvider({ data, demands, children }: { data: MyActions
   }
   return (
     <FundingContext.Provider value={funding}>
-      <DemoSession key={me.user.id} user={me.user.id} allowed={can(me, gates.board.permission) && readCases} data={{ ...data, counts }}>
+      <DemoSession key={me.user.id} user={me.user.id} queuesReady={queuesReady} allowed={can(me, gates.board.permission) && readCases} data={{ ...data, counts }}>
         {children}
       </DemoSession>
     </FundingContext.Provider>
   );
 }
 
-function DemoSession({ data, children, user, allowed }: { user: string; allowed: boolean; data: MyActions; children: ReactNode }) {
+function DemoSession({ data, children, user, allowed, queuesReady }: { queuesReady: boolean; user: string; allowed: boolean; data: MyActions; children: ReactNode }) {
   const client = useQueryClient();
   const proposals = usePortfolioProposals();
   const key = "ppm:demo:board:v2:" + user;
@@ -93,7 +96,7 @@ function DemoSession({ data, children, user, allowed }: { user: string; allowed:
     return save({ ...state, completed: [...state.completed, id] });
   }
   return (
-    <ActionsContext.Provider value={{ counts, tasks, tasksReady, complete, portfolio: state, pending, resolve }}>
+    <ActionsContext.Provider value={{ counts, countsReady: queuesReady && tasksReady, tasks, tasksReady, complete, portfolio: state, pending, resolve }}>
       {children}
     </ActionsContext.Provider>
   );

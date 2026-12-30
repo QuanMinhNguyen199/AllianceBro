@@ -40,13 +40,12 @@ export function Projects({ plan, update, locked }: StepProps) {
     const date = (value: string) => value ? value.split("-").reverse().join("/") : "—";
     const month = (value: string) => date(value.slice(0, 7));
     return <>
-      <section className={panel + " [&_tr:has([aria-pressed=true])]:bg-accent"}>
+      <section className={panel + " [&_tr:has([aria-pressed=true])]:bg-selected"}>
         <PagedTable rows={plan.projects} caption={t("candidates")} getRowId={p => p.id}
           columns={[
             { id: "candidate", header: t("candidate"), cell: p => (
               <button type="button" className="flex w-full items-center gap-3 text-left font-medium hover:underline"
                 aria-pressed={p.id === project?.id} onClick={() => select(p.id)}>
-                <span aria-hidden className="rounded-md bg-card p-2 text-xs text-primary">{p.code.slice(0, 3)}</span>
                 {p.code} · {p.name}
               </button>
             ) },
@@ -56,9 +55,8 @@ export function Projects({ plan, update, locked }: StepProps) {
       </section>
       {project && <section className={panel}>
         <div aria-live="polite">
-          <h2 className={heading}>{t("lockedSteps", { count: phases.length })}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{project.code} · {project.name} · {date(project.start)} – {date(project.end)}</p>
-        </div>
+          <h2 className={heading}>{t("lockedSteps")}</h2>
+                  </div>
         <PagedTable key={project.id} rows={phases} caption={t("phases")} getRowId={p => p.id}
           columns={[
             { id: "name", header: t("stepName"), cell: p => [phases.find(parent => parent.id === p.parent)?.name, p.name].filter(Boolean).join(" / ") },
@@ -77,7 +75,8 @@ export function Projects({ plan, update, locked }: StepProps) {
             <button type="button" className="text-left font-semibold text-primary hover:underline" aria-pressed={p.id === project?.id}
               onClick={() => select(p.id)}>{p.code} · {p.name}</button>
           ) },
-          { id: "scope", header: t("scope"), cell: (p) => <>{p.scope}{p.deliverables && <p className="text-sm text-muted-foreground">{p.deliverables}</p>}</> },
+          { id: "scope", header: t("scope"), cell: (p) => <div className="min-w-40 whitespace-normal wrap-anywhere">{p.scope}</div> },
+          { id: "deliverables", header: t("deliverables"), cell: (p) => <div className="min-w-40 whitespace-normal wrap-anywhere">{p.deliverables || "—"}</div> },
           { id: "manager", header: t("manager"), cell: (p) => p.manager || "—" },
           { id: "dates", header: t("dates"), cell: (p) => period(p.start, p.end) },
         ]}
@@ -112,9 +111,7 @@ export function Projects({ plan, update, locked }: StepProps) {
         onDelete={(p) => update({
           projects: plan.projects.filter((item) => item.id !== p.id),
           phases: plan.phases.filter((item) => item.project !== p.id),
-        })}>
-        <p className="text-sm text-muted-foreground">{t("projectNote")}</p>
-      </Collection>
+        })} />
       <Collection<Phase> key={project?.id} title={t("phases")} add={t("addPhase")} rows={phases} locked={locked} disabled={!project}
         tools={<ProjectPicker projects={plan.projects} value={project?.id ?? ""} select={select} />}
         columns={[

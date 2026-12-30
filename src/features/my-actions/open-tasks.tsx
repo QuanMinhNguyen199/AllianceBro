@@ -53,30 +53,16 @@ export function OpenTasks({ tasks, complete }: OpenTasksProps) {
     {
       id: "task",
       header: t("task"),
-      className: "md:w-[40%] max-md:w-full",
-      cell: (task) => (
-        <>
-          <div>{taskTitle(task)}</div>
-          <div>{t(`${task.kind}Detail`, { project: task.project })}</div>
-          {task.proposalId && <span className="text-caption text-muted-foreground">{task.proposalId}</span>}
-        </>
-      ),
+      className: "font-medium md:w-[55%] max-md:w-full",
+      cell: taskTitle,
     },
-    {
-      id: "project",
-      header: t("project"),
-      className: "whitespace-nowrap",
-      cell: (task) => <span className="font-semibold text-primary">{task.project}</span>,
-    },
-    { id: "role", header: t("role"), className: "md:w-[17%]", cell: (task) => t(task.role) },
+    { id: "role", header: t("role"), className: "whitespace-nowrap", cell: (task) => t(task.role) },
     {
       id: "due",
       header: t("due"),
-      className: "md:w-[16%]",
+      className: "whitespace-nowrap tabular-nums",
       cell: ({ due }) => due ? (
-        <time dateTime={due}>
-          {t("date", { date: format.dateTime(new Date(due), { day: "2-digit", month: "short", year: "numeric" }) })}
-        </time>
+        <time dateTime={due}>{format.dateTime(new Date(due), { day: "2-digit", month: "2-digit", year: "numeric" })}</time>
       ) : "—",
     },
     {
@@ -86,7 +72,7 @@ export function OpenTasks({ tasks, complete }: OpenTasksProps) {
       cell: (task) => (
         <Button
           variant="outline"
-          className="min-w-32 border-primary text-primary hover:bg-selected hover:text-primary"
+          className="h-8"
           aria-label={t("done") + " · " + t(task.kind, { project: task.project })}
           onClick={() => {
             setNotice({ project: task.project, saved: complete(task.id) });
@@ -103,7 +89,7 @@ export function OpenTasks({ tasks, complete }: OpenTasksProps) {
       ref={section}
       tabIndex={-1}
       aria-labelledby="open-tasks"
-      className="rounded-lg border bg-card px-3 pb-2 outline-none sm:px-6"
+      className="outline-none"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 py-4">
         <h2 id="open-tasks" className="text-card-title font-semibold">{t("open")}</h2>

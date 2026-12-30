@@ -1,0 +1,223 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "@/classic/i18n";
+import { ArrowLeft, Check } from "lucide-react";
+import { Button } from "@/classic/components/ui/button";
+import { statusTone } from "@/features/demands/status-tone";
+import { StatusBadge } from "@/classic/components/shared/display/status-badge";
+import { cn } from "@/lib/utils";
+import type { InboxRow } from "@/features/demands/model";
+import { caseUrl, fields, inboxUrl, missingFields, steps, type IntakeData } from "@/features/business-cases/model";
+import { architectureChanged } from "@/features/business-cases/architecture";
+import { Intake } from "./steps/intake";
+import { ConfirmDialog } from "@/classic/components/shared/feedback/confirm-dialog";
+import { emptyPlan, readiness, readyToSubmit, type Plan, type Step } from "@/features/business-cases/plan";
+import { Projects } from "./steps/projects";
+import { Resources } from "./steps/resources";
+import { OperationalCost } from "./steps/operational-cost";
+import { FinancialLines } from "./steps/financial-lines";
+import { FinancialOverview, Simulation } from "./steps/simulation";
+import { Review } from "./steps/review";
+
+import { VersionPicker } from "./version-picker";
+import type { CaseVersion } from "@/features/business-cases/versions";
+
+interface Props {
+  versions?: CaseVersion[];
+  editable?: boolean;
+  initialPlan?: Plan;
+  locked: boolean;
+  returnUrl?: string;
+  row?: InboxRow;
+  initial: IntakeData;
+  save: (form: IntakeData, plan: Plan, row?: InboxRow, submit?: boolean) => string | undefined;
+}
+
+export function BusinessCaseWizard({ versions = [], editable = false, row, initial, initialPlan = emptyPlan, locked, returnUrl, save }: Props) {
+  const t = useTranslations("businessCases");
+  const d = useTranslations("demands");
+  const router = useRouter();
+  const params = useSearchParams();
+  const current = steps.find((step) => step === params.get("step")) ?? steps[0];
+  const earlier = row && versions.length > 1 && row.revision < versions[0].revision;
+  const previous = steps[steps.indexOf(current) - 1];
+  const [data, setData] = useState(initial);
+  const [plan, setPlan] = useState(initialPlan);
+  const [confirm, setConfirm] = useState(false);
+  const [issue, setIssue] = useState<string>();
+  const checks = readiness(data, plan);
+  const allowed = readyToSubmit(data, plan);
+  const nextStep = steps[steps.indexOf(current) + 1];
+
+  function update(change: Partial<Plan>) {
+    if (locked) return;
+    setPlan((state) => ({ ...state, ...(change.skipArchitecture === undefined && { simulated: false, run: undefined, lockedTotals: undefined }), ...change }));
+    setNotice(null);
+    setIssue(undefined);
+  }
+  const props = { plan, data, update, locked };
+  const [validate, setValidate] = useState(false);
+  const [notice, setNotice] = useState<"saved" | "saveError" | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const dirty = !locked && (
+    JSON.stringify(plan) !== JSON.stringify(initialPlan) || fields.some(field => data[field] !== initial[field]) ||
+    architectureChanged(data.architecture, initial.architecture)
+  );
+
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    function guard(event: MouseEvent) {
+      const link = event.target instanceof Element && event.target.closest("a[href]");
+      if (link && !event.metaKey && !event.ctrlKey && !window.confirm(t("discard"))) event.preventDefault();
+    }
+    window.addEventListener("beforeunload", warn);
+    document.addEventListener("click", guard, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", guard, true);
+    };
+  }, [dirty, t]);
+
+  useEffect(() => {
+    form.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [current]);
+
+  function goTo(step: Step) {
+    setIssue(undefined);
+    if (step === current) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("step", step);
+    window.history.replaceState(null, "", url);
+    form.current?.closest("main")?.scrollTo(0, 0);
+  }
+
+  function submit(next: boolean, send = false) {
+    if (locked || (send && !allowed)) return;
+    if (next && current === "projects" && !checks.projects) {
+      setIssue(t("needProjects"));
+      return;
+    }
+    const [first] = missingFields(data);
+    if (first) {
+      if (next && current !== "intake") return goTo(nextStep);
+      setValidate(true);
+      goTo("intake");
+      requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("#" + first)?.focus());
+      return;
+    }
+    setConfirm(false);
+    const code = save(data, plan, row, send);
+    if (!code) return setNotice("saveError");
+    setNotice("saved");
+    setIssue(undefined);
+    form.current?.closest("main")?.scrollTo(0, 0);
+    if (send) router.replace(caseUrl(params, code));
+    else if (!row) router.replace(caseUrl(params, code, next ? nextStep : current));
+    else if (next) goTo(nextStep);
+  }
+
+  function back() {
+    if (previous) goTo(previous);
+    else if (!dirty || window.confirm(t("discard"))) router.push(returnUrl ?? inboxUrl(params));
+  }
+
+  return (
+    <form ref={form} noValidate className="relative shrink-0" onSubmit={(event) => {
+      event.preventDefault();
+      if (event.target === event.currentTarget && !locked) submit(false);
+    }}>
+      <div className="space-y-4">
+        <div className="space-y-4">
+          <div>
+            <h1 className="truncate text-2xl font-semibold" title={row?.name}>{row?.name ?? t("new")}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <StatusBadge tone={statusTone[locked && row ? row.status : "Draft"]} className="min-w-28 justify-center" label={d(locked && row ? row.status : "Draft") + (row ? " · " + d("revision", { number: row.revision }) : "")} />
+              {row && versions.length > 1 && (
+                <VersionPicker versions={versions} code={row.code} revision={row.revision}
+                  step={current} dirty={dirty} editable={editable} />
+              )}
+              {!row && t("unsaved")}
+              {!locked && notice && <span role="status" className={notice === "saved" ? "text-success" : "text-destructive"}>{t(notice)}</span>}
+            </div>
+          </div>
+          <nav aria-label={t("stage")} className="overflow-x-auto rounded-lg bg-card py-4 [scrollbar-width:thin]">
+            <ol className="grid min-w-[49rem] grid-cols-7">
+              {steps.map((step, index) => {
+                const active = step === current;
+                const done = locked ? index < steps.indexOf(current) : !active && step !== "review" && checks[step];
+                return (
+                  <li key={step} className="relative before:absolute before:inset-x-0 before:top-4 before:h-0.5 before:bg-border first:before:left-1/2 last:before:right-1/2">
+                    <button
+                      type="button"
+                      aria-current={active ? "step" : undefined}
+                      onClick={() => goTo(step)}
+                      className={cn("group relative flex w-full cursor-pointer flex-col items-center gap-2 rounded-md text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                        active ? "font-semibold text-success" : "text-muted-foreground hover:text-primary")}
+                    >
+                      <span aria-hidden className={cn("grid size-8 place-items-center rounded-full border-2 bg-card",
+                        active ? "border-success-border bg-success text-white" : done ? "border-success-border bg-success-subtle text-success" : "group-hover:border-primary")}>
+                        {done ? <Check className="size-4" /> : index + 1}
+                      </span>
+                      <span>{index + 1} {t(step)}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </div>
+        {locked && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning-border bg-warning-subtle p-3 text-warning">
+            <span role="status">{t(earlier ? "earlierVersion" : "readOnly")}</span>
+            {returnUrl && <button type="button" className="underline" onClick={() => router.push(returnUrl)}>{t("back")}</button>}
+          </div>
+        )}
+        {current === "intake" && (
+          <Intake
+            data={data}
+            errors={validate ? missingFields(data) : []}
+            onChange={locked ? undefined : value => {
+              setData(value);
+              update({});
+            }}
+            architectureEditor={row && !locked ? {
+              onChange: architecture => {
+                setData({ ...data, architecture });
+                setNotice(null);
+              },
+              // Save architecture against the persisted version, leaving other edits in the wizard.
+              onSave: architecture => Boolean(save({ ...initial, architecture }, initialPlan, row)),
+            } : undefined}
+          />
+        )}
+        {current === "projects" && <Projects {...props} />}
+        {current === "resources" && <Resources {...props} />}
+        {current === "operational-cost" && <OperationalCost saveReason={() => submit(false)} {...props} />}
+        {current === "benefits" && <FinancialLines {...props} kind="benefits" />}
+        {["resources", "operational-cost", "benefits"].includes(current) && <FinancialOverview {...props} />}
+        {current === "simulation" && <Simulation revision={row?.revision ?? 1} history={versions.flatMap(v => v.snapshot ?? [])} {...props} />}
+        {current === "review" && <Review revision={row?.revision ?? 1} {...props} goTo={goTo} />}
+        {issue && <p role="alert" className="text-sm text-destructive">{issue}</p>}
+      </div>
+      <footer className="flex flex-wrap items-center gap-2 pt-4 [&_button]:h-control sm:[&_button]:min-w-36">
+        <Button type="button" variant="outline" className="mr-auto" onClick={back}><ArrowLeft aria-hidden />{t("back")}</Button>
+        {!locked && <Button variant="outline" type="submit">{d("save")}</Button>}
+        {current !== "review" ? (
+          <Button type="button" onClick={() => locked ? goTo(nextStep) : submit(true)}>{t("next")}</Button>
+        ) : locked ? (
+          <Button type="button" onClick={() => router.push(returnUrl ?? inboxUrl(params))}>{t(returnUrl ? "back" : "inbox")}</Button>
+        ) : (
+          <Button type="button" disabled={!allowed} onClick={() => setConfirm(true)}>{t("send")}</Button>
+        )}
+      </footer>
+      <ConfirmDialog open={confirm} onOpenChange={setConfirm} title={t("send")} description={t("sendNote")}
+        confirmLabel={t("send")} onConfirm={() => submit(false, true)} />
+    </form>
+  );
+}

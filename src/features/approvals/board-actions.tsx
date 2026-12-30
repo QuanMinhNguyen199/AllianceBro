@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Check, ChevronDown, Eye, X } from "lucide-react";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,6 @@ export function BoardActions({ submit }: { submit: (result: Result, comment: str
         <span>{t("requiredRationale")}</span>
         <Textarea required value={comment} onChange={(event) => setComment(event.target.value)} />
       </label>
-      <p className="text-muted-foreground">{t("boardHint")}</p>
       {failed && <p role="alert" className="text-danger">{t("failed")}</p>}
       {(["approved", "approvedWithConditions", "returned", "rejected"] as const).map((key) => (
         <Button key={key} className="w-full" variant={key === "approved" ? "default" : "outline"}
@@ -43,7 +42,6 @@ const pageSize = 10;
 
 export function PortfolioDecisions() {
   const t = useTranslations("approvals");
-  const fmt = useFormatter();
   const actions = useMyActions();
   const [selected, select] = useState<string | null>();
   const [page, setPage] = useState(1);
@@ -62,13 +60,10 @@ export function PortfolioDecisions() {
   if (!pending.length && !message) return null;
 
   return (
-    <section className="@container mt-5 mb-4 shrink-0 rounded-lg border bg-card p-4 text-sm lg:mt-6 xl:p-6">
+    <section className="@container mt-8 mb-4 shrink-0 text-sm">
       <header className="space-y-1">
-        <h2 className={cn(heading, "flex items-center gap-2")}>
-          <span className="text-balance">{t("proposals")}</span>
-          <span className="shrink-0 rounded-full bg-selected px-2 text-caption font-semibold text-primary">{pending.length}</span>
-        </h2>
-        <p className="text-muted-foreground">{t(pending.length ? "proposalHint" : "noneLeft")}</p>
+        <h2 className={heading}>{t("proposals")}</h2>
+        {!pending.length && <p className="text-muted-foreground">{t("noneLeft")}</p>}
         {message && <p role="status" className="font-medium">{message}</p>}
       </header>
       {visible.map(p => {
@@ -83,12 +78,9 @@ export function PortfolioDecisions() {
                 <span className="min-w-0 space-y-1">
                   <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <span className="font-semibold">{p.projectName}</span>
-                    <span className="text-caption font-medium text-primary">{p.code}</span>
+                    <span className="text-muted-foreground">{p.code}</span>
                     <StatusBadge label={label(p)} tone={p.kind === "DEFER" ? "warning" : p.kind === "STOP" ? "danger" : "info"}
                       className="py-0.5 text-left whitespace-normal" />
-                  </span>
-                  <span className="block text-caption text-muted-foreground">
-                    {t("proposed", { name: p.by, date: fmt.dateTime(new Date(p.at), { day: "2-digit", month: "2-digit", year: "numeric" }) })}
                   </span>
                 </span>
               </button>

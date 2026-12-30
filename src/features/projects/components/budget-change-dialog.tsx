@@ -56,17 +56,16 @@ export function BudgetChangeDialog({ code, budget, issueKey, donors, onSubmit, o
           <label htmlFor={ids.amount} className="text-body font-medium">
             {t("fieldAmount")}
             <span className="text-danger"> *</span>
-            <span className="ml-1 font-normal text-ink-secondary">{t("amountHint")}</span>
           </label>
           <Input id={ids.amount} type="number" step={1000} value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={error === "amount"} className="h-control max-w-48 tabular-nums" />
-          {Number.isFinite(value) && value !== 0 && <p className="text-caption text-ink-secondary">{t("after", { after: money(budget + value) })}</p>}
+          {Number.isFinite(value) && value !== 0 && <p className="text-sm text-ink-secondary">{t("after", { after: money(budget + value) })}</p>}
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.reason} className="text-body font-medium">
             {t("fieldReason")}
             <span className="text-danger"> *</span>
           </label>
-          <Textarea id={ids.reason} rows={3} value={reason} placeholder={t("reasonPlaceholder")} onChange={(e) => setReason(e.target.value)} aria-invalid={error === "reason"} />
+          <Textarea id={ids.reason} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={error === "reason"} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.from} className="text-body font-medium">
@@ -98,7 +97,6 @@ export function BudgetChangeDialog({ code, budget, issueKey, donors, onSubmit, o
             {t("cancel")}
           </Button>
         </div>
-        <p className="text-caption text-muted-foreground">{t("demoNote")}</p>
       </DialogContent>
     </Dialog>
   );

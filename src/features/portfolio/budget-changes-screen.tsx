@@ -1,9 +1,7 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import { Info } from "lucide-react";
+import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { PageHeader } from "@/components/shared/display/page-header";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,6 +9,7 @@ import { formatDate, formatMoney } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { latestDecided, sortWaiting, type BudgetChangeQueue, type DecidedRequest, type GovernanceRequest } from "./budget-change-model";
 import { validateGovernanceDecision } from "./governance-decisions";
+import { Section } from "@/components/shared/display/section";
 
 interface BudgetChangesProps {
   data: BudgetChangeQueue;
@@ -28,16 +27,16 @@ export function BudgetChanges({ data, onDecide }: BudgetChangesProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("subtitle")} />
+      <h1 className="sr-only">{t("title")}</h1>
       {message && (
         <p role="status" className="rounded-lg border border-success-border bg-success-subtle px-4 py-3 text-body text-success">
           {message}
         </p>
       )}
 
-      <Card title={t("waitingTitle")}>
+      <Section title={t("waitingTitle")}>
         {waiting.length === 0 ? (
-          <EmptyState description={t("waitingEmpty")} />
+          <EmptyState title={t("waitingEmpty")} />
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
             {waiting.map((r) => (
@@ -45,10 +44,10 @@ export function BudgetChanges({ data, onDecide }: BudgetChangesProps) {
             ))}
           </ul>
         )}
-      </Card>
+      </Section>
 
       {selected && (
-        <Card title={t("decisionTitle")}>
+        <Section title={t("decisionTitle")}>
           <DecisionDetail request={selected} />
           {onDecide && (
             <DecisionForm
@@ -61,16 +60,12 @@ export function BudgetChanges({ data, onDecide }: BudgetChangesProps) {
               }}
             />
           )}
-          <p className="flex items-start gap-2 rounded-lg border border-info-border bg-info-subtle px-3 py-2 text-caption text-info">
-            <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            {t("decisionNote")}
-          </p>
-        </Card>
+        </Section>
       )}
 
-      <Card title={t("decidedTitle")}>
+      <Section title={t("decidedTitle")}>
         {data.decided.length === 0 ? (
-          <EmptyState description={t("decidedEmpty")} />
+          <EmptyState title={t("decidedEmpty")} />
         ) : (
           <ul className="flex flex-col divide-y divide-border">
             {latestDecided(data.decided).map((d) => (
@@ -78,7 +73,7 @@ export function BudgetChanges({ data, onDecide }: BudgetChangesProps) {
             ))}
           </ul>
         )}
-      </Card>
+      </Section>
     </div>
   );
 }
@@ -87,11 +82,6 @@ function WaitingRow({ request: r, selected, onSelect }: { request: GovernanceReq
   const t = useTranslations("portfolio.budgetChanges");
   const locale = useLocale();
   const money = (v: number) => formatMoney(v, "EUR", locale);
-  const date = formatDate(r.submittedAt, locale);
-  const line =
-    r.type === "CLOSURE"
-      ? t("closureLine", { reason: r.closureReason ?? t("completed"), date })
-      : t("issueLine", { key: r.requestKey ?? "-", date });
   const amount =
     r.type === "CLOSURE"
       ? t("closeAmount", { amount: money(r.unspent) })
@@ -100,15 +90,12 @@ function WaitingRow({ request: r, selected, onSelect }: { request: GovernanceReq
         : t("askAmount", { amount: money(r.amount) });
 
   return (
-    <li className={cn("flex flex-wrap items-center justify-between gap-3 px-4 py-3", selected && "bg-selected")}>
-      <div className="min-w-0">
-        <p className="font-medium">
-          {r.projectCode} {r.projectName}
-        </p>
-        <p className="text-caption text-ink-secondary">{line}</p>
-      </div>
-      <div className="flex items-center gap-3">
-        <span className="font-medium tabular-nums">{amount}</span>
+    <li className={cn("flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3", selected && "bg-selected")}>
+      <span className="min-w-48 flex-1 font-medium">{r.projectCode} · {r.projectName}</span>
+      <span className="w-32 text-sm whitespace-nowrap">{t(r.type === "CLOSURE" ? "typeClosure" : "typeBudget")}</span>
+      <span className="w-24 text-sm whitespace-nowrap tabular-nums">{formatDate(r.submittedAt, locale)}</span>
+      <span className="w-44 text-right font-medium whitespace-nowrap tabular-nums max-sm:w-auto">{amount}</span>
+      <div className="flex w-24 justify-end max-sm:ml-auto">
         <Button variant={selected ? "outline" : "ghost"} size="sm" aria-pressed={selected} onClick={onSelect}>
           {t(selected ? "selected" : "open")}
         </Button>
@@ -179,7 +166,7 @@ function DecisionForm({ onDecide }: { onDecide: (approved: boolean, comment: str
         <label htmlFor={id} className="text-body font-medium">
           {t("commentLabel")}
         </label>
-        <Textarea id={id} rows={2} value={comment} placeholder={t("commentPlaceholder")} onChange={(e) => setComment(e.target.value)} aria-invalid={!!error} />
+        <Textarea id={id} rows={2} value={comment} onChange={(e) => setComment(e.target.value)} aria-invalid={!!error} />
       </div>
       {error && (
         <p role="alert" className="text-body text-danger">
@@ -192,7 +179,6 @@ function DecisionForm({ onDecide }: { onDecide: (approved: boolean, comment: str
           {t("reject")}
         </Button>
       </div>
-      <p className="text-caption text-muted-foreground">{t("demoNote")}</p>
     </div>
   );
 }
@@ -203,10 +189,10 @@ function DecidedRow({ item: d }: { item: DecidedRequest }) {
   const money = (v: number) => formatMoney(v, "EUR", locale);
 
   return (
-    <li className="flex flex-col gap-0.5 py-2 text-body">
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-body">
       <span>
         <span className="font-medium">
-          {d.projectCode} {d.projectName}
+          {d.projectCode} · {d.projectName}
         </span>
         {" · "}
         {d.type === "CLOSURE"
@@ -216,19 +202,10 @@ function DecidedRow({ item: d }: { item: DecidedRequest }) {
             : t("askAmount", { amount: money(d.amount ?? 0) })}
       </span>
       {d.type === "BUDGET_CHANGE" && (
-        <span className={cn("text-caption", d.approved ? "text-success" : "text-danger")}>
+        <span className={cn("text-sm font-medium whitespace-nowrap", d.approved ? "text-success" : "text-danger")}>
           {t("decidedChange", { verdict: t(d.approved ? "approved" : "rejected"), date: formatDate(d.decidedAt, locale), key: d.requestKey ?? "-" })}
         </span>
       )}
     </li>
-  );
-}
-
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-      <h2 className="text-card-title font-semibold">{title}</h2>
-      {children}
-    </section>
   );
 }

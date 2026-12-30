@@ -23,6 +23,7 @@ import { Review } from "./steps/review";
 
 import { VersionPicker } from "./version-picker";
 import type { CaseVersion } from "./versions";
+import { CaseBack } from "./case-header";
 
 interface Props {
   versions?: CaseVersion[];
@@ -128,25 +129,26 @@ export function BusinessCaseWizard({ versions = [], editable = false, row, initi
   }
 
   return (
-    <form ref={form} noValidate className="relative shrink-0" onSubmit={(event) => {
+    <form ref={form} noValidate className="relative shrink-0 [&_:is(input,textarea,button)]:scroll-mb-24" onSubmit={(event) => {
       event.preventDefault();
       if (event.target === event.currentTarget && !locked) submit(false);
     }}>
       <div className="space-y-4">
         <div className="space-y-4">
           <div>
-            <h1 className="truncate text-2xl font-semibold" title={row?.name}>{row?.name ?? t("new")}</h1>
+            <CaseBack className="mb-3" />
+            <h1 className="text-xl font-semibold wrap-anywhere sm:text-page-title">{row?.name ?? t("new")}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <StatusBadge tone={statusTone[locked && row ? row.status : "Draft"]} className="min-w-28 justify-center" label={d(locked && row ? row.status : "Draft") + (row ? " · " + d("revision", { number: row.revision }) : "")} />
+              {versions.length < 2 && <StatusBadge tone={statusTone[locked && row ? row.status : "Draft"]} className="py-0.5" label={d(locked && row ? row.status : "Draft")} />}
+              {row && <span>{row.code}{versions.length < 2 && " · " + d("revision", { number: row.revision })}</span>}
               {row && versions.length > 1 && (
                 <VersionPicker versions={versions} code={row.code} revision={row.revision}
                   step={current} dirty={dirty} editable={editable} />
               )}
               {!row && t("unsaved")}
-              {!locked && notice && <span role="status" className={notice === "saved" ? "text-success" : "text-destructive"}>{t(notice)}</span>}
             </div>
           </div>
-          <nav aria-label={t("stage")} className="overflow-x-auto rounded-lg bg-card py-4 [scrollbar-width:thin]">
+          <nav aria-label={t("stage")} className="overflow-x-auto rounded-lg border bg-card py-4 [scrollbar-width:thin]">
             <ol className="grid min-w-[49rem] grid-cols-7">
               {steps.map((step, index) => {
                 const active = step === current;
@@ -158,13 +160,13 @@ export function BusinessCaseWizard({ versions = [], editable = false, row, initi
                       aria-current={active ? "step" : undefined}
                       onClick={() => goTo(step)}
                       className={cn("group relative flex w-full cursor-pointer flex-col items-center gap-2 rounded-md text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                        active ? "font-semibold text-success" : "text-muted-foreground hover:text-primary")}
+                        active ? "font-semibold text-primary" : "text-muted-foreground hover:text-primary")}
                     >
                       <span aria-hidden className={cn("grid size-8 place-items-center rounded-full border-2 bg-card",
-                        active ? "border-success-border bg-success text-white" : done ? "border-success-border bg-success-subtle text-success" : "group-hover:border-primary")}>
+                        active ? "border-primary bg-primary text-primary-foreground" : done ? "border-success-border bg-success-subtle text-success" : "group-hover:border-primary")}>
                         {done ? <Check className="size-4" /> : index + 1}
                       </span>
-                      <span>{index + 1} {t(step)}</span>
+                      <span>{t(step)}{done && !locked && <span className="sr-only"> · {t("complete")}</span>}</span>
                     </button>
                   </li>
                 );
@@ -205,8 +207,9 @@ export function BusinessCaseWizard({ versions = [], editable = false, row, initi
         {current === "review" && <Review revision={row?.revision ?? 1} {...props} goTo={goTo} />}
         {issue && <p role="alert" className="text-sm text-destructive">{issue}</p>}
       </div>
-      <footer className="flex flex-wrap items-center gap-2 pt-4 [&_button]:h-control sm:[&_button]:min-w-36">
+      <footer className="sticky -bottom-page z-10 -mx-page mt-5 -mb-page flex flex-wrap items-center gap-2 border-t bg-card px-page py-3 [&_button]:h-control sm:[&_button]:min-w-32">
         <Button type="button" variant="outline" className="mr-auto" onClick={back}><ArrowLeft aria-hidden />{t("back")}</Button>
+        {!locked && notice && <span role="status" className={"text-sm max-sm:order-first max-sm:basis-full " + (notice === "saved" ? "text-success" : "text-destructive")}>{t(notice)}</span>}
         {!locked && <Button variant="outline" type="submit">{d("save")}</Button>}
         {current !== "review" ? (
           <Button type="button" onClick={() => locked ? goTo(nextStep) : submit(true)}>{t("next")}</Button>

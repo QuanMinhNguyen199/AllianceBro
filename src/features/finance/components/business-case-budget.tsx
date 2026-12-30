@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarClock, ChartNoAxesColumnDecreasing, CircleAlert, CircleCheck, Download, FolderKanban, Pencil, Plus, Trash2, Wallet, X } from "lucide-react";
+import { ChartNoAxesColumnDecreasing, CircleAlert, CircleCheck, Download, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { TableAction } from "@/components/shared/data-table/inbox-table";
 import { BudgetMetric, BudgetSection as Section, budgetHead } from "./budget-section";
@@ -18,6 +18,7 @@ import { CostItemForm } from "./cost-item-form";
 import { DeleteCostItemDialog } from "./delete-cost-item-dialog";
 import { GroupedTable } from "./grouped-table";
 import { YearMatrixTable } from "./year-matrix-table";
+import { StatStrip } from "@/components/shared/display/stat-card";
 
 type ItFilter = "ALL" | "IT" | "NON_IT";
 
@@ -95,11 +96,6 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
     notify(true, t("bc.edit.confirmed", { budget: money(data.approvedBudget ?? 0), run: money(data.reconcile.run.costItems) }));
   }
 
-  const counts = {
-    ALL: data.items.length,
-    IT: data.items.filter((i) => i.itClassification === "IT").length,
-    NON_IT: data.items.filter((i) => i.itClassification === "NON_IT").length,
-  };
   const visible = data.items.filter((i) => filter === "ALL" || i.itClassification === filter);
   // Group header totals only add up the rows shown under the active filter; the API owns the KPI figures.
   const groups = GROUP_ORDER.map((group) => ({ group, rows: visible.filter((i) => i.group === group) }))
@@ -107,7 +103,6 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
     .map((g) => ({
       id: g.group,
       label: t(`groups.${g.group}`),
-      summary: t("report.itemCount", { count: g.rows.length }),
       total: money(g.rows.reduce((s, i) => s + i.amount, 0)),
       rows: [...g.rows].sort((a, b) => a.monthIncurred.localeCompare(b.monthIncurred)),
     }));
@@ -131,15 +126,6 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
 
   return (
     <div className="@container flex min-w-0 flex-col gap-5 lg:gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-secondary">
-        <span className="font-semibold text-foreground wrap-anywhere">{data.code} · {data.name}</span>
-        {t("bc.header", {
-          costCenter: data.costCenter ?? t("bc.noCostCenter"),
-          from: data.firstFiscalYear,
-          to: data.lastFiscalYear,
-        })}
-      </div>
-
       <div
         role="status"
         className={cn(
@@ -150,26 +136,28 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
           bannerTone === "neutral" && "border-border bg-muted text-muted-foreground",
         )}
       >
-        <StatusBadge label={t(`bc.status.${data.status}`)} tone={bannerTone} className="bg-card px-2.5 py-1" />
+        <StatusBadge label={t(`bc.status.${data.status}`)} tone={bannerTone}  />
         <span className="flex-1 basis-64">{banner}</span>
+        {data.status === "IN_PLAN" && (
+          <Link href="/portfolio/budget-changes" className="font-medium whitespace-nowrap underline">{t("bc.edit.budgetChangesLink")}</Link>
+        )}
       </div>
 
-      <div className="grid gap-3 @2xl:grid-cols-3">
-        <BudgetMetric primary icon={Wallet}
+      <StatStrip>
+        <BudgetMetric
           label={t("bc.kpiApproved")}
           value={data.approvedBudget !== null && data.approvedBudget > 0 ? money(data.approvedBudget) : t("bc.notFunded")}
         />
-        <BudgetMetric icon={FolderKanban}
+        <BudgetMetric
           label={t("bc.kpiOneTimeCapex")}
           value={money(data.oneTimeCapex.total)}
-          hint={t("report.itNonIt", { it: money(data.oneTimeCapex.it), nonIt: money(data.oneTimeCapex.nonIt) })}
         />
-        <BudgetMetric icon={CalendarClock}
+        <BudgetMetric
           label={t(excludeDepreciation ? "bc.kpiRecurringExcl" : "bc.kpiRecurring")}
           value={money(data.recurring.total)}
-          hint={t("report.itNonIt", { it: money(data.recurring.it), nonIt: money(data.recurring.nonIt) })}
         />
-      </div>
+        <BudgetMetric label={t("bc.costCenter")} value={data.costCenter ?? t("bc.notAllocated")} />
+      </StatStrip>
 
       {message && (
         <p
@@ -184,7 +172,7 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
       )}
 
       <Section
-        title={t("bc.itemsTitle", { count: data.items.length })}
+        title={t("bc.itemsTitle")}
         actions={editable && (
           <div className="flex flex-wrap gap-2">
             <Button className="h-10 bg-card" variant="outline" onClick={generate}>
@@ -203,7 +191,6 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
             key={form.item?.id ?? "new"}
             initial={form.item && { ...form.item, years: form.item.group === "DEPRECIATION" ? form.item.years : null }}
             defaultMonth={`${nextYear}-01`}
-            lastFiscalYear={data.lastFiscalYear}
             onSave={save}
             onCancel={() => setForm({ open: false })}
           />
@@ -211,12 +198,12 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
         <div className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1 @max-sm:[&_button]:px-1.5 @max-sm:[&_button]:text-caption" role="group" aria-label={t("bc.colItClass")}>
           {(["ALL", "IT", "NON_IT"] as const).map((f) => (
             <Button key={f} variant="ghost" className="aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {t(f === "ALL" ? "bc.filterAll" : f === "IT" ? "bc.filterIt" : "bc.filterNonIt", { count: counts[f] })}
+              {t(f === "ALL" ? "bc.filterAll" : f === "IT" ? "bc.filterIt" : "bc.filterNonIt")}
             </Button>
           ))}
         </div>
         <GroupedTable<CostItem>
-          caption={t("bc.itemsTitle", { count: data.items.length })}
+          caption={t("bc.itemsTitle")}
           columns={[
             { id: "name", header: t("bc.colItem"), cell: (i) => i.name },
             { id: "group", header: t("bc.colGroup"), cell: (i) => t(`groups.${i.group}`) },
@@ -254,36 +241,29 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
           getRowId={(i) => i.id}
           expandLabel={t("report.showItems")}
           collapseLabel={t("report.hideItems")}
-          empty={<EmptyState variant={filter === "ALL" ? "no-data" : "no-results"} description={filter === "ALL" ? t("bc.itemsEmpty") : undefined} />}
+          empty={<EmptyState variant={filter === "ALL" ? "no-data" : "no-results"} title={filter === "ALL" ? t("bc.itemsEmpty") : undefined} />}
         />
       </Section>
 
       <Section
-        title={t("bc.matrixTitle", { code: data.code })}
-        note={`${t("bc.matrixNote", { to: data.lastFiscalYear })}${excludeDepreciation ? ` ${t("bc.matrixNoteExcl")}` : ""}`}
+        title={t("bc.matrixTitle")}
       >
         <YearMatrixTable
-          caption={t("bc.matrixTitle", { code: data.code })}
+          caption={t("bc.matrixTitle")}
           firstHeader={t("costGroupHeader")}
           years={data.matrix.years}
           rows={data.matrix.rows.map((r) => ({ id: r.group, label: t(`groups.${r.group}`), amounts: r.amounts, total: r.total }))}
           totals={data.matrix.totals}
           grandTotal={data.matrix.grandTotal}
-          empty={<EmptyState description={t("bc.matrixEmpty")} />}
+          empty={<EmptyState title={t("bc.matrixEmpty")} />}
         />
       </Section>
 
-      <Section title={t("bc.planTitle")} note={t(`bc.planStatus.${data.status}`)}>
-        <p className="text-body text-ink-secondary">
-          {t("bc.planInfo", {
-            budget: data.approvedBudget !== null ? money(data.approvedBudget) : t("bc.notFunded"),
-            costCenter: data.costCenter ?? t("bc.notAllocated"),
-          })}
-        </p>
-        <div className="overflow-hidden rounded-t-lg border-b">
+      <Section title={t("bc.planTitle")}>
+        <div>
           <Table>
             <caption className="sr-only">{t("bc.planTitle")}</caption>
-            <TableHeader className="bg-accent">
+            <TableHeader>
               <TableRow className="hover:bg-transparent">
                 {[t("bc.colCheck"), t("bc.colBusinessCase"), t("bc.colCostItems"), t("bc.colResult")].map((h) => (
                   <TableHead key={h} className={budgetHead}>
@@ -319,30 +299,16 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
           </Table>
         </div>
         {data.openTasks.length > 0 && (
-          <p className="text-caption text-ink-secondary">{t("bc.openTasks", { tasks: data.openTasks.join(", ") })}</p>
+          <p className="text-sm text-ink-secondary">{t("bc.openTasks", { tasks: data.openTasks.join(", ") })}</p>
         )}
-        {data.status === "IN_PLAN" ? (
-          <div className="flex flex-wrap items-center gap-2 text-body">
-            <StatusBadge label={t("bc.edit.inPlan")} tone="success" />
-            <span className="text-ink-secondary">
-              {t("bc.edit.lockedHint")}{" "}
-              <Link href="/portfolio/budget-changes" className="text-primary underline">
-                {t("bc.edit.budgetChangesLink")}
-              </Link>
-              .
-            </span>
-          </div>
-        ) : (
-          actions && (
+        {data.status !== "IN_PLAN" && actions && (
             <div>
               {/* Only reconciled cost lines can be recorded in the IT plan; the API checks again. */}
               <Button onClick={confirm} disabled={data.status !== "READY"}>
                 {t("bc.edit.confirmPlan")}
               </Button>
             </div>
-          )
         )}
-        {actions && <p className="text-caption text-muted-foreground">{t("bc.edit.demoNote")}</p>}
       </Section>
 
       <DeleteCostItemDialog item={deleting} child={deleting ? childOf(deleting) : null} onClose={() => setDeleting(null)} onDelete={remove} />

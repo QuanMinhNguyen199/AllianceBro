@@ -2,10 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useNow, useTranslations } from "next-intl";
-import { CircleCheck, Clock3, ClipboardCheck, Eye } from "lucide-react";
-import { HeaderTabs } from "@/components/header-tabs";
+import { PageTabs } from "@/components/page-tabs";
 import type { DataTableColumn } from "@/components/shared/data-table/data-table";
-import { InboxTable, TableAction } from "@/components/shared/data-table/inbox-table";
+import { InboxTable, RowAction } from "@/components/shared/data-table/inbox-table";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { InboxFilters } from "@/components/shared/filters/filter-bar";
@@ -73,12 +72,12 @@ export function ApprovalQueue({ gate, waiting, reviewed, open, message }: QueueP
     {
       id: "name", header: d("case"), className: "w-full @3xl:w-[26%] @min-[72rem]:w-[37%]",
       cell: (item) => (
-        <button type="button" className="block cursor-pointer text-left wrap-anywhere hover:text-primary" onClick={() => open(item)}>
-          <span className="block font-semibold">{item.form.name}</span>
-          <span className="text-sm text-muted-foreground">{item.code}</span>
+        <button type="button" className="block cursor-pointer text-left font-semibold wrap-anywhere hover:text-primary hover:underline" onClick={() => open(item)}>
+          {item.form.name}
         </button>
       ),
     },
+    { id: "code", header: d("code"), className: "whitespace-nowrap tabular-nums", cell: (item) => item.code },
     {
       id: "version", header: d("version"), className: "whitespace-nowrap",
       cell: (item) => d("revision", { number: item.revision }),
@@ -99,35 +98,33 @@ export function ApprovalQueue({ gate, waiting, reviewed, open, message }: QueueP
       id: "status", header: d("status"),
       cell: (item) => {
         const status = overdue(item) ? "overdue" : item[gates[gate].field]?.result ?? "pendingStatus";
-        return <StatusBadge className="min-w-24 justify-center py-0.5" tone={tones[status]} label={t(status)} />;
+        return <StatusBadge tone={tones[status]} label={t(status)} />;
       },
     },
     {
-      id: "open", header: d("operation"), align: "center", className: "w-px @max-3xl:ml-auto @max-3xl:w-auto",
+      id: "open", header: d("operation"), align: "right", className: "w-px @max-3xl:ml-auto @max-3xl:w-auto",
       cell: (item) => (
-        <TableAction
+        <RowAction
           label={history ? d("view") : t("review")}
           context={item.form.name + " · " + item.code + " · " + t("roundLabel", { number: item.round ?? 1 })}
           onClick={() => open(item)}
-        >
-          {history ? <Eye aria-hidden /> : <ClipboardCheck aria-hidden />}
-        </TableAction>
+        />
       ),
     },
   ];
 
   return (
-    <HeaderTabs
+    <PageTabs
+      actions={<InboxFilters className="grow" search={query} searchPlaceholder={t("search")} onSearchChange={(value) => update("q", value)} />}
       label={title}
       value={history ? "history" : "pending"}
       onChange={(value) => update("history", value === "history" ? "1" : "")}
       tabs={[
-        { value: "pending", label: t("pending"), icon: Clock3, count: waiting.length },
-        { value: "history", label: t("history"), icon: CircleCheck, count: reviewed.length },
+        { value: "pending", label: t("pending"), waiting: waiting.length },
+        { value: "history", label: t("history") },
       ]}
     >
       <h1 className="sr-only">{title}</h1>
-      <InboxFilters search={query} searchPlaceholder={t("search")} onSearchChange={(value) => update("q", value)} />
       {message && <p role="status" className="rounded-lg border border-success-border bg-success-subtle p-3 text-success">{message}</p>}
       <InboxTable
         title={d("cases")}
@@ -140,9 +137,8 @@ export function ApprovalQueue({ gate, waiting, reviewed, open, message }: QueueP
         page={page}
         pageSize={pageSize}
         total={items.length}
-        totalLabel={t("reviewCount", { total: items.length })}
         onPageChange={(next) => update("page", String(next))}
       />
-    </HeaderTabs>
+    </PageTabs>
   );
 }

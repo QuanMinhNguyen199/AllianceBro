@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { CalendarClock, CalendarDays, CircleCheckBig, FileText, Flag, History, Info, Network, Plus, Wallet, X } from "lucide-react";
+import { useState } from "react";
+import { History, Info, Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table/data-table";
@@ -9,7 +9,7 @@ import { Pagination } from "@/components/shared/data-table/pagination";
 import { ProjectMetric, ProjectMetrics } from "./components/project-metrics";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
-import { HeaderTabs } from "@/components/header-tabs";
+import { PageTabs } from "@/components/page-tabs";
 import { EMPTY_VALUE, formatDate, formatMoney, formatMonthYear, formatNumber, formatPercent } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { ProjectSummary } from "./model";
@@ -19,6 +19,7 @@ import { milestoneTone, taskTone } from "./tones";
 import { BaselineCard, PlanItemForm, PlanSetupCard } from "./components/plan-edit-cards";
 import { PlanGantt } from "./components/plan-gantt";
 import { ProjectHeader } from "./components/project-header";
+import { Section } from "@/components/shared/display/section";
 
 const PAGE_SIZE = 10;
 const STATUS_ORDER: TaskStatus[] = ["DONE", "IN_PROGRESS", "BLOCKED", "NOT_STARTED"];
@@ -59,7 +60,9 @@ export function ProjectPlan({ projects, selected, onSelect, data, writes, viewOn
   const [form, setForm] = useState<"task" | "milestone" | null>(null);
   const [tab, setTab] = useState("timeline");
   const [message, setMessage] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const done = (saved: boolean, text: string) => {
+    setFailed(false);
     if (saved) {
       setForm(null);
       setMessage(text);
@@ -72,28 +75,46 @@ export function ProjectPlan({ projects, selected, onSelect, data, writes, viewOn
     setTab(kind === "task" ? "wbs" : "milestones");
   };
 
+  const header = (
+    <ProjectHeader
+      title={t("title")}
+      projects={projects}
+      selected={selected}
+      onSelect={onSelect}
+      facts={[
+        { label: t("factStatus"), value: t(`planStatus.${data.status}`) },
+        { label: t("factManager"), value: data.projectManager ?? t("pmNotAssigned") },
+        ...(data.method ? [{ label: t("colMethod"), value: t(`method.${data.method}`) }] : []),
+      ]}
+      actions={writes && data.status !== "NOT_STARTED" && (
+        <>
+          {data.status === "BASELINED" && (
+            <Button
+              className="h-control bg-card"
+              variant="outline"
+              onClick={() => {
+                if (!done(writes.rebaseline(), t("edit.rebaselineStarted"))) setFailed(true);
+              }}
+            >
+              <History aria-hidden />
+              {t("edit.startRebaseline")}
+            </Button>
+          )}
+          <Button className="h-control" variant={form === "task" ? "outline" : "default"} onClick={() => toggle("task")}>
+            {form === "task" ? <X aria-hidden /> : <Plus aria-hidden />}
+            {form === "task" ? t("edit.closeForm") : t("edit.addTask")}
+          </Button>
+          <Button className="h-control bg-card" variant="outline" onClick={() => toggle("milestone")}>
+            {form === "milestone" ? <X aria-hidden /> : <Plus aria-hidden />}
+            {form === "milestone" ? t("edit.closeForm") : t("edit.addMilestone")}
+          </Button>
+        </>
+      )}
+    />
+  );
+
   const content = (
     <div className="@container flex min-w-0 flex-col gap-4 lg:gap-5">
-      <ProjectHeader
-        title={t("title")}
-        projects={projects}
-        selected={selected}
-        onSelect={onSelect}
-        details={t("context", { businessCase: data.businessCase, pm: data.projectManager ?? t("pmNotAssigned"), status: t(`planStatus.${data.status}`) })}
-        method={data.method ? t("methodLabel", { method: t(`method.${data.method}`) }) : undefined}
-        actions={writes && data.status !== "NOT_STARTED" && (
-          <>
-            <Button className="h-control" variant={form === "task" ? "outline" : "default"} onClick={() => toggle("task")}>
-              {form === "task" ? <X aria-hidden /> : <Plus aria-hidden />}
-              {form === "task" ? t("edit.closeForm") : t("edit.addTask")}
-            </Button>
-            <Button className="h-control bg-card" variant="outline" onClick={() => toggle("milestone")}>
-              {form === "milestone" ? <X aria-hidden /> : <Plus aria-hidden />}
-              {form === "milestone" ? t("edit.closeForm") : t("edit.addMilestone")}
-            </Button>
-          </>
-        )}
-      />
       {viewOnly && (
         <div role="status" className="flex items-start gap-2 rounded-lg border border-info-border bg-info-subtle px-4 py-3 text-body text-info">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -106,6 +127,7 @@ export function ProjectPlan({ projects, selected, onSelect, data, writes, viewOn
           {message}
         </p>
       )}
+      {failed && <p role="alert" className="text-body text-danger">{t("edit.failed")}</p>}
       {data.status === "NOT_STARTED" ? (
         <>
           <div role="status" className="flex items-start gap-2 rounded-lg border border-info-border bg-info-subtle px-4 py-3 text-body text-info">
@@ -126,70 +148,46 @@ export function ProjectPlan({ projects, selected, onSelect, data, writes, viewOn
               onCancel={() => setForm(null)}
             />
           )}
-          {writes && (
+          {writes && data.status !== "BASELINED" && (
             <BaselineCard
               key={data.status}
               plan={data}
               onConfirm={(note) => done(writes.confirmBaseline(note), t("edit.baselineDone"))}
-              onRebaseline={() => done(writes.rebaseline(), t("edit.rebaselineStarted"))}
             />
           )}
           {tab === "timeline" && (
             <>
               <ProjectMetrics>
                 <ProjectMetric
-                  icon={CircleCheckBig}
-                  tone="success"
                   label={t("kpiProgress")}
                   value={formatPercent(kpis.progress, "ratio", locale, 0)}
-                  hint={[t("kpiProgressHint", { done: kpis.tasksDone, total: kpis.tasksTotal }), kpis.tasksBlocked > 0 ? t("kpiBlocked", { count: kpis.tasksBlocked }) : null]
-                    .filter(Boolean)
-                    .join(" · ")}
                 />
                 <ProjectMetric
-                  icon={Flag}
-                  tone="review"
                   label={t("kpiMilestones")}
                   value={`${kpis.milestonesAchieved} / ${kpis.milestonesTotal}`}
-                  hint={t("kpiMilestonesHint", { count: kpis.milestonesOverdue })}
                 />
                 <ProjectMetric
-                  icon={CalendarClock}
-                  tone="warning"
                   label={t("kpiVariance")}
                   value={
                     kpis.finishVarianceDays === null
                       ? t("noBaseline")
                       : t("varianceDays", { days: Math.abs(kpis.finishVarianceDays), sign: kpis.finishVarianceDays > 0 ? "+" : kpis.finishVarianceDays < 0 ? "-" : "" })
                   }
-                  hint={
-                    kpis.finishVarianceDays === null || !kpis.forecastFinish || !kpis.baselineFinish
-                      ? t("kpiVarianceHintNone", { count: kpis.overdueItems })
-                      : t("kpiVarianceHint", {
-                          forecast: formatDate(kpis.forecastFinish, locale),
-                          baseline: formatDate(kpis.baselineFinish, locale),
-                          count: kpis.overdueItems,
-                        })
-                  }
                 />
                 <ProjectMetric
-                  icon={Wallet}
-                  tone="info"
                   label={t("kpiBudget")}
                   value={formatPercent(kpis.budgetConsumed, "ratio", locale, 0)}
-                  hint={t("kpiBudgetHint", { spent: money(kpis.spent), budget: money(data.allocatedBudget), elapsed: formatPercent(kpis.elapsed, "ratio", locale, 0) })}
                 />
               </ProjectMetrics>
 
-              <Card
+              <Section
                 title={t(`timelineTitle.${method}`)}
-                hint={t("timelineHint", { count: phases.length, date: formatDate(data.timeline.end, locale) })}
               >
                 <PlanGantt start={data.timeline.start} end={data.timeline.end} today={data.timeline.today} phases={phases} milestones={data.milestones} />
-              </Card>
+              </Section>
 
               <div className="grid gap-4 @min-[54rem]:grid-cols-3">
-                <Card title={t("progressByPhase")} hint={t("progressByPhaseHint")}>
+                <Section title={t("progressByPhase")}>
                   {phases.length === 0 ? (
                     <p className="text-body text-ink-secondary">{t("noPhases")}</p>
                   ) : (
@@ -205,46 +203,46 @@ export function ProjectPlan({ projects, selected, onSelect, data, writes, viewOn
                       ))}
                     </ul>
                   )}
-                </Card>
+                </Section>
                 <WorkStatusCard counts={data.workStatus} />
-                <Card title={t("outlook")} hint={t("outlookHint")}>
-                  <p className="text-section font-semibold tabular-nums">{money(data.outlook.estimateAtCompletion)}</p>
-                  <p className="-mt-2 text-caption text-ink-secondary">{t("eac")}</p>
+                <Section title={t("outlook")}>
                   <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 text-sm">
+                    <dt className="font-semibold">{t("eac")}</dt>
+                    <dd className="text-right font-semibold tabular-nums">{money(data.outlook.estimateAtCompletion)}</dd>
                     <dt className="text-ink-secondary">{t("actualCost")}</dt>
                     <dd className="text-right tabular-nums">{money(data.outlook.actual)}</dd>
                     <dt className="text-ink-secondary">{t("remaining")}</dt>
                     <dd className="text-right tabular-nums">{money(data.outlook.remaining)}</dd>
                     <dt className="text-ink-secondary">{t("allocated")}</dt>
                     <dd className="text-right tabular-nums">{money(data.outlook.allocated)}</dd>
+                    <dt className={cn("border-t pt-2 font-semibold", data.outlook.over > 0 && "text-danger")}>{t(data.outlook.over > 0 ? "outlookOver" : "outlookHeadroom")}</dt>
+                    <dd className={cn("border-t pt-2 text-right font-semibold tabular-nums", data.outlook.over > 0 && "text-danger")}>{money(Math.abs(data.outlook.over))}</dd>
                   </dl>
-                  <p className={cn("text-caption", data.outlook.over > 0 ? "text-danger" : "text-ink-secondary")}>
-                    {data.outlook.over > 0 ? t("outlookOver", { amount: money(data.outlook.over) }) : t("outlookHeadroom", { amount: money(-data.outlook.over) })}
-                  </p>
-                </Card>
+                </Section>
               </div>
               <CostLines data={data} />
             </>
           )}
           {tab === "wbs" && <WbsTab rows={data.wbs} />}
           {tab === "milestones" && <MilestonesTab rows={data.milestones} />}
-          {tab === "source" && <SourceTab data={data} code={selected.code} />}
+          {tab === "source" && <SourceTab data={data} />}
           {tab === "changes" && <ChangesTab rows={data.changes} />}
         </>
       )}
     </div>
   );
 
-  if (data.status === "NOT_STARTED") return content;
+  if (data.status === "NOT_STARTED") return <div className="@container flex min-w-0 flex-col gap-4 lg:gap-5">{header}{content}</div>;
   return (
-    <HeaderTabs
+    <PageTabs
+      header={header}
       label={t("title")}
       tabs={[
-        { value: "timeline", label: t("tabTimeline"), icon: CalendarDays },
-        { value: "wbs", label: t("tabWbs"), icon: Network },
-        { value: "milestones", label: t("tabMilestones"), icon: Flag, count: data.milestones.length },
-        { value: "source", label: t("tabSource"), icon: FileText },
-        { value: "changes", label: t("tabChanges"), icon: History },
+        { value: "timeline", label: t("tabTimeline") },
+        { value: "wbs", label: t("tabWbs") },
+        { value: "milestones", label: t("tabMilestones") },
+        { value: "source", label: t("tabSource") },
+        { value: "changes", label: t("tabChanges") },
       ]}
       value={tab}
       onChange={value => {
@@ -253,7 +251,7 @@ export function ProjectPlan({ projects, selected, onSelect, data, writes, viewOn
       }}
     >
       {content}
-    </HeaderTabs>
+    </PageTabs>
   );
 }
 
@@ -261,7 +259,7 @@ function WorkStatusCard({ counts }: { counts: Record<TaskStatus, number> }) {
   const t = useTranslations("projects");
   const total = STATUS_ORDER.reduce((s, k) => s + counts[k], 0);
   return (
-    <Card title={t("plan.workStatus")} hint={t("plan.workStatusHint")}>
+    <Section title={t("plan.workStatus")}>
       {total === 0 ? (
         <p className="text-body text-ink-secondary">{t("plan.noTasks")}</p>
       ) : (
@@ -280,7 +278,7 @@ function WorkStatusCard({ counts }: { counts: Record<TaskStatus, number> }) {
           </ul>
         </>
       )}
-    </Card>
+    </Section>
   );
 }
 
@@ -299,7 +297,7 @@ function PlanTable<T>({ columns, ...props }: React.ComponentProps<typeof DataTab
           </>
         ),
       }))}
-      className="tabular-nums [&_tr:has([data-phase=true])]:bg-accent/40 [&_tr>*]:px-2 @min-[65rem]:[&_tr>*]:px-3 [&_td]:py-3 @max-4xl:[&_thead]:sr-only
+      className="tabular-nums [&_tr:has([data-phase=true])]:bg-muted/60 [&_tr>*]:px-2 @min-[65rem]:[&_tr>*]:px-3 [&_td]:py-3 @max-4xl:[&_thead]:sr-only
         @max-4xl:[&_tbody_tr]:grid @max-4xl:[&_tbody_tr]:h-auto @max-4xl:[&_tbody_tr]:gap-2 @max-4xl:[&_tbody_tr]:py-4
         @max-4xl:[&_td]:grid @max-4xl:[&_td]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @max-4xl:[&_td]:items-center @max-4xl:[&_td]:gap-2 @max-4xl:[&_tr_td]:p-0"
     />
@@ -310,9 +308,6 @@ function WbsTab({ rows }: { rows: WbsRow[] }) {
   const t = useTranslations("projects");
   const locale = useLocale();
   const [page, setPage] = useState(1);
-  const phases = rows.filter((r) => r.isPhase).length;
-  const tasks = rows.filter((r) => !r.isPhase);
-  const days = formatNumber(tasks.reduce((s, r) => s + r.effortDays, 0), locale);
   const range = (r: WbsRow, from: string | null, to: string | null) => {
     if (!from) return EMPTY_VALUE;
     const fmt = (d: string) => (r.isPhase ? formatMonthYear(d, locale) : formatDate(d, locale));
@@ -340,16 +335,16 @@ function WbsTab({ rows }: { rows: WbsRow[] }) {
   ];
 
   return (
-    <Card title={t("plan.wbsTitle")} hint={t("plan.wbsHint", { phases, tasks: tasks.length, days })}>
+    <div className="@container min-w-0">
       <PlanTable
         caption={t("plan.wbsTitle")}
         columns={columns}
         rows={rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
         getRowId={(r) => r.id}
-        empty={<EmptyState description={t("plan.wbsEmpty")} />}
+        empty={<EmptyState title={t("plan.wbsEmpty")} />}
       />
       {rows.length > PAGE_SIZE && <Pagination page={page} pageSize={PAGE_SIZE} total={rows.length} onPageChange={setPage} />}
-    </Card>
+    </div>
   );
 }
 
@@ -377,20 +372,20 @@ function MilestonesTab({ rows }: { rows: PlanMilestone[] }) {
   ];
 
   return (
-    <Card title={t("plan.milestonesTitle")} hint={t("plan.milestonesHint", { count: rows.length })}>
+    <div className="@container min-w-0">
       <PlanTable
         caption={t("plan.milestonesTitle")}
         columns={columns}
         rows={sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
         getRowId={(r) => r.id}
-        empty={<EmptyState description={t("plan.milestonesEmpty")} />}
+        empty={<EmptyState title={t("plan.milestonesEmpty")} />}
       />
       {rows.length > PAGE_SIZE && <Pagination page={page} pageSize={PAGE_SIZE} total={rows.length} onPageChange={setPage} />}
-    </Card>
+    </div>
   );
 }
 
-function SourceTab({ data, code }: { data: ProjectPlanData; code: string }) {
+function SourceTab({ data }: { data: ProjectPlanData }) {
   const t = useTranslations("projects.plan");
   const locale = useLocale();
   type Row = ProjectPlanData["sourcePhases"][number];
@@ -402,15 +397,15 @@ function SourceTab({ data, code }: { data: ProjectPlanData; code: string }) {
     { id: "milestone", header: t("colIsMilestone"), cell: (r) => t(r.milestone ? "yes" : "no") },
   ];
   return (
-    <Card title={t("sourceTitle")} hint={t("sourceHint", { code })}>
+    <div className="@container min-w-0">
       <PlanTable
         caption={t("sourceTitle")}
         columns={columns}
         rows={[...data.sourcePhases].sort((a, b) => a.order - b.order)}
         getRowId={(r) => r.id}
-        empty={<EmptyState description={t("sourceEmpty")} />}
+        empty={<EmptyState title={t("sourceEmpty")} />}
       />
-    </Card>
+    </div>
   );
 }
 
@@ -430,9 +425,9 @@ function ChangesTab({ rows }: { rows: ChangeEntry[] }) {
     },
   ];
   return (
-    <Card title={t("changesTitle")} hint={t("changesHint")}>
-      <PlanTable caption={t("changesTitle")} columns={columns} rows={rows} getRowId={(r) => r.id} empty={<EmptyState description={t("changesEmpty")} />} />
-    </Card>
+    <div className="@container min-w-0">
+      <PlanTable caption={t("changesTitle")} columns={columns} rows={rows} getRowId={(r) => r.id} empty={<EmptyState title={t("changesEmpty")} />} />
+    </div>
   );
 }
 
@@ -452,16 +447,13 @@ function CostLines({ data }: { data: ProjectPlanData }) {
     { id: "amount", header: t("colAmount"), cell: (r) => money(r.amount), align: "right" },
   ];
   return (
-    <Card title={t("costTitle")} hint={t("costHint")}>
-      <p className="text-body text-ink-secondary">
-        {t("costSummary", { budget: money(data.allocatedBudget), costCenter: data.costCenter ?? t("notSet"), lines: money(data.costLinesTotal) })}
-      </p>
+    <Section title={t("costTitle")} actions={data.costCenter && <span className="text-sm text-ink-secondary">{t("costCenter", { code: data.costCenter })}</span>}>
       <PlanTable
         caption={t("costTitle")}
         columns={columns}
         rows={[...data.costLines].sort((a, b) => b.amount - a.amount)}
         getRowId={(r) => r.id}
-        empty={<EmptyState description={t("costEmpty")} />}
+        empty={<EmptyState title={t("costEmpty")} />}
       />
       {data.costLines.length > 0 && (
         <p className="text-right text-body font-semibold tabular-nums">
@@ -469,9 +461,9 @@ function CostLines({ data }: { data: ProjectPlanData }) {
         </p>
       )}
       {data.sharedCostLines.count > 0 && (
-        <p className="text-caption text-ink-secondary">{t("sharedLines", { count: data.sharedCostLines.count, amount: money(data.sharedCostLines.amount) })}</p>
+        <p className="text-right text-sm text-ink-secondary">{t("sharedLines", { count: data.sharedCostLines.count, amount: money(data.sharedCostLines.amount) })}</p>
       )}
-    </Card>
+    </Section>
   );
 }
 
@@ -480,17 +472,5 @@ function ProgressBar({ value }: { value: number }) {
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
       <div className="h-full bg-primary" style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
     </div>
-  );
-}
-
-function Card({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section className="@container flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 xl:p-5">
-      <div>
-        <h2 className="text-card-title font-semibold">{title}</h2>
-        {hint && <p className="mt-1 text-caption text-ink-secondary">{hint}</p>}
-      </div>
-      {children}
-    </section>
   );
 }

@@ -19,6 +19,9 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-marker: var(--sidebar-marker);
+  --color-notify: var(--notify);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -68,7 +71,7 @@
   --spacing-nav-row: var(--nav-row-height);
   --spacing-page: var(--page-padding);
   --spacing-control: var(--control-height);
-  --spacing-table-row: 56px;
+  --spacing-table-row: var(--table-row-height);
   --text-caption: 0.75rem;
   --text-caption--line-height: 1rem;
   --text-body: 0.875rem;
@@ -88,8 +91,92 @@
   --radius-4xl: 1.5rem;
 }
 
-/* Canvas App.pa.yaml: nfClr*, nfSideW, nfHeaderH, nfCenterPad and nfCtlH. */
+/* New UI. The classic UI keeps its own values in the [data-ui=classic] block below. */
 :root {
+  --table-row-height: 48px;
+  --header-height: 52px;
+  --sidebar-width: 240px;
+  --nav-row-height: 34px;
+  --page-padding: 16px;
+  --control-height: 36px;
+  --radius: 0.5rem;
+
+  --background: #f9f9f7;
+  --workspace: #ffffff;
+  --foreground: #1a2230;
+  --ink-secondary: #3f4858;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #0b3e85;
+  --primary-hover: #0a356f;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f5;
+  --secondary-foreground: var(--foreground);
+  --muted: #f3f5f8;
+  --muted-foreground: #596273;
+  --accent: #eef3fc;
+  --accent-foreground: var(--primary);
+  --border: #e3e7ed;
+  --input: #868d99;
+  --ring: var(--primary);
+  --row-hover: rgb(65 104 170 / 8%);
+  --row-pressed: rgb(65 104 170 / 14%);
+  --selected: var(--accent);
+  --selected-border: var(--primary);
+
+  --success: #0a5c0a;
+  --success-subtle: #eaf8eb;
+  --success-border: #cdefd1;
+  --warning: #6b5410;
+  --warning-subtle: #fff9ec;
+  --warning-border: #f7e7bd;
+  --destructive: #d03b3b;
+  --danger: #ac2929;
+  --danger-subtle: #fdeded;
+  --danger-border: #f3c9c9;
+  --info: #1d4ed8;
+  --info-subtle: #eaf1fe;
+  --info-border: #cfe0fb;
+  --review: #6b3fa0;
+  --review-subtle: #f3edfb;
+  --review-border: #dccdf2;
+
+  --chart-1: var(--primary);
+  --chart-2: #008300;
+  --chart-3: #e34948;
+  --chart-4: var(--review);
+  --chart-5: #fab219;
+  --sidebar: #0a2b5e;
+  --sidebar-foreground: #d3def0;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #1c4282;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #234579;
+  --sidebar-ring: #ffffff;
+  --sidebar-muted: #a3b7d8;
+  --sidebar-marker: var(--chart-5);
+  /* Dot for unseen items; at least 3:1 on white and on the sidebar. */
+  --notify: #fb5047;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --page-padding: 24px;
+  }
+}
+
+@media (min-width: 1600px) {
+  :root {
+    --page-padding: 32px;
+  }
+}
+
+/* Classic UI: original values, frozen. */
+:root[data-ui="classic"] {
+  --table-row-height: 56px;
   --header-height: 54px;
   --sidebar-width: 252px;
   --nav-row-height: 34px;
@@ -155,13 +242,13 @@
 }
 
 @media (min-width: 1024px) {
-  :root {
+  :root[data-ui="classic"] {
     --page-padding: 22px;
   }
 }
 
 @media (min-width: 1600px) {
-  :root {
+  :root[data-ui="classic"] {
     --header-height: 58px;
     --sidebar-width: 272px;
     --nav-row-height: 36px;
@@ -235,5 +322,12 @@
   }
   html {
     @apply font-ppm;
+  }
+  /* No line may end up holding a single word. The style longhand keeps nowrap utilities working. */
+  :root:not([data-ui="classic"]) :is(h1, h2, h3, h4, th, td, dt, dd, label, button, summary) {
+    text-wrap-style: balance;
+  }
+  :root:not([data-ui="classic"]) :is(p, li) {
+    text-wrap-style: pretty;
   }
 }

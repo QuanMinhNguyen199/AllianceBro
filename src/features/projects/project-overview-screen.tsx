@@ -1,20 +1,19 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { CalendarClock, ChevronDown, ChevronRight, ClipboardList, FileChartColumn, FileWarning, FolderCheck, ListTree, PanelsTopLeft, Rocket, TriangleAlert, UserRoundSearch } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Rocket } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Pagination } from "@/components/shared/data-table/pagination";
-import { Tooltip } from "radix-ui";
-import { TableAction } from "@/components/shared/data-table/inbox-table";
-import { StatCard } from "@/components/shared/display/stat-card";
+import { RowAction } from "@/components/shared/data-table/inbox-table";
+import { StatCard, StatStrip } from "@/components/shared/display/stat-card";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { InboxFilters } from "@/components/shared/filters/filter-bar";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EMPTY_VALUE, formatDate, formatMoney, formatMonthYear, formatNumber, formatPercent } from "@/lib/formatters";
+import { EMPTY_VALUE, formatDate, formatMoney, formatNumber, formatPercent } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import {
   groupProjects,
@@ -31,11 +30,12 @@ import {
 } from "./model";
 import type { ClosureInfo, ClosureRecord } from "./lifecycle-model";
 import { ClosurePanel } from "./components/closure-panel";
-import { milestoneTone, phaseTone, ragTone, scoreTone } from "./tones";
+import { milestoneTone, ragTone, scoreTone } from "./tones";
+import { DataTable, type DataTableColumn } from "@/components/shared/data-table/data-table";
+import { Section } from "@/components/shared/display/section";
+import { noOrphan } from "@/lib/no-orphan";
 
-const PAGE_SIZE = 10;
-const metricStyle = "gap-1.5 p-3 tabular-nums @lg:p-4 [&_span]:whitespace-normal [&>div]:items-start [&>div]:flex-1 [&>div>span]:text-sm @max-sm:[&_svg]:hidden [&_svg]:size-8 [&_svg]:rounded-lg [&_svg]:p-1.5";
-const columnStyle = "relative h-12 whitespace-normal text-balance font-semibold text-accent-foreground not-last:after:absolute not-last:after:inset-y-1/3 not-last:after:right-0 not-last:after:w-px not-last:after:bg-primary/10";
+const ATTENTION_SIZE = 5;
 
 export const projectHref = (screen: "plan" | "status", code: string) => `/projects/${screen}?project=${encodeURIComponent(code)}`;
 
@@ -75,100 +75,59 @@ export function ProjectOverview({ data, closure, focus = null }: { data: Project
 
       {closingInfo && closure?.onSubmit && <ClosurePanel key={closingInfo.code} info={closingInfo} onSubmit={submitClosure} onCancel={() => setClosing(null)} />}
 
-      <div className="grid grid-cols-2 gap-3 @min-[52rem]:grid-cols-4 @min-[68rem]:gap-4">
-        <StatCard className={cn(metricStyle, "[&_svg]:bg-warning-subtle [&_svg]:text-warning")} label={t("kpiReports")} value={formatNumber(kpis.statusReportsDue, locale)} hint={t("kpiReportsHint")} icon={FileWarning} />
-        <StatCard
-          label={t("kpiMilestones")}
-          value={formatNumber(kpis.milestonesIn30Days, locale)}
-          hint={t("kpiMilestonesHint", { atRisk: kpis.milestonesAtRisk, late: kpis.milestonesLate })}
-          className={cn(metricStyle, "[&_svg]:bg-info-subtle [&_svg]:text-info")}
-          icon={CalendarClock}
-        />
-        <StatCard
-          label={t("kpiTasks")}
-          value={formatNumber(kpis.overdueTasks, locale)}
-          hint={t("kpiTasksHint", { blocked: kpis.blockedTasks, inProgress: kpis.inProgressTasks })}
-          className={cn(metricStyle, "[&_svg]:bg-danger-subtle [&_svg]:text-danger")}
-          icon={ClipboardList}
-        />
-        <StatCard
-          label={t("kpiBookings")}
-          value={formatNumber(kpis.bookingRequests, locale)}
-          hint={t("kpiBookingsHint", { declined: kpis.declinedBookings })}
-          className={cn(metricStyle, "[&_svg]:bg-review-subtle [&_svg]:text-review")}
-          icon={UserRoundSearch}
-        />
-      </div>
+      <StatStrip>
+        <StatCard label={t("kpiReports")} value={formatNumber(kpis.statusReportsDue, locale)} />
+        <StatCard label={t("kpiMilestones")} value={formatNumber(kpis.milestonesIn30Days, locale)} />
+        <StatCard label={t("kpiTasks")} value={formatNumber(kpis.overdueTasks, locale)} />
+        <StatCard label={t("kpiBookings")} value={formatNumber(kpis.bookingRequests, locale)} />
+      </StatStrip>
 
-      <AttentionCard items={data.attention} awaitingKickoff={data.awaitingKickoff} />
-      <ProjectsTable rows={data.projects} focus={focus} requested={closure?.requested ?? []} onClose={closure?.onSubmit ? setClosing : undefined} />
-
-      <div className="grid gap-4 @min-[65rem]:grid-cols-3">
-        <IndicatorsCard data={data} />
+      <div className="grid items-start gap-4 @min-[65rem]:grid-cols-3">
+        <AttentionCard items={data.attention} awaitingKickoff={data.awaitingKickoff} />
         <UpcomingCard data={data} />
       </div>
+      <ProjectsTable rows={data.projects} focus={focus} requested={closure?.requested ?? []} onClose={closure?.onSubmit ? setClosing : undefined} />
+      <IndicatorsCard data={data} />
     </div>
   );
 }
 
 function AttentionCard({ items, awaitingKickoff }: { items: AttentionItem[]; awaitingKickoff: number }) {
-  const tc = useTranslations("projects.kickoff");
   const t = useTranslations("projects.overview");
   const locale = useLocale();
-  const [open, setOpen] = useState(false);
   const [page, setPage] = useState(1);
   const sorted = sortAttention(items);
-  const critical = sorted.filter((i) => i.severity === 1).length;
-  const watch = sorted.length - critical;
 
   return (
-    <Card className="gap-0 py-3 xl:py-3">
-      <div className="flex flex-col gap-3 @min-[58rem]:flex-row @min-[58rem]:items-center">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          <TriangleAlert className="size-4 text-warning" aria-hidden />
-          <h2 className="mr-1 text-body font-semibold">{t("attentionTitle")}</h2>
-          {critical > 0 && <StatusBadge label={t("attentionCritical", { count: critical })} tone="danger" />}
-          {watch > 0 && <StatusBadge label={t("attentionWatch", { count: watch })} tone="warning" />}
-          {sorted.length > 0 && (
-            <Button variant="ghost" className="ml-auto text-primary" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-              {open ? t("attentionHide") : t("attentionShow", { count: sorted.length })}
-              <ChevronDown aria-hidden className={cn("size-4", open && "rotate-180")} />
-            </Button>
-          )}
-        </div>
-        {awaitingKickoff > 0 && (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-t pt-3 @min-[58rem]:border-t-0 @min-[58rem]:border-l @min-[58rem]:pt-0 @min-[58rem]:pl-4">
-            <span className="text-sm text-ink-secondary">{t("kickoffBanner", { count: awaitingKickoff })}</span>
-            <Button asChild className="h-9">
-              <Link href="/projects/kickoff"><Rocket aria-hidden />{tc("bannerAction")}</Link>
-            </Button>
-          </div>
-        )}
-      </div>
-      {sorted.length === 0 ? (
-        <EmptyState description={t("attentionEmpty")} />
-      ) : (
-        open && (
-          <>
-            <p className="mt-3 border-t pt-3 text-caption text-ink-secondary">{t("attentionHint")}</p>
-            <ul className="mt-2 divide-y">
-              {sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((i) => (
-                <li
-                  key={i.id}
-                  className="grid grid-cols-1 gap-1 py-3 text-sm @2xl:grid-cols-[5rem_12rem_1fr_6rem] @2xl:items-center @2xl:gap-3"
-                >
-                  <span className="font-semibold text-primary">{i.projectCode}</span>
-                  <span className={cn("font-medium", i.severity === 1 ? "text-danger" : "text-warning")}>{t(`alert.${i.kind}`)}</span>
-                  <span className="wrap-anywhere">{i.message}</span>
-                  <span className="text-caption text-ink-secondary @2xl:text-right">{i.when ? formatDate(i.when, locale) : ""}</span>
-                </li>
-              ))}
-            </ul>
-            {sorted.length > PAGE_SIZE && <Pagination page={page} pageSize={PAGE_SIZE} total={sorted.length} onPageChange={setPage} />}
-          </>
+    <Section
+      title={t("attentionTitle")}
+      className="@min-[65rem]:col-span-2"
+      actions={
+        awaitingKickoff > 0 && (
+          <Button asChild className="h-control">
+            <Link href="/projects/kickoff"><Rocket aria-hidden />{t("kickoffAction")}</Link>
+          </Button>
         )
+      }
+    >
+      {sorted.length === 0 ? (
+        <EmptyState title={t("attentionEmpty")} />
+      ) : (
+        <div>
+          <ul className="divide-y">
+            {sorted.slice((page - 1) * ATTENTION_SIZE, page * ATTENTION_SIZE).map((i) => (
+              <li key={i.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-2.5 text-sm @xl:grid-cols-[4.5rem_12rem_1fr_6rem] @xl:items-center">
+                <Link href={projectHref("plan", i.projectCode)} className="font-semibold text-primary hover:underline">{i.projectCode}</Link>
+                <StatusBadge label={t(`alert.${i.kind}`)} tone={i.severity === 1 ? "danger" : "warning"} className="@max-xl:order-first @max-xl:col-span-2" />
+                <span className="wrap-anywhere @max-xl:order-last @max-xl:col-span-2">{noOrphan(i.message)}</span>
+                <span className="text-right whitespace-nowrap tabular-nums text-muted-foreground">{i.when ? formatDate(i.when, locale) : ""}</span>
+              </li>
+            ))}
+          </ul>
+          {sorted.length > ATTENTION_SIZE && <Pagination page={page} pageSize={ATTENTION_SIZE} total={sorted.length} onPageChange={setPage} />}
+        </div>
       )}
-    </Card>
+    </Section>
   );
 }
 
@@ -198,12 +157,14 @@ function ProjectsTable({ rows, focus, requested, onClose }: { rows: ProjectRow[]
     });
 
   const headers = [
+    t("overview.colCode"),
     t("overview.colProject"),
     t("overview.colPhase"),
     t("overview.colHealth"),
     t("overview.colBudget"),
     t("overview.colSpend"),
     t("overview.colMilestone"),
+    t("overview.colDue"),
     t("overview.colRisks"),
     t("overview.colAction"),
   ];
@@ -211,16 +172,15 @@ function ProjectsTable({ rows, focus, requested, onClose }: { rows: ProjectRow[]
   return (
     <section className="flex flex-col gap-4" aria-label={t("overview.projectsTitle")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex max-w-full gap-1 rounded-lg border bg-card p-1" role="group" aria-label={t("overview.projectsTitle")}>
+        <div className="flex max-w-full gap-1 rounded-lg bg-muted p-1" role="group" aria-label={t("overview.projectsTitle")}>
           {(["portfolio", "deliveryModel"] as const).map((g) => (
             <Button
               key={g}
-              variant={groupBy === g ? "default" : "ghost"}
-              className="h-auto min-h-8 flex-1 px-2 whitespace-normal @lg:px-3 @lg:whitespace-nowrap"
+              variant="ghost"
+              className="flex-1 aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm"
               aria-pressed={groupBy === g}
               onClick={() => { setGroupBy(g); setCollapsed(new Set()); }}
             >
-              {g === "portfolio" ? <PanelsTopLeft aria-hidden /> : <ListTree aria-hidden />}
               {t(g === "portfolio" ? "overview.groupByPortfolio" : "overview.groupByModel")}
             </Button>
           ))}
@@ -238,17 +198,16 @@ function ProjectsTable({ rows, focus, requested, onClose }: { rows: ProjectRow[]
           </Select>
         </InboxFilters>
       </div>
-      <Card className="@container @max-[66rem]:px-4">
+      <div className="@container min-w-0">
         {groups.length === 0 ? (
-          <EmptyState variant="no-results" description={t("overview.projectsEmpty")} />
+          <EmptyState variant="no-results" title={t("overview.projectsEmpty")} />
         ) : (
-          <Tooltip.Provider delayDuration={250}>
-            <Table className="overflow-hidden rounded-t-lg border-b @max-4xl:block @max-4xl:[&_tbody]:block @4xl:@max-5xl:[&_tr>*]:px-1.5 @min-[72rem]:[&_tr>*]:px-3">
+            <Table className="overflow-hidden border-b @max-4xl:block @max-4xl:[&_tbody]:block [&_tr>*]:px-2">
               <caption className="sr-only">{t("overview.projectsTitle")}</caption>
-              <TableHeader className="bg-accent @max-4xl:sr-only">
+              <TableHeader className="@max-4xl:sr-only [&_th]:text-muted-foreground">
                 <TableRow className="border-0 hover:bg-transparent">
                   {headers.map((h, i) => (
-                    <TableHead key={h} className={cn(columnStyle, (i === 3 || i === 4) && "text-right", i === 7 && "text-center")}>
+                    <TableHead key={h} className={cn("whitespace-nowrap", (i === 4 || i === 5 || i === 9) && "text-right")}>
                       {h}
                     </TableHead>
                   ))}
@@ -259,140 +218,106 @@ function ProjectsTable({ rows, focus, requested, onClose }: { rows: ProjectRow[]
                   const open = !collapsed.has(g.key);
                   const Icon = open ? ChevronDown : ChevronRight;
                   return [
-                    <TableRow key={`group-${g.key}`} className="bg-accent/40 hover:bg-accent has-aria-expanded:bg-accent/40 @max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center">
-                      <TableCell colSpan={2} className="@max-4xl:flex-1 @max-md:w-full @max-md:flex-none">
+                    <TableRow key={`group-${g.key}`} className="bg-muted hover:bg-muted has-aria-expanded:bg-muted @max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center">
+                      <TableCell colSpan={3} className="@max-4xl:flex-1 @max-md:w-full @max-md:flex-none">
                         <button
                           type="button"
                           aria-expanded={open}
                           aria-label={`${t(open ? "overview.collapseGroup" : "overview.expandGroup")}: ${g.key}`}
                           onClick={() => toggle(g.key)}
-                          className="flex w-full cursor-pointer flex-wrap items-center gap-2 rounded-sm py-1 text-left whitespace-normal break-words text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="flex w-full cursor-pointer flex-wrap items-center gap-2 rounded-sm py-1 text-left whitespace-normal break-words text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                           <span className="font-semibold">{g.key}</span>
-                          <span className="text-caption text-ink-secondary">{t("overview.groupCount", { count: g.rows.length })}</span>
                         </button>
                       </TableCell>
                       <TableCell>
                         <HealthBadge rag={g.health} />
                       </TableCell>
-                      <TableCell className="text-right font-semibold whitespace-normal tabular-nums @4xl:whitespace-nowrap">
+                      <TableCell className="@4xl:text-right font-semibold whitespace-normal tabular-nums @4xl:whitespace-nowrap">
                         <span className="mr-1 text-caption font-normal text-ink-secondary @4xl:hidden">{t("overview.colBudget")}</span>
                         {money(g.approvedBudget)}
                       </TableCell>
                       <TableCell className="@max-4xl:hidden" />
-                      <TableCell className="text-caption @max-4xl:empty:hidden">
+                      <TableCell colSpan={2} className="text-sm @max-4xl:empty:hidden">
                         {g.lateMilestones > 0 && <span className="text-danger">{t("overview.groupLate", { count: g.lateMilestones })}</span>}
                       </TableCell>
                       <TableCell colSpan={2} className="@max-4xl:hidden" />
                     </TableRow>,
-                    ...(open ? g.rows.map((r) => <ProjectRowView key={r.code} row={r} groupBy={groupBy} requested={requested.includes(r.code)} onClose={onClose} />) : []),
+                    ...(open ? g.rows.map((r) => <ProjectRowView key={r.code} row={r} requested={requested.includes(r.code)} onClose={onClose} />) : []),
                   ];
                 })}
               </TableBody>
             </Table>
-          </Tooltip.Provider>
         )}
-        {groups.length > 0 && <p className="text-caption text-ink-secondary">{t("overview.groupHint")}</p>}
-      </Card>
+      </div>
     </section>
   );
 }
 
-const fieldLabel = "mb-1 block text-caption text-ink-secondary @4xl:hidden";
+const fieldLabel = "mb-1 block text-caption text-muted-foreground @4xl:hidden";
 
-function ProjectRowView({ row: r, groupBy, requested, onClose }: { row: ProjectRow; groupBy: GroupBy; requested: boolean; onClose?: (code: string) => void }) {
+function ProjectRowView({ row: r, requested, onClose }: { row: ProjectRow; requested: boolean; onClose?: (code: string) => void }) {
   const t = useTranslations("projects");
   const locale = useLocale();
   const money = (v: number) => formatMoney(v, "EUR", locale);
-  const dates =
-    r.start && r.end
-      ? `${formatMonthYear(r.start, locale)} – ${formatMonthYear(r.end, locale)}`
-      : t("overview.datesNotSet");
-  const showElapsed = r.lifecycle === "IN_DELIVERY";
 
   return (
-    <TableRow className="hover:bg-row-hover @max-4xl:grid @max-4xl:grid-cols-2 @max-4xl:items-start @max-4xl:py-2 @max-4xl:[&_td]:whitespace-normal @md:@max-4xl:grid-cols-4">
-      <TableCell className="whitespace-normal @max-4xl:col-span-2 @4xl:w-[21%]">
-        <div className="flex flex-col gap-0.5 wrap-anywhere">
-          <span className="font-medium">{r.name}</span>
-          <span className="text-caption text-ink-secondary">
-            <span className="font-medium text-primary">{r.code}</span> · {groupBy === "portfolio" ? r.deliveryModel : r.portfolio}
-          </span>
-          <span className="text-caption text-ink-secondary">{dates}</span>
-        </div>
+    <TableRow className="hover:bg-row-hover @max-4xl:grid @max-4xl:grid-cols-2 @max-4xl:items-start @max-4xl:py-2 @md:@max-4xl:grid-cols-4">
+      <TableCell className="font-medium text-muted-foreground tabular-nums @max-4xl:col-span-full @max-4xl:pb-0">{r.code}</TableCell>
+      <TableCell className="min-w-32 whitespace-normal @max-4xl:col-span-full">
+        <Link href={projectHref("plan", r.code)} className="font-medium text-foreground hover:text-primary hover:underline">{noOrphan(r.name)}</Link>
+      </TableCell>
+      <TableCell className="whitespace-nowrap">
+        <span className={fieldLabel}>{t("overview.colPhase")}</span>
+        {t(`phase.${r.phase}`)}
       </TableCell>
       <TableCell>
-        <StatusBadge label={t(`phase.${r.phase}`)} tone={phaseTone[r.phase]} className="whitespace-normal @4xl:whitespace-nowrap" />
-      </TableCell>
-      <TableCell>
+        <span className={fieldLabel}>{t("overview.colHealth")}</span>
         <HealthBadge rag={r.health} />
       </TableCell>
       <TableCell className="tabular-nums @4xl:text-right">
         <span className={fieldLabel}>{t("overview.colBudget")}</span>
         {money(r.approvedBudget)}
       </TableCell>
-      <TableCell className="@4xl:min-w-36 @4xl:@max-5xl:text-caption">
+      <TableCell className="tabular-nums @4xl:text-right">
         <span className={fieldLabel}>{t("overview.colSpend")}</span>
-        <div className="flex flex-col gap-1 @4xl:items-end">
-          <span className="tabular-nums">
-            {money(r.actualSpend)} <span className="text-ink-secondary">({formatPercent(r.spentRatio, "ratio", locale, 0)})</span>
-          </span>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
-            <div
-              className={cn("h-full", r.spendSignal === "AHEAD" ? "bg-danger" : r.spendSignal === "BEHIND" ? "bg-warning" : "bg-primary")}
-              style={{ width: `${Math.min(1, r.spentRatio) * 100}%` }}
-            />
-          </div>
-          <span className="text-caption text-ink-secondary">
-            {showElapsed ? t("overview.elapsed", { ratio: formatPercent(r.elapsedRatio, "ratio", locale, 0) }) : t(`lifecycle.${r.lifecycle}`)}
-          </span>
-        </div>
+        <span className={cn("inline-flex items-center gap-1", r.spendSignal === "AHEAD" ? "text-danger" : r.spendSignal === "BEHIND" && "text-warning")}>
+          {r.spendSignal === "AHEAD" ? <ArrowUp className="size-3.5" aria-hidden /> : r.spendSignal === "BEHIND" ? <ArrowDown className="size-3.5" aria-hidden /> : null}
+          {formatPercent(r.spentRatio, "ratio", locale, 0)}
+          {(r.spendSignal === "AHEAD" || r.spendSignal === "BEHIND") && <span className="sr-only">{t(`overview.alert.SPEND_${r.spendSignal}`)}</span>}
+        </span>
       </TableCell>
-      <TableCell className="whitespace-normal @4xl:w-[13%] @min-[72rem]:w-[16%]">
+      <TableCell className="whitespace-normal @max-4xl:col-span-2">
         <span className={fieldLabel}>{t("overview.colMilestone")}</span>
-        {r.nextMilestone ? (
-          <div className="flex flex-col items-start gap-1">
-            <span>{r.nextMilestone.name}</span>
-            <span className="flex flex-wrap items-center gap-1.5 text-caption text-ink-secondary">
-              {formatDate(r.nextMilestone.date, locale)}
-              <StatusBadge label={t(`milestoneStatus.${r.nextMilestone.status}`)} tone={milestoneTone[r.nextMilestone.status]} />
-            </span>
-          </div>
-        ) : (
-          <span className="text-ink-secondary">{t(r.allMilestonesAchieved ? "overview.allAchieved" : "overview.noMilestone")}</span>
-        )}
+        {r.nextMilestone ? noOrphan(r.nextMilestone.name) : <span className="text-muted-foreground">{noOrphan(t(r.allMilestonesAchieved ? "overview.allAchieved" : "overview.noMilestone"))}</span>}
       </TableCell>
       <TableCell>
+        <span className={fieldLabel}>{t("overview.colDue")}</span>
+        {r.nextMilestone ? (
+          <span title={t(`milestoneStatus.${r.nextMilestone.status}`)}>
+            <StatusBadge label={formatDate(r.nextMilestone.date, locale)} tone={milestoneTone[r.nextMilestone.status]} className="tabular-nums" />
+            <span className="sr-only">{t(`milestoneStatus.${r.nextMilestone.status}`)}</span>
+          </span>
+        ) : EMPTY_VALUE}
+      </TableCell>
+      <TableCell className="whitespace-nowrap tabular-nums">
         <span className={fieldLabel}>{t("overview.colRisks")}</span>
         {r.openRisks === 0 ? (
           EMPTY_VALUE
+        ) : r.highRisks > 0 ? (
+          <StatusBadge tone="danger" label={t("overview.risksHigh", { count: r.highRisks })} />
         ) : (
-          <StatusBadge
-            className="whitespace-normal @4xl:whitespace-nowrap"
-            tone={r.highRisks > 0 ? "danger" : "warning"}
-            label={[t("overview.risksOpen", { count: r.openRisks }), r.highRisks > 0 ? t("overview.risksHigh", { count: r.highRisks }) : null]
-              .filter(Boolean)
-              .join(" · ")}
-          />
+          <StatusBadge tone="warning" label={t("overview.risksOpen", { count: r.openRisks })} />
         )}
       </TableCell>
       <TableCell className="@max-4xl:col-span-full @max-4xl:py-0">
-        <div className="flex flex-wrap items-center justify-end @4xl:mx-auto @4xl:w-24 @4xl:justify-center @4xl:@max-5xl:[&>*:is(a,button)]:size-8 @5xl:w-27">
-          <TableAction label={t("overview.plan")} context={r.code} href={projectHref("plan", r.code)}>
-            <ListTree aria-hidden />
-          </TableAction>
-          <TableAction label={t("overview.report")} context={r.code} href={projectHref("status", r.code)}>
-            <FileChartColumn aria-hidden />
-          </TableAction>
-          {r.lifecycle === "CLOSED" ? (
-            <StatusBadge label={t("closure.closed")} />
-          ) : r.lifecycle === "IN_DELIVERY" && requested ? (
+        <div className="flex items-center justify-end gap-1">
+          <RowAction label={t("overview.report")} context={r.code} href={projectHref("status", r.code)} />
+          {r.lifecycle === "IN_DELIVERY" && requested ? (
             <StatusBadge label={t("closure.pending")} tone="warning" />
           ) : r.lifecycle === "IN_DELIVERY" && onClose ? (
-            <TableAction label={t("closure.close")} context={r.code} onClick={() => onClose(r.code)}>
-              <FolderCheck aria-hidden />
-            </TableAction>
+            <RowAction label={t("closure.short")} context={r.code} onClick={() => onClose(r.code)} />
           ) : null}
         </div>
       </TableCell>
@@ -402,63 +327,30 @@ function ProjectRowView({ row: r, groupBy, requested, onClose }: { row: ProjectR
 
 function HealthBadge({ rag }: { rag: ProjectRow["health"] }) {
   const t = useTranslations("projects.rag");
-  return rag ? <StatusBadge label={t(rag)} tone={ragTone[rag]} /> : <StatusBadge label={t("NONE")} className="justify-center whitespace-normal rounded-lg text-center text-balance @4xl:min-w-22 @5xl:rounded-full @5xl:whitespace-nowrap" />;
+  return <StatusBadge label={t(rag ?? "NONE")} tone={rag ? ragTone[rag] : "neutral"} />;
 }
 
 function IndicatorsCard({ data }: { data: ProjectOverviewData }) {
   const t = useTranslations("projects.overview");
+  const columns: DataTableColumn<ProjectOverviewData["indicators"][number]>[] = [
+    { id: "code", header: t("colCode"), className: "text-muted-foreground", cell: (r) => r.code },
+    { id: "name", header: t("colProject"), className: "min-w-44 whitespace-normal", cell: (r) => <span className="font-medium">{noOrphan(r.name)}</span> },
+    ...indicatorKeys.map((k): DataTableColumn<ProjectOverviewData["indicators"][number]> => ({
+      id: k,
+      header: t(`indicator.${k}`),
+      cell: (r) => <StatusBadge label={t(`score.${r.scores[k].score}`)} tone={scoreTone[r.scores[k].score]} />,
+    })),
+    {
+      id: "reason",
+      header: t("colReason"),
+      className: "min-w-60 whitespace-normal",
+      cell: (r) => r.scores[indicatorKeys.reduce((w, k) => (r.scores[k].score > r.scores[w].score ? k : w), indicatorKeys[0])].reason,
+    },
+  ];
   return (
-    <Card className="@container @min-[65rem]:col-span-2">
-      <div>
-        <h2 className="text-card-title font-semibold">{t("indicatorsTitle")}</h2>
-        <p className="text-caption text-ink-secondary">{t("indicatorsHint")}</p>
-      </div>
-      {data.indicators.length === 0 ? (
-        <EmptyState description={t("indicatorsEmpty")} />
-      ) : (
-        <div className="overflow-hidden rounded-t-lg border-b">
-          <Table className="@max-2xl:block @max-2xl:[&_tbody]:block">
-            <caption className="sr-only">{t("indicatorsTitle")}</caption>
-            <TableHeader className="bg-accent @max-2xl:sr-only">
-              <TableRow className="border-0 hover:bg-transparent">
-                <TableHead className={columnStyle}>{t("colProject")}</TableHead>
-                {indicatorKeys.map((k) => (
-                  <TableHead key={k} className={cn(columnStyle, "text-center")}>
-                    {t(`indicator.${k}`)}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.indicators.map((row) => {
-                const worst = indicatorKeys.reduce((w, k) => (row.scores[k].score > row.scores[w].score ? k : w), indicatorKeys[0]);
-                return (
-                  <TableRow key={row.code} className="h-table-row hover:bg-row-hover @max-2xl:grid @max-2xl:h-auto @max-2xl:grid-cols-3 @max-2xl:py-2">
-                    <TableCell className="whitespace-normal @max-2xl:col-span-full">
-                      <div className="flex flex-col">
-                        <span className="font-medium">
-                          {row.code} · {row.name}
-                        </span>
-                        <span className="text-caption text-ink-secondary">{row.scores[worst].reason}</span>
-                      </div>
-                    </TableCell>
-                    {indicatorKeys.map((k) => (
-                      <TableCell key={k} className="text-center whitespace-normal">
-                        <span className="block text-caption text-ink-secondary @2xl:hidden">{t(`indicator.${k}`)}</span>
-                        <span title={row.scores[k].reason}>
-                          <StatusBadge label={t(`score.${row.scores[k].score}`)} tone={scoreTone[row.scores[k].score]} className="pointer-events-none" />
-                        </span>
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-      {data.indicatorsMore > 0 && <p className="text-caption text-ink-secondary">{t("indicatorsMore", { count: data.indicatorsMore })}</p>}
-    </Card>
+    <Section title={t("indicatorsTitle")}>
+      <DataTable caption={t("indicatorsTitle")} columns={columns} rows={data.indicators} getRowId={(r) => r.code} empty={<EmptyState title={t("indicatorsEmpty")} />} />
+    </Section>
   );
 }
 
@@ -466,31 +358,24 @@ function UpcomingCard({ data }: { data: ProjectOverviewData }) {
   const t = useTranslations("projects");
   const locale = useLocale();
   return (
-    <Card>
-      <h2 className="text-card-title font-semibold">{t("overview.upcomingTitle")}</h2>
+    <Section title={t("overview.upcomingTitle")}>
       {data.upcoming.length === 0 ? (
-        <EmptyState description={t("overview.upcomingEmpty")} />
+        <EmptyState title={t("overview.upcomingEmpty")} />
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="divide-y">
           {[...data.upcoming]
             .sort((a, b) => a.date.localeCompare(b.date))
             .map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-body">
-                <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1">
-                  <span className="text-caption text-ink-secondary">{formatDate(m.date, locale)}</span>
-                  <span className="wrap-anywhere">
-                    <span className="font-medium text-primary">{m.projectCode}</span> {m.name}
-                  </span>
-                </div>
-                <StatusBadge label={t(`milestoneStatus.${m.status}`)} tone={milestoneTone[m.status]} />
+              <li key={m.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-2.5 text-sm">
+                <span className="wrap-anywhere">{noOrphan(`${m.projectCode} · ${m.name}`)}</span>
+                <span title={t(`milestoneStatus.${m.status}`)}>
+                  <StatusBadge label={formatDate(m.date, locale)} tone={milestoneTone[m.status]} className="tabular-nums" />
+                  <span className="sr-only">{t(`milestoneStatus.${m.status}`)}</span>
+                </span>
               </li>
             ))}
         </ul>
       )}
-    </Card>
+    </Section>
   );
-}
-
-function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cn("flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 xl:p-6", className)}>{children}</section>;
 }

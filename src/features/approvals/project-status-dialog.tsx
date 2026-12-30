@@ -138,13 +138,13 @@ export function ProjectStatusDialog({ proposal, onClose }: Props & { onClose: ()
             ))}</ul> : "—"}
           </section>
           <section>
-            <h3 className={title}>{t("raid", { count: open.length })}</h3>
+            <h3 className={title}>{t("raid")}</h3>
             {high.length ? <ul>{high.slice(0, 5).map(r => (
               <li key={r.id}><span className="font-medium text-danger">{t(r.severity === "HIGH" ? "HIGH" : "CRITICAL")}</span> · {r.title}</li>
             ))}</ul> : t("noHigh")}
           </section>
           <section>
-            <h3 className={title}>{t("people")} ({people.length})</h3>
+            <h3 className={title}>{t("people")}</h3>
             <p>{people.join(", ") || "—"}</p>
           </section>
           <section>

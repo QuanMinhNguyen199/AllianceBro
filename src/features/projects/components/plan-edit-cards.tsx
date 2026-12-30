@@ -2,7 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { History } from "lucide-react";
+import { Section } from "@/components/shared/display/section";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/shared/forms/date-picker";
 import { Input } from "@/components/ui/input";
@@ -41,7 +41,7 @@ export function PlanSetupCard({ onSave }: { onSave: (method: DeliveryMethod, sou
   }
 
   return (
-    <EditCard title={t("edit.setupTitle")} hint={t("edit.setupHint")}>
+    <EditCard title={t("edit.setupTitle")}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id={ids.method} label={t("edit.fieldMethod")} required>
           <Select value={method} onValueChange={(v) => setMethod(v as DeliveryMethod)}>
@@ -108,7 +108,7 @@ export function PlanItemForm({ kind, plan, onSaveTask, onSaveMilestone, onCancel
   }
 
   return (
-    <EditCard title={t(isTask ? "formTask" : "formMilestone")} showDemoNote={false}>
+    <EditCard title={t(isTask ? "formTask" : "formMilestone")}>
       <div className="grid gap-3 md:grid-cols-2">
         <Field id={ids.name} label={t("fieldName")} required>
           <Input id={ids.name} value={task.name} onChange={(e) => set("name", e.target.value)} className="h-control" />
@@ -168,7 +168,7 @@ export function PlanItemForm({ kind, plan, onSaveTask, onSaveMilestone, onCancel
         </Field>
       )}
       {baselined && (
-        <Field id={ids.reason} label={t("fieldReason")} required hint={t("reasonHint")}>
+        <Field id={ids.reason} label={t("fieldReason")} required>
           <Textarea id={ids.reason} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={error === "reason"} />
         </Field>
       )}
@@ -186,10 +186,9 @@ export function PlanItemForm({ kind, plan, onSaveTask, onSaveMilestone, onCancel
 interface BaselineCardProps {
   plan: ProjectPlan;
   onConfirm: (note: string) => boolean;
-  onRebaseline: () => boolean;
 }
 
-export function BaselineCard({ plan, onConfirm, onRebaseline }: BaselineCardProps) {
+export function BaselineCard({ plan, onConfirm }: BaselineCardProps) {
   const t = useTranslations("projects.plan.edit");
   const locale = useLocale();
   const id = useId();
@@ -210,26 +209,8 @@ export function BaselineCard({ plan, onConfirm, onRebaseline }: BaselineCardProp
     if (!onConfirm(note)) setError(t("failed"));
   }
 
-  if (plan.status === "BASELINED") {
-    return (
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
-        <div className="flex min-w-0 flex-1 basis-72 items-start gap-3">
-          <History className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-          <div>
-            <h2 className="text-body font-semibold">{t("baselinedHint")}</h2>
-            <p className="mt-1 text-caption text-muted-foreground">{t("demoNote")}</p>
-            <ErrorLine text={error} />
-          </div>
-        </div>
-        <Button className="h-9 bg-card" variant="outline" onClick={() => !onRebaseline() && setError(t("failed"))}>
-          {t("startRebaseline")}
-        </Button>
-      </section>
-    );
-  }
-
   return (
-    <EditCard title={t("baselineTitle")} hint={t(rebase ? "baselineRebaseHint" : "baselineDraftHint")}>
+    <EditCard title={t("baselineTitle")}>
       <Field id={id} label={t(rebase ? "reasonLabel" : "noteLabel")} required>
         <Textarea id={id} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
@@ -241,18 +222,8 @@ export function BaselineCard({ plan, onConfirm, onRebaseline }: BaselineCardProp
   );
 }
 
-function EditCard({ title, hint, children, showDemoNote = true }: { title: string; hint?: string; children: ReactNode; showDemoNote?: boolean }) {
-  const t = useTranslations("projects.plan.edit");
-  return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 xl:p-6 [&_button[data-slot=button]]:min-h-9">
-      <div>
-        <h2 className="text-card-title font-semibold">{title}</h2>
-        {hint && <p className="text-caption text-ink-secondary">{hint}</p>}
-      </div>
-      {children}
-      {showDemoNote && <p className="text-caption text-muted-foreground">{t("demoNote")}</p>}
-    </section>
-  );
+function EditCard({ title, children }: { title: string; children: ReactNode }) {
+  return <Section title={title} className="[&_button[data-slot=button]]:min-h-9">{children}</Section>;
 }
 
 function ErrorLine({ text }: { text: string | null }) {

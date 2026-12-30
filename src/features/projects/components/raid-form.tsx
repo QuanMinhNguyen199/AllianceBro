@@ -208,7 +208,6 @@ export function RaidForm({ code, type, people, tasks, onSave, onCancel }: RaidFo
         </Button>
         <Button className="h-control" onClick={save}>{t(risk ? "edit.saveRisk" : "edit.saveIssue")}</Button>
       </div>
-      <p className="text-caption text-muted-foreground">{t("edit.demoNote")}</p>
     </section>
   );
 }

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { inboxUrl } from "./model";
+import { useTranslations } from "@/classic/i18n";
+import { inboxUrl } from "@/features/business-cases/model";
 
 export function CaseBreadcrumb() {
   const path = usePathname();

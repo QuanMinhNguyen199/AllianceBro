@@ -59,7 +59,6 @@ export function ClosurePanel({ info, onSubmit, onCancel }: ClosurePanelProps) {
     <section ref={panel} tabIndex={-1} className="flex scroll-mt-4 flex-col gap-4 rounded-lg border border-primary/40 bg-card p-4" aria-label={t("title", { code: info.code, name: info.name })}>
       <div>
         <h2 className="text-card-title font-semibold">{t("title", { code: info.code, name: info.name })}</h2>
-        <p className="text-caption text-ink-secondary">{t("hint")}</p>
       </div>
 
       <div className="flex flex-wrap gap-1 [&_button]:h-auto [&_button]:min-h-8 [&_button]:whitespace-normal" role="radiogroup" aria-label={t("reasonLabel")}>
@@ -93,17 +92,17 @@ export function ClosurePanel({ info, onSubmit, onCancel }: ClosurePanelProps) {
         </div>
         <div className="flex flex-col gap-2">
           <h3 className="text-body font-semibold">
-            {t("costTitle")} <span className="font-normal text-ink-secondary">· {t("costHint")}</span>
+            {t("costTitle")}
           </h3>
-          <div className="overflow-hidden rounded-lg border [&_th]:bg-accent [&_th]:whitespace-normal [&_th]:text-accent-foreground [&_td:first-child]:whitespace-normal">
+          <div className="overflow-hidden rounded-lg border [&_th]:text-muted-foreground [&_td:first-child]:whitespace-normal">
             <Table>
               <caption className="sr-only">{t("costTitle")}</caption>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="px-3 text-caption">{t("colItem")}</TableHead>
-                  <TableHead className="px-3 text-right text-caption">{t("colAllocated")}</TableHead>
-                  <TableHead className="px-3 text-right text-caption">{t("colFinal")}</TableHead>
-                  <TableHead className="px-3 text-right text-caption">{t("colUnspent")}</TableHead>
+                  <TableHead className="px-3">{t("colItem")}</TableHead>
+                  <TableHead className="px-3 text-right">{t("colAllocated")}</TableHead>
+                  <TableHead className="px-3 text-right">{t("colFinal")}</TableHead>
+                  <TableHead className="px-3 text-right">{t("colUnspent")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -140,7 +139,7 @@ export function ClosurePanel({ info, onSubmit, onCancel }: ClosurePanelProps) {
           <label htmlFor={ids.lessons} className="text-body font-medium">
             {t("lessons")}
           </label>
-          <Textarea id={ids.lessons} rows={3} value={lessons} onChange={(e) => setLessons(e.target.value)} placeholder={t("lessonsPlaceholder")} />
+          <Textarea id={ids.lessons} rows={3} value={lessons} onChange={(e) => setLessons(e.target.value)} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.handover} className="text-body font-medium">
@@ -152,7 +151,6 @@ export function ClosurePanel({ info, onSubmit, onCancel }: ClosurePanelProps) {
             rows={3}
             value={handover}
             onChange={(e) => setHandover(e.target.value)}
-            placeholder={t("handoverPlaceholder")}
             aria-invalid={error === "explainHandover"}
           />
         </div>

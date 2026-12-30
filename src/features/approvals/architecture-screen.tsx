@@ -68,7 +68,7 @@ export function ArchitectureScreen({ initial }: { initial: Demand[] | null }) {
     <div className="min-w-0 space-y-4 pb-4">
       {back}
       {active.decision ? <>{details}{active !== architectureExample && <section className={panel}><DecisionRecord decision={active.decision} /></section>}</> :
-        <ArchitectureDecision key={requestKey(active)} reviewer={reviewer} round={active.round ?? 1} onSubmit={(input) => {
+        <ArchitectureDecision key={requestKey(active)} onSubmit={(input) => {
           if (!decide(active.code, active.revision, input)) return false;
           setMessage(title + " · " + t(input.result) + " · " + t(input.result === "return" ? "backToOwner" : "nextGate"));
           show();

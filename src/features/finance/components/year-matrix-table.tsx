@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatters";
 import { budgetHead } from "./budget-section";
+import { noOrphan } from "@/lib/no-orphan";
 import { cn } from "@/lib/utils";
 
 export interface YearMatrixRow {
@@ -38,16 +39,16 @@ export function YearMatrixTable({ caption, firstHeader, years, rows, totals, gra
   if (rows.length === 0) return <>{empty}</>;
 
   return (
-    <div className="overflow-hidden rounded-t-lg border-b">
+    <div className="overflow-hidden border-b">
       <Table>
         <caption className="sr-only">{caption}</caption>
-        <TableHeader className="bg-accent [&_tr]:border-0">
+        <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className={cn(budgetHead, pinned, "bg-accent")}>
-              {firstHeader}
+            <TableHead className={cn(budgetHead, pinned, "bg-card")}>
+              {noOrphan(firstHeader)}
             </TableHead>
             {years.map((y) => (
-              <TableHead key={y} className={cn(budgetHead, yearClass(y), y === highlightYear && "bg-primary text-primary-foreground")}>
+              <TableHead key={y} className={cn(budgetHead, yearClass(y), y === highlightYear && "font-semibold text-primary")}>
                 {t("fy", { year: y })}
               </TableHead>
             ))}

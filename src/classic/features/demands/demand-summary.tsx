@@ -1,7 +1,7 @@
 import { CircleCheck, FilePenLine, Mail, Undo2, Users } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { SummaryFilter } from "@/components/shared/filters/summary-filter";
-import { inboxStats, type Filter, type InboxRow } from "./model";
+import { useTranslations } from "@/classic/i18n";
+import { SummaryFilter } from "@/classic/components/shared/filters/summary-filter";
+import { inboxStats, type Filter, type InboxRow } from "@/features/demands/model";
 
 const cards = [
   { key: "All", icon: Mail, tone: "neutral" },

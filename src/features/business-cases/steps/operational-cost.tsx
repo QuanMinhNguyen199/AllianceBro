@@ -26,10 +26,9 @@ export function OperationalCost(props: StepProps & { saveReason: () => void }) {
       <div className="flex flex-wrap justify-between gap-3"><h2 className={heading}>{t("costTitle")}</h2>{tools}</div>
       <label className="block space-y-2">
         <span className="text-sm font-medium">{t("reason")} *</span>
-        <Textarea required readOnly={locked} value={plan.reason} className="min-h-28 bg-muted"
+        <Textarea required readOnly={locked} value={plan.reason} className="min-h-28 bg-card"
           onChange={(event) => update({ reason: event.target.value })} />
       </label>
-      <p className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t("reasonNote")}</p>
       {!locked && <Button type="button" disabled={!plan.reason.trim()} onClick={props.saveReason}>{t("saveReason")}</Button>}
     </section>
   );

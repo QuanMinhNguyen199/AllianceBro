@@ -16,7 +16,7 @@ describe("Demand Inbox", () => {
     }
   });
 
-  it("limits the dropdown and URL filters to the Power Apps options", () => {
+  it("limits the status filters to the supported options", () => {
     expect(statusOptions).toEqual(["All", "Draft", "InReview", "Returned", "Validated"]);
     expect(statusFilter("Rejected")).toBe("All");
     expect(statusFilter("Selected")).toBe("All");
@@ -46,6 +46,7 @@ describe("Demand Inbox", () => {
     expect(latestRows([...demands].reverse())[0].code).toBe("DM-040");
     expect(inboxPage(rows, "", "All", 0).rows).toHaveLength(6);
     expect(inboxPage(rows, "", "All", 100).rows).toHaveLength(4);
+    expect(inboxPage(rows, "", "All", 0, 10).rows).toHaveLength(10);
     expect(inboxPage(rows, "", "InReview", NaN).page).toBe(1);
     expect(inboxPage([], "", "All", 3)).toEqual({ total: 0, page: 1, rows: [] });
     expect(statusFilter("unknown")).toBe("All");

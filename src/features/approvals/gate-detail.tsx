@@ -70,18 +70,21 @@ export function GateDetail({ item, reviewer, submit, finance = false, board = fa
     <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(300px,22%)]">
       <div className="min-w-0 space-y-5">
         <section className={panel + " space-y-3 wrap-anywhere"}>
-          <h1 className="text-xl font-semibold">{form.name}</h1>
-          <div className="flex flex-wrap gap-2">
-            <StatusBadge tone="info" label={d("revision", { number: item.revision })} />
-            <StatusBadge label={item.code} />
-            <StatusBadge label={round} />
-          </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground [&_strong]:text-foreground">
-            <span>{t("owner")} · <strong>{form.owner}</strong></span>
-            <span>{b("sponsor")} · <strong>{form.sponsor || "—"}</strong></span>
-            <span>{b("currency")} · <strong>{form.currency}</strong></span>
-            <span>{t("planning")} · <strong>{year}–{year + 4}</strong></span>
-          </div>
+          <h1 className="text-page-title font-semibold">{form.name}</h1>
+          <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            {([
+              [d("code"), item.code],
+              [d("version"), d("revision", { number: item.revision })],
+              [t("owner"), form.owner],
+              [b("sponsor"), form.sponsor || "—"],
+              [t("planning"), `${year}–${year + 4}`],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="flex gap-2 whitespace-nowrap">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
           {(finance || board) && item.plan.simulated && <FinanceFlow item={item} board={board} />}
         </section>
         <GateFinancials item={item} checks={checks} boardReviewer={board ? assigned : undefined} />
@@ -107,10 +110,10 @@ export function GateDetail({ item, reviewer, submit, finance = false, board = fa
         </section> : board ? boardActions : <section className="space-y-2">
           <label className="block space-y-1 font-medium">
             <span>{t("ownerComment")}</span>
-            <Textarea className="min-h-28 font-normal" value={comment} placeholder={t("ownerHint")}
+            <Textarea className="min-h-28 font-normal" value={comment}
               onChange={e => { setComment(e.target.value); setFailed(false); }} />
           </label>
-          <p className="text-muted-foreground">{t(finance ? blocked ? "financeBlocked" : "financeReady" : "ownerHelp")}</p>
+          {blocked && <p className="text-danger">{t("financeBlocked")}</p>}
           <Button disabled={blocked} className="w-full" onClick={() => setFailed(!submit("approved", comment.trim()))}>
             <Check />{t("approve")}
           </Button>

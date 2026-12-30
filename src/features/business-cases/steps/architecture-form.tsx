@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { architectureChoices, emptyArchitecture, type ArchitectureChoice, type SolutionArchitecture } from "../architecture";
 
 export interface ArchitectureEditor {
@@ -16,7 +17,7 @@ interface Props {
   editor?: ArchitectureEditor;
 }
 
-const control = "w-full min-w-0 border-transparent bg-muted shadow-none disabled:opacity-100";
+const control = "w-full min-w-0 bg-card shadow-none disabled:border-transparent disabled:bg-muted disabled:opacity-100";
 
 export function ArchitectureForm({ value = emptyArchitecture, editor }: Props) {
   const t = useTranslations("businessCases.solution");
@@ -30,14 +31,14 @@ export function ArchitectureForm({ value = emptyArchitecture, editor }: Props) {
 
   function text(key: Exclude<keyof SolutionArchitecture, ArchitectureChoice>) {
     const id = "architecture-" + key;
-    const props = { id, value: value[key], placeholder: editor ? t(`hints.${key}`) : "—", readOnly: !editor };
+    const props = { id, value: value[key], placeholder: editor ? undefined : "—", readOnly: !editor };
     return (
       <div className="min-w-0 space-y-1.5">
         <label htmlFor={id} className="block text-sm font-medium">{t(key)}</label>
         {key === "product" ? (
-          <Input {...props} className={control + " h-control"} onChange={e => update(key, e.target.value)} />
+          <Input {...props} className={cn(control, "h-control", !editor && "border-transparent bg-muted")} onChange={e => update(key, e.target.value)} />
         ) : (
-          <Textarea {...props} className={control + " min-h-16"} onChange={e => update(key, e.target.value)} />
+          <Textarea {...props} className={cn(control, "min-h-16", !editor && "border-transparent bg-muted")} onChange={e => update(key, e.target.value)} />
         )}
       </div>
     );
@@ -70,10 +71,7 @@ export function ArchitectureForm({ value = emptyArchitecture, editor }: Props) {
 
   return (
     <section aria-labelledby="architecture-title" className="min-w-0 space-y-4 rounded-lg border bg-card p-4 lg:p-5">
-      <div className="space-y-1.5">
-        <h2 id="architecture-title" className="text-card-title font-semibold">{t("title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("description")}</p>
-      </div>
+      <h2 id="architecture-title" className="text-card-title font-semibold">{t("title")}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {text("systems")}
         {text("integrations")}

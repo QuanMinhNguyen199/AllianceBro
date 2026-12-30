@@ -27,12 +27,11 @@ export function FinancialLines({ plan, update, data, locked, kind, tools }: Step
     <Collection<Line> title={t(benefit ? "benefitTitle" : "costTitle")} add={t(benefit ? "addBenefit" : "addCost")}
       rows={plan[kind]} locked={locked} tools={tools}
       columns={[
-        { id: "name", header: t(benefit ? "benefitName" : "description"), cell: (r) => (
-          <>{r.name}<p className="text-muted-foreground">{plan.projects.find((p) => p.id === r.project)?.code ?? t("shared")}</p></>
-        ) },
+        { id: "name", header: t(benefit ? "benefitName" : "description"), cell: (r) => r.name },
+        { id: "project", header: t("allocation"), cell: (r) => plan.projects.find((p) => p.id === r.project)?.code ?? t("shared") },
         { id: "type", header: t("type"), cell: (r) => label(r.type) },
         { id: "amount", header: t("value"), cell: (r) => format.number(+r.amount) + " " + (r.type === "kpi" ? label(r.unit) : data.currency) },
-        { id: "period", header: t("period"), cell: (r) => <>{label(r.recurrence)}<p>{period(r.start, r.end)}</p></> },
+        { id: "period", header: t("period"), cell: (r) => label(r.recurrence) + " · " + period(r.start, r.end) },
         { id: "cash", header: t("cash"), cell: (r) => t(cashLine(r) ? "yes" : "no") },
         { id: "class", header: t("classification"), cell: (r) => r.type === "kpi" ? "—" : label(r.classification) },
       ]}
@@ -55,8 +54,6 @@ export function FinancialLines({ plan, update, data, locked, kind, tools }: Step
         end: r.recurrence === "once" ? "" : r.end, unit: r.type === "kpi" ? r.unit : "" })}
       validate={(r) => r.end && r.end < r.start ? t("badDates") : undefined}
       onSave={(r) => update({ [kind]: replaceItem(plan[kind], r) })}
-      onDelete={(r) => update({ [kind]: plan[kind].filter((item) => item.id !== r.id) })}>
-      <p className="text-sm text-muted-foreground">{t(benefit ? "benefitNote" : "costNote")}</p>
-    </Collection>
+      onDelete={(r) => update({ [kind]: plan[kind].filter((item) => item.id !== r.id) })} />
   );
 }

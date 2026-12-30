@@ -8,12 +8,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { blankChecks, criteria, results, invalidAssessment, type Result, type Assessment } from "./workflow";
 import { panel, heading } from "./review-components";
 
-export function ArchitectureDecision({ children, reviewer, round, onSubmit }: { children: ReactNode; reviewer: string; round: number; onSubmit: (input: Assessment) => boolean }) {
+export function ArchitectureDecision({ children, onSubmit }: { children: ReactNode; onSubmit: (input: Assessment) => boolean }) {
   const t = useTranslations("approvals");
   const [checks, setChecks] = useState(blankChecks);
   const [comment, setComment] = useState("");
   const [result, setResult] = useState<Result>();
-  const b = useTranslations("businessCases");
   const [failed, setFailed] = useState(false);
   const issue = result ? invalidAssessment({ checks, result, comment }) : "choose";
   const count = criteria.filter((key) => checks[key].checked).length;
@@ -43,18 +42,11 @@ export function ArchitectureDecision({ children, reviewer, round, onSubmit }: { 
           </div>
         </section>
       </div>
-      <section className="min-w-0 overflow-hidden rounded-lg border bg-card shadow-sm xl:sticky xl:top-4">
-        <header className="space-y-1 bg-accent p-4">
+      <section className="min-w-0 overflow-hidden rounded-lg border bg-card xl:sticky xl:top-4">
+        <header className="p-4 pb-0">
           <h2 className={heading}>{t("decision")}</h2>
-          <p className="text-sm text-muted-foreground">{t("reviewer")} · {reviewer} · {t("roundLabel", { number: round })}</p>
         </header>
         <div className="space-y-4 p-4">
-          <div className="space-y-2">
-            <div className="flex justify-between gap-2 text-sm">
-              <span>{t("completion")}</span><strong className="text-primary">{count}/{criteria.length}</strong>
-            </div>
-            <progress className="block h-2 w-full accent-primary" aria-label={t("completion")} value={count} max={criteria.length} />
-          </div>
           <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-1">
             {results.map((key) => (
               <Button className="h-auto min-h-10 justify-start whitespace-normal" key={key} type="button" aria-pressed={result === key}
@@ -65,18 +57,13 @@ export function ArchitectureDecision({ children, reviewer, round, onSubmit }: { 
             <span className="text-sm font-medium">{t("archSummary")} ({t(result && result !== "fit" ? "requiredArch" : "optionalArch")})</span>
             <Textarea className="min-h-24 bg-muted" placeholder={t("archPlaceholder")} required={!!result && result !== "fit"} value={comment} onChange={(e) => setComment(e.target.value)} />
           </label>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p role="status" className="text-sm text-muted-foreground">{issue ? t(issue) : t(result === "return" ? "backToOwner" : "nextGate")}</p>
+          <div className="space-y-2">
+            {issue && <p role="status" className="text-sm text-muted-foreground">{t(issue)}</p>}
             <Button className="w-full" disabled={!!issue} onClick={() => {
               if (result && !issue) setFailed(!onSubmit({ checks, result, comment }));
             }}>{t("archSubmit")}</Button>
           </div>
           {failed && <p role="alert" className="text-danger">{t("failed")}</p>}
-          <section className="pt-2 text-sm">
-            <h3 className="mb-2 border-b pb-2 font-semibold">{t("archHistory")}</h3>
-            <p className="font-medium">{b("architecture")}</p>
-            <p className="text-muted-foreground">{reviewer} · {t("pendingStatus")}</p>
-          </section>
         </div>
       </section>
     </div>

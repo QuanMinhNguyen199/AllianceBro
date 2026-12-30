@@ -2,8 +2,7 @@
 
 import { useId } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarDays, ChartColumn, Files } from "lucide-react";
-import { HeaderTabs } from "@/components/header-tabs";
+import { PageTabs } from "@/components/page-tabs";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -34,11 +33,11 @@ export function BudgetScreen(props: BudgetScreenProps) {
   const { tab, report, businessCase } = props;
 
   return (
-    <HeaderTabs
+    <PageTabs
       label={t("title")}
       tabs={[
-        { value: "report", label: t("tabReport"), icon: ChartColumn },
-        { value: "business-case", label: t("tabBusinessCase"), icon: Files, count: props.businessCases.length },
+        { value: "report", label: t("tabReport") },
+        { value: "business-case", label: t("tabBusinessCase") },
       ]}
       value={tab}
       onChange={value => {
@@ -49,12 +48,19 @@ export function BudgetScreen(props: BudgetScreenProps) {
       <h1 className="sr-only">{t("title")}</h1>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {tab === "report" ? (
-          <p className="text-sm text-ink-secondary">
-            {t("report.header", { count: report.businessCaseCount, from: report.fiscalYear, to: report.lastFiscalYear })}
-          </p>
+          <Select value={String(props.fiscalYear)} onValueChange={v => props.onFiscalYearChange(Number(v))}>
+            <SelectTrigger className="h-control w-full bg-card data-[size=default]:h-control sm:w-36" aria-label={t("fiscalYear")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              {report.fiscalYearOptions.map(y => (
+                <SelectItem key={y} value={String(y)}>{t("fy", { year: y })}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         ) : (
           <Select value={props.businessCaseId ?? undefined} onValueChange={props.onBusinessCaseChange}>
-            <SelectTrigger className="w-full min-w-0 bg-card data-[size=default]:h-10 sm:w-96 [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:truncate"
+            <SelectTrigger className="w-full min-w-0 bg-card data-[size=default]:h-control sm:w-96 [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:truncate"
               aria-label={t("businessCase")}>
               <SelectValue placeholder={t("chooseBusinessCase")} />
             </SelectTrigger>
@@ -67,24 +73,9 @@ export function BudgetScreen(props: BudgetScreenProps) {
             </SelectContent>
           </Select>
         )}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <div className="flex items-center gap-2" title={t("excludeDepreciationHint")}>
+        <div className="flex items-center gap-2">
             <Switch id={switchId} checked={props.excludeDepreciation} onCheckedChange={props.onExcludeDepreciationChange} />
             <label htmlFor={switchId} className="cursor-pointer text-sm">{t("excludeDepreciation")}</label>
-          </div>
-          {tab === "report" && (
-            <Select value={String(props.fiscalYear)} onValueChange={v => props.onFiscalYearChange(Number(v))}>
-              <SelectTrigger className="w-full bg-card data-[size=default]:h-10 sm:w-36" aria-label={t("fiscalYear")}>
-                <CalendarDays aria-hidden className="text-primary" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper" align="end">
-                {report.fiscalYearOptions.map(y => (
-                  <SelectItem key={y} value={String(y)}>{t("fy", { year: y })}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
         </div>
       </div>
       {tab === "report" ? (
@@ -92,8 +83,8 @@ export function BudgetScreen(props: BudgetScreenProps) {
       ) : businessCase ? (
         <BusinessCaseBudget key={businessCase.businessCaseId} data={businessCase} excludeDepreciation={props.excludeDepreciation} actions={props.costItemActions} />
       ) : (
-        <div className="rounded-lg border bg-card"><EmptyState title={t("chooseBusinessCase")} /></div>
+        <EmptyState title={t("chooseBusinessCase")} />
       )}
-    </HeaderTabs>
+    </PageTabs>
   );
 }

@@ -42,7 +42,7 @@ function normalize(text: string) {
   return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
 }
 
-export function inboxPage(rows: InboxRow[], query: string, status: Filter, requested: number) {
+export function inboxPage(rows: InboxRow[], query: string, status: Filter, requested: number, size = pageSize) {
   const needle = normalize(query.trim());
   const matches = rows.filter((row) =>
     (status === "All" || row.status === status) &&
@@ -50,10 +50,10 @@ export function inboxPage(rows: InboxRow[], query: string, status: Filter, reque
   );
   const total = matches.length;
   const page = Number.isSafeInteger(requested)
-    ? Math.max(1, Math.min(requested, getPageCount(total, pageSize)))
+    ? Math.max(1, Math.min(requested, getPageCount(total, size)))
     : 1;
-  const offset = (page - 1) * pageSize;
-  return { page, total, rows: matches.slice(offset, offset + pageSize) };
+  const offset = (page - 1) * size;
+  return { page, total, rows: matches.slice(offset, offset + size) };
 }
 
 export function inboxStats(rows: InboxRow[], now: number) {

@@ -45,8 +45,8 @@ export function PlanGantt({ start, end, today, phases, milestones }: PlanGanttPr
     <div className="flex min-w-0 flex-col gap-3">
       <div className="overflow-x-auto rounded-lg border" tabIndex={0} role="region" aria-label={t("plan.tabTimeline")}>
         <div className="w-max min-w-full">
-          <div className="flex items-center border-b bg-accent text-caption font-medium text-accent-foreground">
-            <span className={cn(labelClass, "bg-accent font-semibold")}>{t("plan.phaseColumn")}</span>
+          <div className="flex items-center border-b bg-card text-caption font-medium text-muted-foreground">
+            <span className={cn(labelClass, "font-semibold")}>{t("plan.phaseColumn")}</span>
             <div className="flex flex-1" style={trackStyle}>
               {months.map((m, index) => {
                 const date = new Date(m);

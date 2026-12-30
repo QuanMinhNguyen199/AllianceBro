@@ -1,230 +1,124 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import Link from "next/link";
-import { ChevronDown, House, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
-import { Dialog } from "radix-ui";
-import { Button } from "@/components/ui/button";
-import { NAV_GROUPS, type NavGroup, type NavItem } from "@/lib/nav";
+import { useTranslations } from "next-intl";
+import { House, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { AccountMenu } from "@/components/account-menu";
 import { queues } from "@/features/my-actions/model";
 import { useMyActions } from "@/features/my-actions/provider";
+import type { Me } from "@/lib/me";
+import type { NavGroup, NavItem } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { UiSwitch } from "@/ui-version/ui-switch";
+import { useNews } from "@/hooks/use-news";
+import { NewsDot } from "@/components/shared/display/news-dot";
 
-interface NavigationProps {
-  items: NavItem[];
+export interface SidebarProps {
+  me: Me;
+  groups: NavGroup[];
+  // The whole app runs on sample data; said once, here.
+  demo: boolean;
   activeHref?: string;
+  // "peek" floats above the page while the sidebar is collapsed; "drawer" is the small-screen menu.
+  variant?: "pinned" | "peek" | "drawer";
+  // Set in the drawer, where opening a page also closes the menu.
+  onNavigate?: () => void;
+  // The corner button: collapses, pins or closes, depending on the variant.
+  onClose: () => void;
+  autoFocus?: boolean;
 }
 
-interface SidebarProps extends NavigationProps {
-  collapsed: boolean;
-  onToggle: () => void;
-  onNavigate?: () => void;
-}
-
-const parentClass =
-  "flex min-h-10 w-full items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-left text-[13px] font-medium tracking-[0.02em] whitespace-nowrap uppercase focus-visible:outline-2 focus-visible:outline-ring";
-
-function MenuEntry({ item, items, activeHref, onNavigate, collapsed, icon: Icon }: NavigationProps & {
-  item: NavItem;
-  onNavigate?: () => void;
-  collapsed?: boolean;
-  icon?: NavGroup["icon"];
-}) {
-  const t = useTranslations();
+// Menu links whose queue received something since the user last opened it.
+export function useQueueNews(groups: NavGroup[], activeHref?: string) {
   const actions = useMyActions();
-  const queue = queues.find((key) => key === item.label);
-  const count = queue && actions?.counts[queue];
-  const { href, permission } = item;
-  const label = t(`nav.${item.label}`);
-  const enabled = items.some((entry) => entry.href === href);
-  const active = enabled && activeHref === href;
-  const className = cn(
-    "relative",
-    Icon ? parentClass : "flex items-center gap-2 min-h-nav-row rounded-md py-2 pr-2 pl-10 text-[13px] leading-5 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
-    enabled ? "hover:bg-row-hover" : "cursor-not-allowed text-muted-foreground",
-    active && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground",
+  return useNews(
+    groups.flatMap(({ items }) => items).flatMap(({ href, label }) => {
+      const queue = queues.find((key) => key === label);
+      return queue ? [{ key: href, count: actions?.countsReady ? actions.counts[queue] ?? 0 : undefined, viewing: href === activeHref }] : [];
+    }),
   );
-  const content = (
-    <>
-      {Icon ? (
-        <Icon aria-hidden className="size-4 shrink-0" />
-      ) : (
-        <span
-          aria-hidden
-          className={cn("absolute top-4 left-5 size-1 rounded-full", active ? "bg-current" : "bg-current/50")}
-        />
-      )}
-      <span className={collapsed ? "sr-only" : undefined}>{label}</span>
-      {!!count && <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 text-caption font-semibold leading-5 text-primary-foreground">{count}</span>}
-    </>
-  );
+}
 
-  if (!enabled) {
-    const reason = permission ? t("menu.unavailable") : t("menu.planned");
-    return (
-      <span role="link" aria-disabled="true" title={`${label} · ${reason}`} className={className}>
-        {content}
-        <span className="sr-only">{reason}</span>
-      </span>
-    );
-  }
+function MenuEntry({ item, active, isNew, onNavigate }: { item: NavItem; active: boolean; isNew: boolean; onNavigate?: () => void }) {
+  const t = useTranslations("nav");
+  const Icon = item.icon;
 
   return (
     <Link
-      href={href}
+      href={item.href}
       onNavigate={onNavigate}
       aria-current={active ? "page" : undefined}
-      title={collapsed ? label : undefined}
-      className={className}
+      className={cn(
+        "relative flex h-nav-row items-center gap-3 rounded-lg px-3 whitespace-nowrap hover:bg-sidebar-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring",
+        active && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-marker hover:bg-sidebar-accent",
+      )}
     >
-      {content}
+      <Icon aria-hidden className={cn("size-4 shrink-0", active ? "text-white" : "text-sidebar-muted")} />
+      <span className="min-w-0 truncate">{t(item.label)}</span>
+      {isNew && <NewsDot className="ml-auto" />}
     </Link>
   );
 }
 
-function SidebarGroup({ group, collapsed, onToggle, ...navigation }: SidebarProps & { group: NavGroup }) {
-  const t = useTranslations();
+function MenuGroup({ group, activeHref, news, onNavigate }: { group: NavGroup; news: Set<string> } & Pick<SidebarProps, "activeHref" | "onNavigate">) {
+  const t = useTranslations("nav");
   const id = useId();
-  const { icon: Icon, items } = group;
-  const label = t(`nav.${group.label}`);
-  const active = items.some((item) => item.href === navigation.activeHref);
-  const [open, setOpen] = useState(active);
-  const expanded = !collapsed && open;
-
-  if (items.length === 1) {
-    return <MenuEntry {...navigation} item={items[0]} icon={Icon} collapsed={collapsed} />;
-  }
-
-  function toggleGroup() {
-    if (collapsed) {
-      setOpen(true);
-      onToggle();
-    } else {
-      setOpen((value) => !value);
-    }
-  }
-
   return (
-    <>
-      <button
-        type="button"
-        aria-controls={id}
-        aria-expanded={expanded}
-        onClick={toggleGroup}
-        title={collapsed ? label : undefined}
-        className={cn(
-          parentClass,
-          "cursor-pointer hover:bg-row-hover",
-          active || expanded ? "text-primary" : "text-muted-foreground",
-          active && !expanded && "bg-sidebar-accent",
-        )}
-      >
-        <Icon className="size-4 shrink-0" aria-hidden />
-        <span className={cn("flex-1 motion-safe:transition-opacity", collapsed ? "opacity-0" : "opacity-100")}>
-          {label}
-        </span>
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            "size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-200",
-            expanded && "rotate-180",
-            collapsed && "invisible",
-          )}
-        />
-      </button>
-      <div
-        id={id}
-        inert={!expanded}
-        className={cn(
-          "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 motion-safe:ease-out",
-          expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-        )}
-      >
-        <ul aria-label={label} className="min-h-0 space-y-1 overflow-hidden">
-          {items.map((item) => (
-            <li key={item.href}>
-              <MenuEntry {...navigation} item={item} />
-            </li>
-          ))}
-        </ul>
-      </div>
-    </>
-  );
-}
-
-export function AppSidebar({ items, activeHref, collapsed, onToggle, onNavigate }: SidebarProps) {
-  const t = useTranslations();
-  const toggleLabel = onNavigate ? t("menu.close") : collapsed ? t("menu.expand") : t("menu.collapse");
-  const ToggleIcon = onNavigate ? X : collapsed ? PanelLeftOpen : PanelLeftClose;
-
-  return (
-    <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
-      <div className="relative flex h-header shrink-0 items-center justify-end px-4">
-        <span
-          aria-hidden={collapsed}
-          className={cn(
-            "pointer-events-none absolute left-4 flex items-center gap-2 font-semibold text-foreground motion-safe:transition-opacity",
-            collapsed ? "opacity-0 duration-75" : "duration-150 motion-safe:delay-75",
-          )}
-        >
-          <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-            <House className="size-4" aria-hidden />
-          </span>
-          PPM
-        </span>
-        <Button variant="ghost" size="icon" aria-label={toggleLabel} title={toggleLabel} onClick={onToggle}>
-          <ToggleIcon aria-hidden className="size-5" />
-        </Button>
-      </div>
-      <nav aria-label={t("menu.main")} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 [scrollbar-width:thin]">
-        <ul className="space-y-1">
-          {NAV_GROUPS.map((group) => (
-            <li key={group.label}>
-              <SidebarGroup
-                key={group.items.some((entry) => entry.href === activeHref) ? "active" : "idle"}
-                group={group}
-                items={items}
-                activeHref={activeHref}
-                collapsed={collapsed}
-                onToggle={onToggle}
-                onNavigate={onNavigate}
-              />
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <div>
+      {group.label && <h2 id={id} className="px-3 pb-1 text-sm font-medium text-sidebar-muted">{t(group.label)}</h2>}
+      <ul aria-labelledby={group.label && id}>
+        {group.items.map((item) => (
+          <li key={item.href}><MenuEntry item={item} active={item.href === activeHref} isNew={news.has(item.href)} onNavigate={onNavigate} /></li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-export function MobileNavigation(props: NavigationProps) {
-  const t = useTranslations();
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
+export function AppSidebar({ me, groups, demo, activeHref, variant = "pinned", onNavigate, onClose, autoFocus }: SidebarProps) {
+  const t = useTranslations("menu");
+  const news = useQueueNews(groups, activeHref);
+  const nav = useRef<HTMLElement>(null);
 
+  // On short screens the open page may sit below the fold of the menu.
+  // Braces matter: scrollIntoView returns a promise in new browsers and React would call it as a cleanup.
   useEffect(() => {
-    if (!open) return;
-    const desktop = window.matchMedia("(min-width: 64rem)");
-    const handleResize = () => { if (desktop.matches) setOpen(false); };
-    desktop.addEventListener("change", handleResize);
-    return () => desktop.removeEventListener("change", handleResize);
-  }, [open]);
+    nav.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest" });
+  }, [activeHref]);
+
+  const label = t({ pinned: "collapse", peek: "pin", drawer: "close" }[variant] as "collapse" | "pin" | "close");
+  const CloseIcon = { pinned: PanelLeftClose, peek: PanelLeftOpen, drawer: X }[variant];
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>
-        <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("menu.open")}>
-          <Menu className="size-5" aria-hidden />
-        </Button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/30 motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:fade-out" />
-        <Dialog.Content className="fixed inset-y-0 left-0 z-50 w-sidebar max-w-full motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:slide-in-from-left motion-safe:data-[state=open]:duration-250 motion-safe:data-[state=open]:ease-out motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:slide-out-to-left motion-safe:data-[state=closed]:duration-150 motion-safe:data-[state=closed]:ease-in" aria-describedby={undefined}>
-          <Dialog.Title className="sr-only">{t("menu.title")}</Dialog.Title>
-          <AppSidebar {...props} collapsed={false} onToggle={close} onNavigate={close} />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
+      <div className="flex h-header shrink-0 items-center gap-2.5 pr-2 pl-5 text-card-title font-semibold text-white">
+        <House className="size-5" aria-hidden />
+        <span>PPM</span>
+        <span className="flex-1">{demo && <span className="rounded-md bg-sidebar-accent px-2 py-0.5 text-sm font-medium whitespace-nowrap text-sidebar-marker">{t("sample")}</span>}</span>
+        <button
+          type="button"
+          autoFocus={autoFocus}
+          aria-label={label}
+          title={label}
+          onClick={onClose}
+          className="grid size-9 cursor-pointer place-items-center rounded-lg text-sidebar-muted transition-[translate,box-shadow,background-color] duration-100 hover:bg-sidebar-accent hover:text-white hover:shadow-lg active:translate-y-0 motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-sidebar-ring"
+        >
+          <CloseIcon aria-hidden className="size-5" />
+        </button>
+      </div>
+      <nav ref={nav} aria-label={t("main")} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2 py-2 [scrollbar-color:var(--sidebar-accent)_transparent] [scrollbar-width:thin]">
+        {groups.map((group) => (
+          <MenuGroup key={group.label ?? "daily"} group={group} news={news} activeHref={activeHref} onNavigate={onNavigate} />
+        ))}
+      </nav>
+      <div className="shrink-0 space-y-2 border-t border-sidebar-border p-2">
+        <UiSwitch
+          current="new"
+          className="flex border-sidebar-border bg-transparent [&_button]:text-sidebar-foreground [&_button:hover]:text-white [&_button]:focus-visible:outline-sidebar-ring [&_button[aria-pressed=true]]:bg-white [&_button[aria-pressed=true]]:text-primary"
+        />
+        <AccountMenu me={me} />
+      </div>
+    </div>
   );
 }

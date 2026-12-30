@@ -91,13 +91,13 @@ export function CompositionChart({ slices, total }: { slices: CompositionSlice[]
         </div>
         <ul className="w-full min-w-0 divide-y text-sm">
           {slices.map(s => (
-            <li key={s.label} className="flex flex-wrap items-center justify-between gap-x-2 py-1.5 first:pt-0 last:pb-0">
+            <li key={s.label} className="grid grid-cols-[1fr_auto_3.5rem] items-center gap-x-4 py-1.5 whitespace-nowrap first:pt-0 last:pb-0">
               <span className="inline-flex items-center gap-2">
                 <span className={cn("size-2.5 shrink-0 rounded-sm bg-current", s.className)} aria-hidden />
                 {s.label}
               </span>
-              <span className="font-semibold tabular-nums">{formatPercent(s.share, "ratio", locale)}</span>
-              <span className="w-full pl-[1.125rem] text-caption text-muted-foreground tabular-nums">{formatMoney(s.amount, "EUR", locale)}</span>
+              <span className="text-right text-muted-foreground tabular-nums">{formatMoney(s.amount, "EUR", locale)}</span>
+              <span className="text-right font-semibold tabular-nums">{formatPercent(s.share, "ratio", locale)}</span>
             </li>
           ))}
         </ul>

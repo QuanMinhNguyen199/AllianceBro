@@ -14,10 +14,8 @@
   "denied": "You do not have access to PPM. Contact your administrator.",
   "login": "Sign in to PPM",
   "signIn": "Continue with SSO",
-  "loginHint": "Use your company account to access your project portfolio.",
   "redirecting": "Redirecting…",
   "signInFailed": "Could not open the sign-in page. Please try again.",
-  "mockLoginHint": "Interface preview with sample data.",
   "username": "Username",
   "password": "Password",
   "showPassword": "Show password",
@@ -34,5 +32,10 @@
     "approval": "Approval",
     "funding": "Funding",
     "delivery": "Delivery"
+  },
+  "ui": {
+    "label": "Interface version",
+    "classic": "Old UI",
+    "new": "New UI"
   }
 }

@@ -87,7 +87,7 @@ export function WhatIfDialog({ project: p, portfolios, block, onPropose, onClose
       <DialogContent className="max-h-[90dvh] grid-cols-1 overflow-y-auto p-4 wrap-anywhere sm:max-w-2xl sm:p-6">
         <DialogHeader className="pr-6">
           <DialogTitle>{t("title", { code: p.code, name: p.name })}</DialogTitle>
-          <DialogDescription>{t("hint")}</DialogDescription>
+          <DialogDescription className="sr-only">{t("hint")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1" role="group" aria-label={t("open")}>
@@ -114,7 +114,6 @@ export function WhatIfDialog({ project: p, portfolios, block, onPropose, onClose
               </Field>
             )}
           </div>
-          <p className="text-caption text-ink-secondary">{t("fieldsHint")}</p>
         </div>
 
         {kind === "SWITCH" && (
@@ -154,7 +153,6 @@ export function WhatIfDialog({ project: p, portfolios, block, onPropose, onClose
             {alert}
           </p>
         )}
-        <p className="text-caption text-muted-foreground">{t("demoNote")}</p>
         <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
           <Button variant="outline" onClick={onClose}>{t("close")}</Button>
           <Button disabled={!!block} onClick={propose}>{t("propose")}</Button>

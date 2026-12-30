@@ -13,6 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 
 export const panel = "min-w-0 space-y-4 rounded-lg border bg-card p-4 lg:p-5";
 export const heading = "text-card-title font-semibold";
+// Short values stay on one line; the leading free-text column may wrap and wide tables scroll in their own frame.
+export const tableText = "[&_:is(td,th)]:px-3 [&_td]:py-3 [&_td]:whitespace-nowrap [&_td:first-child]:min-w-48 [&_td:first-child]:whitespace-normal";
 
 type Item = { id: string } & Record<string, string>;
 interface Field<T> {
@@ -87,7 +89,7 @@ export function Collection<T extends Item>(props: CollectionProps<T>) {
       </div>
       {blocked && <p role="alert" className="text-destructive">{blocked}</p>}
       <PagedTable caption={title} columns={locked ? columns : [...columns, actions]} rows={rows} getRowId={(row) => row.id}
-        className="[&_td]:py-3 [&_td]:whitespace-normal [&_td]:wrap-anywhere [&_td:not(:last-child)]:min-w-28 [&_td:first-child:not(:last-child)]:min-w-48" />
+        className={tableText} />
       {props.children}
       {draft && !locked && (
         <Dialog.Root open onOpenChange={(value) => { if (!value) setDraft(undefined); }}>
@@ -127,11 +129,11 @@ export function Collection<T extends Item>(props: CollectionProps<T>) {
                           required={!optional} clearable={optional} placeholder={placeholder ?? t("select")}
                           clearLabel={key === "project" ? placeholder : undefined} />
                       ) : type === "date" ? (
-                        <DatePicker id={id} name={key} value={draft[key]} onValueChange={change} required={!optional} className="rounded-lg bg-muted" />
-                      ) : type === "textarea" ? <Textarea {...input} className="min-h-20 bg-muted" /> : (
+                        <DatePicker id={id} name={key} value={draft[key]} onValueChange={change} required={!optional} className="rounded-lg bg-card" />
+                      ) : type === "textarea" ? <Textarea {...input} className="min-h-20 bg-card" /> : (
                         <Input {...input} type={type === "integer" ? "number" : type ?? "text"}
                           min={type === "integer" ? 1 : type === "number" ? 0.01 : undefined}
-                          step={type === "number" ? "any" : undefined} className="h-control bg-muted" />
+                          step={type === "number" ? "any" : undefined} className="h-control bg-card" />
                       )}
                     </div>
                   );

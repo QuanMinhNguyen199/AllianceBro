@@ -1,10 +1,10 @@
 {
-  "unavailable": "Chưa có quyền truy cập",
-  "planned": "Đang phát triển",
-  "close": "Đóng trình đơn",
-  "expand": "Mở rộng trình đơn",
-  "collapse": "Thu gọn trình đơn",
-  "open": "Mở trình đơn",
+  "close": "Đóng menu",
+  "collapse": "Ẩn menu",
+  "open": "Mở menu",
   "main": "Điều hướng chính",
-  "title": "Trình đơn PPM"
+  "title": "Menu PPM",
+  "planned": "Đang phát triển",
+  "sample": "Dữ liệu mẫu",
+  "pin": "Ghim menu"
 }

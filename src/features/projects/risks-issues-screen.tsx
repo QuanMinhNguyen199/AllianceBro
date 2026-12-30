@@ -1,16 +1,16 @@
 "use client";
 
-import { ArrowUpRight, ChevronRight, CircleAlert, ClockAlert, Eye, ListChecks, Plus, ShieldAlert, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import type { DataTableColumn } from "@/components/shared/data-table/data-table";
-import { InboxTable, TableAction } from "@/components/shared/data-table/inbox-table";
+import { InboxTable, RowAction } from "@/components/shared/data-table/inbox-table";
 import { StatusBadge, type StatusTone } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { InboxFilters } from "@/components/shared/filters/filter-bar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { HeaderTabs } from "@/components/header-tabs";
+import { PageTabs } from "@/components/page-tabs";
 import { EMPTY_VALUE, formatDate, formatPercent } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { ProjectSummary } from "./model";
@@ -36,6 +36,8 @@ import { ProjectHeader } from "./components/project-header";
 import type { BudgetChangeAccess } from "./components/budget-change-button";
 import { RaidDetailDialog, type RaidDetailWrites } from "./components/raid-detail-dialog";
 import { RaidForm } from "./components/raid-form";
+import { Section } from "@/components/shared/display/section";
+import { noOrphan } from "@/lib/no-orphan";
 
 const PAGE_SIZE = 10;
 const STATUS_TONE: Record<RaidStatus, StatusTone> = { OPEN: "danger", MITIGATING: "warning", CLOSED: "success" };
@@ -81,12 +83,6 @@ export function RisksIssues({ projects, selected, onSelect, data, writes, budget
     setPage(1);
   };
 
-  const counts = {
-    risk: data.items.filter((i) => i.type === "RISK" && i.status !== "CLOSED").length,
-    issue: data.items.filter((i) => i.type === "ISSUE" && i.status !== "CLOSED").length,
-    impact: data.impacts.length,
-    escalation: data.items.filter((i) => i.escalated).length,
-  };
   const rows = tab === "impact" ? [] : sortRaid(filterRaid(data.items, tab, search, status, level));
   const impacts = tab === "impact" ? filterImpacts(data.impacts, search) : [];
   const pagination = { page, pageSize: PAGE_SIZE, total: tab === "impact" ? impacts.length : rows.length, onPageChange: setPage };
@@ -104,44 +100,18 @@ export function RisksIssues({ projects, selected, onSelect, data, writes, budget
   const onOpen = (item: RaidItem) => setOpenId(item.id);
 
   return (
-    <HeaderTabs
-      label={t("title")}
-      tabs={[
-        { value: "risk", label: t("tabRisk"), count: counts.risk, icon: ShieldAlert },
-        { value: "issue", label: t("tabIssue"), count: counts.issue, icon: CircleAlert },
-        { value: "impact", label: t("tabImpact"), count: counts.impact, icon: ListChecks },
-        { value: "escalation", label: t("tabEscalation"), count: counts.escalation, icon: ArrowUpRight },
-      ]}
-      value={tab}
-      onChange={(next) => {
-        resetPage(setTab)(next as RaidTab);
-        document.getElementById("main-content")?.scrollTo({ top: 0 });
-      }}
-    >
-      <div className="@container flex min-w-0 flex-col gap-4 lg:gap-5">
+    <PageTabs
+      scope={selected.code}
+      header={
         <ProjectHeader
           title={t("title")}
           projects={projects}
           selected={selected}
           onSelect={onSelect}
-          details={
-            reviewsOverdue || resolutionOverdue ? (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-danger">
-                {reviewsOverdue > 0 && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <ClockAlert className="size-4 shrink-0" aria-hidden />
-                    {t("reviewsOverdue", { count: reviewsOverdue })}
-                  </span>
-                )}
-                {resolutionOverdue > 0 && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <ClockAlert className="size-4 shrink-0" aria-hidden />
-                    {t("resolutionOverdue", { count: resolutionOverdue })}
-                  </span>
-                )}
-              </div>
-            ) : t("noOverdue")
-          }
+          facts={[
+            ...(reviewsOverdue > 0 ? [{ label: t("factReviews"), value: <span className="text-danger">{reviewsOverdue}</span> }] : []),
+            ...(resolutionOverdue > 0 ? [{ label: t("factResolutions"), value: <span className="text-danger">{resolutionOverdue}</span> }] : []),
+          ]}
           actions={
             writes && (
               <Button
@@ -158,6 +128,21 @@ export function RisksIssues({ projects, selected, onSelect, data, writes, budget
             )
           }
         />
+      }
+      label={t("title")}
+      tabs={[
+        { value: "risk", label: t("tabRisk") },
+        { value: "issue", label: t("tabIssue") },
+        { value: "impact", label: t("tabImpact") },
+        { value: "escalation", label: t("tabEscalation") },
+      ]}
+      value={tab}
+      onChange={(next) => {
+        resetPage(setTab)(next as RaidTab);
+        document.getElementById("main-content")?.scrollTo({ top: 0 });
+      }}
+    >
+      <div className="@container flex min-w-0 flex-col gap-4 lg:gap-5">
         {message && (
           <p role="status" className="rounded-lg border border-success-border bg-success-subtle px-4 py-3 text-body text-success">
             {message}
@@ -212,7 +197,7 @@ export function RisksIssues({ projects, selected, onSelect, data, writes, budget
             columns={impactColumns(t)}
             rows={slice(impacts)}
             getRowId={i => i.id}
-            empty={<EmptyState variant={search ? "no-results" : "no-data"} description={search ? undefined : t("impactEmpty")} />}
+            empty={<EmptyState variant={search ? "no-results" : "no-data"} title={search ? undefined : t("impactEmpty")} />}
           />
         ) : (
           <RaidTable
@@ -225,7 +210,7 @@ export function RisksIssues({ projects, selected, onSelect, data, writes, budget
         )}
         {open && <RaidDetailDialog key={open.id} item={open} writes={writes} budgetChange={budgetChange} onClose={() => setOpenId(null)} />}
       </div>
-    </HeaderTabs>
+    </PageTabs>
   );
 }
 
@@ -240,6 +225,8 @@ interface RaidTableProps {
   onPageChange: (page: number) => void;
 }
 
+const cellText = (value: ReactNode) => (typeof value === "string" ? noOrphan(value) : value);
+
 // InboxTable stacks cells on narrow screens, where column headings are hidden.
 function labeled<T>(columns: DataTableColumn<T>[]) {
   return columns.map((col): DataTableColumn<T> => {
@@ -247,14 +234,14 @@ function labeled<T>(columns: DataTableColumn<T>[]) {
     return {
       ...col,
       className: cn(
-        "max-w-full wrap-anywhere @3xl:whitespace-normal",
+        "max-w-full wrap-anywhere @3xl:whitespace-normal @3xl:[overflow-wrap:normal]",
         showLabel && "w-full @3xl:w-auto",
         col.className,
       ),
       cell: showLabel ? row => (
         <div className="@max-3xl:grid @max-3xl:grid-cols-[40%_1fr] @max-3xl:items-start @max-3xl:gap-2">
           <span className="text-caption text-ink-secondary @3xl:hidden">{col.header}</span>
-          <div className="min-w-0">{col.cell(row)}</div>
+          <div className="min-w-0">{cellText(col.cell(row))}</div>
         </div>
       ) : col.cell,
     };
@@ -267,20 +254,17 @@ function RaidTable({ rows, tab, onOpen, filtered, ...pagination }: RaidTableProp
   const issue = tab === "issue";
   const escalations = tab === "escalation";
   const columns: DataTableColumn<RaidItem>[] = [
+    { id: "code", header: t("colCode"), className: "text-muted-foreground whitespace-nowrap @3xl:whitespace-nowrap", cell: i => i.key },
     {
       id: "title",
       header: t(issue ? "colIssue" : escalations ? "colRecord" : "colRisk"),
-      className: "flex-1 @max-3xl:order-first @3xl:w-[22%]",
-      cell: i => (
-        <>
-          <span className="block font-semibold">{i.title}</span>
-          <span className="text-caption text-ink-secondary">{i.key}</span>
-        </>
-      ),
+      className: "w-full @max-3xl:order-first @3xl:w-[22%]",
+      cell: i => <span className="font-medium">{noOrphan(i.title)}</span>,
     },
     {
       id: "affected",
       header: t("colAffected"),
+      className: "@3xl:min-w-36",
       cell: i => i.affected.length
         ? i.affected.map(a => a.task + " · " + t(`health.${a.kind}`)).join(", ")
         : EMPTY_VALUE,
@@ -311,24 +295,20 @@ function RaidTable({ rows, tab, onOpen, filtered, ...pagination }: RaidTableProp
     },
     {
       id: "due",
-      header: t(issue ? "colDue" : "colReview"),
+      header: t("colDue"),
       cell: i => i.dueDate ? (
-        <span className={cn("inline-block tabular-nums whitespace-nowrap", i.overdue && "text-danger")}>
+        <span className={cn("inline-block tabular-nums whitespace-nowrap", i.overdue && "font-semibold text-danger")}>
           {formatDate(i.dueDate, locale)}
-          {i.overdue && <span className="block text-caption">{t("overdueTag")}</span>}
+          {i.overdue && <span className="sr-only">{t("overdueTag")}</span>}
         </span>
       ) : t("noDueDate"),
     },
     {
       id: "actions",
       header: t("colActions"),
-      align: "center",
-      className: "ml-auto @max-3xl:order-first @3xl:w-20 @3xl:whitespace-nowrap",
-      cell: i => (
-        <TableAction label={t("viewDetails")} context={i.key} onClick={() => onOpen(i)}>
-          <Eye aria-hidden />
-        </TableAction>
-      ),
+      align: "right",
+      className: "ml-auto @3xl:w-20 @3xl:whitespace-nowrap",
+      cell: i => <RowAction label={t("open")} context={i.key} onClick={() => onOpen(i)} />,
     },
   ];
   return (
@@ -342,7 +322,7 @@ function RaidTable({ rows, tab, onOpen, filtered, ...pagination }: RaidTableProp
       empty={
         <EmptyState
           variant={filtered ? "no-results" : "no-data"}
-          description={filtered ? undefined : t(issue ? "issuesEmpty" : escalations ? "escalationsEmpty" : "risksEmpty")}
+          title={filtered ? undefined : t(issue ? "issuesEmpty" : escalations ? "escalationsEmpty" : "risksEmpty")}
         />
       }
     />
@@ -351,11 +331,12 @@ function RaidTable({ rows, tab, onOpen, filtered, ...pagination }: RaidTableProp
 
 function impactColumns(t: ReturnType<typeof useTranslations<"projects.risks">>) {
   return labeled<TaskImpact>([
+    { id: "wbs", header: "WBS", className: "text-muted-foreground whitespace-nowrap", cell: i => i.wbs },
     {
       id: "title",
       header: t("colTask"),
       className: "w-full @3xl:w-1/4",
-      cell: i => <span className="font-semibold"><span className="mr-2 text-ink-secondary">{i.wbs}</span>{i.task}</span>,
+      cell: i => <span className="font-medium">{noOrphan(i.task)}</span>,
     },
     { id: "health", header: t("colHealth"), cell: i => <StatusBadge label={t(`health.${i.health}`)} tone={HEALTH_TONE[i.health]} /> },
     { id: "origin", header: t("colOrigin"), cell: i => t(`origin.${i.origin}`) },
@@ -373,15 +354,16 @@ function RiskCharts({ data, onOpen }: { data: ProjectRisks; onOpen: (item: RaidI
 
   return (
     <div className="grid gap-4 @3xl:grid-cols-2 lg:gap-5">
-      <Card title={t("matrixTitle")} hint={t("matrixHint")}>
+      <Section title={t("matrixTitle")}>
         <div className="flex flex-1 items-center gap-1">
           <span className="rotate-180 text-center text-caption font-medium text-ink-secondary [writing-mode:vertical-rl]">{t("probability")}</span>
           <table className="w-full table-fixed text-caption text-ink-secondary">
             <caption className="sr-only">{t("matrixTitle")}</caption>
+            <colgroup><col className="w-[88px]" /></colgroup>
             <tbody>
               {levels.map((p, row) => (
                 <tr key={p}>
-                  <th scope="row" className="pr-1 text-right font-medium wrap-anywhere">{t(`level.${p}`)}</th>
+                  <th scope="row" className="pr-1 text-right font-medium whitespace-nowrap">{t(`level.${p}`)}</th>
                   {impactLevels.map((s, col) => {
                     const score = LEVEL_VALUE[p] * LEVEL_VALUE[s];
                     const n = matrix[row][col];
@@ -401,7 +383,7 @@ function RiskCharts({ data, onOpen }: { data: ProjectRisks; onOpen: (item: RaidI
               <tr>
                 <td />
                 {impactLevels.map(s => (
-                  <th key={s} scope="col" className="pt-1 align-top font-medium wrap-anywhere">{t(`level.${s}`)}</th>
+                  <th key={s} scope="col" className="pt-1 align-top font-medium whitespace-nowrap"><span className="@max-md:inline-block @max-md:[writing-mode:vertical-rl]">{t(`level.${s}`)}</span></th>
                 ))}
               </tr>
               <tr>
@@ -411,8 +393,8 @@ function RiskCharts({ data, onOpen }: { data: ProjectRisks; onOpen: (item: RaidI
             </tbody>
           </table>
         </div>
-      </Card>
-      <Card title={t("topRisks")}>
+      </Section>
+      <Section title={t("topRisks")}>
         {top.length === 0 ? (
           <p className="text-sm text-ink-secondary">{t("noOpenRisks")}</p>
         ) : (
@@ -426,17 +408,12 @@ function RiskCharts({ data, onOpen }: { data: ProjectRisks; onOpen: (item: RaidI
                 >
                   <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg border font-semibold tabular-nums", scoreCell(i.score))}>{i.score}</span>
                   <span className="min-w-0 flex-1 wrap-anywhere">
-                    <span className="block font-medium">{i.title}</span>
-                    <span className="text-caption text-ink-secondary">
-                      {i.owner ?? t("noOwner")}
-                      {i.escalated && ` · ${t("escalatedTag")}`}
-                      {" · "}
-                      <span className={i.overdue ? "text-danger" : undefined}>
-                        {i.dueDate ? t(i.overdue ? "overdueSince" : "due", { date: formatDate(i.dueDate, locale) }) : t("noDueDate")}
-                      </span>
-                    </span>
+                    {i.title}
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-ink-secondary" aria-hidden />
+                  <span className={cn("shrink-0 whitespace-nowrap tabular-nums", i.overdue ? "font-semibold text-danger" : "text-muted-foreground")}>
+                    {i.dueDate ? formatDate(i.dueDate, locale) : EMPTY_VALUE}
+                    {i.overdue && <span className="sr-only">{t("overdueTag")}</span>}
+                  </span>
                 </button>
               </li>
             ))}
@@ -449,7 +426,7 @@ function RiskCharts({ data, onOpen }: { data: ProjectRisks; onOpen: (item: RaidI
           </div>
           <Meter value={data.summary.responseCoverage} />
         </div>
-      </Card>
+      </Section>
     </div>
   );
 }
@@ -459,12 +436,12 @@ function IssueCharts({ data }: { data: ProjectRisks }) {
   const locale = useLocale();
   return (
     <div className="grid gap-4 @3xl:grid-cols-2 lg:gap-5">
-      <Card title={t("resolutionTitle")} hint={t("resolutionHint")}>
+      <Section title={t("resolutionTitle")}>
         <div className="flex flex-1 flex-col justify-center gap-4">
           <p className="text-3xl font-semibold tabular-nums">{formatPercent(data.summary.issueResolutionRate, "ratio", locale, 0)}</p>
           <Meter value={data.summary.issueResolutionRate} />
         </div>
-      </Card>
+      </Section>
       <DimensionsCard data={data} />
     </div>
   );
@@ -476,7 +453,7 @@ function ImpactCharts({ data }: { data: ProjectRisks }) {
   const total = health.reduce((s, x) => s + x.n, 0);
   return (
     <div className="grid gap-4 @3xl:grid-cols-2 lg:gap-5">
-      <Card title={t("deliveryTitle")} hint={t("deliveryHint")}>
+      <Section title={t("deliveryTitle")}>
         <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-muted" aria-hidden>
           {total > 0 && health.map(({ h, n }) => (n > 0 ? <div key={h} className={HEALTH_BAR[h]} style={{ width: `${(n / total) * 100}%` }} /> : null))}
         </div>
@@ -488,7 +465,7 @@ function ImpactCharts({ data }: { data: ProjectRisks }) {
             </li>
           ))}
         </ul>
-      </Card>
+      </Section>
       <DimensionsCard data={data} />
     </div>
   );
@@ -498,7 +475,7 @@ function DimensionsCard({ data }: { data: ProjectRisks }) {
   const t = useTranslations("projects.risks");
   const max = Math.max(1, ...impactAreas.map((a) => data.summary.impactDimensions[a]));
   return (
-    <Card title={t("dimensionsTitle")}>
+    <Section title={t("dimensionsTitle")}>
       <ul className="flex flex-col gap-2">
         {impactAreas.map((a) => (
           <li key={a} className="grid grid-cols-[6rem_1fr_2rem] items-center gap-2 text-body">
@@ -510,7 +487,7 @@ function DimensionsCard({ data }: { data: ProjectRisks }) {
           </li>
         ))}
       </ul>
-    </Card>
+    </Section>
   );
 }
 
@@ -519,17 +496,5 @@ function Meter({ value }: { value: number }) {
     <div className="h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
       <div className="h-full bg-primary" style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
     </div>
-  );
-}
-
-function Card({ title, hint, className, children }: { title: string; hint?: string; className?: string; children: ReactNode }) {
-  return (
-    <section className={cn("flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-4 xl:p-5", className)}>
-      <div>
-        <h2 className="text-card-title font-semibold">{title}</h2>
-        {hint && <p className="mt-1 text-caption text-ink-secondary">{hint}</p>}
-      </div>
-      {children}
-    </section>
   );
 }

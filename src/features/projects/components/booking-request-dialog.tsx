@@ -60,7 +60,7 @@ export function BookingRequestDialog({ code, candidates, estimateRoles, bookings
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{t("request.title", { code })}</DialogTitle>
-          <DialogDescription>{t("request.hint")}</DialogDescription>
+          <DialogDescription className="sr-only">{t("request.hint")}</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -97,7 +97,7 @@ export function BookingRequestDialog({ code, candidates, estimateRoles, bookings
           </Field>
         </div>
         {datesValid && allocation > 0 && (
-          <p className="text-caption text-ink-secondary">{t("request.daysNote", { days: formatNumber(requestDays({ from, to, allocation }), locale) })}</p>
+          <p className="text-sm text-ink-secondary">{t("request.daysNote", { days: formatNumber(requestDays({ from, to, allocation }), locale) })}</p>
         )}
         {!inEstimate && (
           <Field id={ids.reason} label={t("request.fieldReason")}>
@@ -147,7 +147,6 @@ export function BookingRequestDialog({ code, candidates, estimateRoles, bookings
             {message.text}
           </p>
         )}
-        <p className="text-caption text-muted-foreground">{t("request.demoNote")}</p>
       </DialogContent>
     </Dialog>
   );

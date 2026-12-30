@@ -1,6 +1,6 @@
 # PPM Web · Quy ước làm việc cho FE
 
-Bám sát Power Apps đang chạy. Khi đối chiếu, dùng cùng vai trò, dữ liệu, trạng thái và độ rộng màn hình. Nếu chỉ có ảnh hoặc YAML, ghi rõ phần chưa kiểm tra trong MR.
+Thiết kế theo [PRODUCT.md](./PRODUCT.md) và [DESIGN.md](./DESIGN.md). Giữ màu, chữ và component hiện có, bố cục từng màn được làm mới. Không cần giống bản Power Apps cũ.
 
 [Thiết lập local](./README.md) · [Quy ước kỹ thuật của repo](./CLAUDE.md) · [Tra cứu design tokens](./DESIGN-TOKENS.md) · [Trang Việc của tôi](./src/app/%28app%29/page.tsx)
 
@@ -8,7 +8,7 @@ Bám sát Power Apps đang chạy. Khi đối chiếu, dùng cùng vai trò, d�
 
 | Người phụ trách | Việc đầu tiên | Phần tiếp theo |
 |---|---|---|
-| FE chính | Quản lý globals.css, AppShell, header, sidebar, menu và biểu mẫu | My Actions, Demand Inbox, wizard, phê duyệt và danh mục |
+| FE chính | Quản lý globals.css, AppShell, sidebar, menu và biểu mẫu | My Actions, Demand Inbox, wizard, phê duyệt và danh mục |
 | FE hỗ trợ | Dựng bảng, phân trang, bộ lọc, thẻ KPI, nhãn trạng thái và phản hồi UI | Ghép vào Project Overview để review, sau đó phụ trách IT Finance, Projects và Resources |
 
 Hai người thống nhất trước các cột, dữ liệu mẫu, trạng thái hiển thị và callback cần cho Demand Inbox và Project Overview. FE hỗ trợ đưa ví dụ sử dụng vào MR đầu tiên. FE chính kiểm tra trên cả hai màn trước khi mở rộng bộ component.
@@ -17,14 +17,17 @@ Hai người thống nhất trước các cột, dữ liệu mẫu, trạng thá
 
 | Đường dẫn trong src | Trách nhiệm |
 |---|---|
-| app/(app)/<module>/page.tsx | Điểm vào trang, kiểm quyền và render màn nghiệp vụ bên trong AppShell hiện có |
+| app/(app)/<module>/page.tsx | Chọn bản cũ hoặc bản mới bằng `versioned()` |
+| app/(app)/<module>/screen.tsx | Bản mới: kiểm quyền và render màn nghiệp vụ bên trong AppShell hiện có |
+| classic/ | Bản giao diện cũ, đóng băng, không sửa |
+| ui-version/ | Cookie và nút chuyển hai bản giao diện |
 | features/<module>/ | Màn hình, component, hook và logic riêng của module |
 | components/ui/ | Thành phần cơ bản của shadcn |
 | components/shared/data-table/ | DataTable, Pagination, định nghĩa cột dùng chung |
-| components/shared/filters/ | FilterBar, ô tìm kiếm và bộ lọc |
+| components/shared/filters/ | FilterBar, FilterChips |
 | components/shared/forms/ | FormField và các điều khiển nhập liệu dùng lại |
 | components/shared/feedback/ | LoadingState, EmptyState, ErrorState, ConfirmDialog |
-| components/shared/display/ | StatCard, StatusBadge, PageHeader |
+| components/shared/display/ | Section, StatStrip, StatCard, StatusBadge, NewsDot, PageHeader |
 | components/shared/charts/ | Biểu đồ dùng chung khi có nhu cầu |
 | hooks/ | Hook dùng ở nhiều module, không phụ thuộc một feature cụ thể |
 | lib/formatters/ | Hàm thuần định dạng tiền, phần trăm và ngày |
@@ -60,12 +63,13 @@ Các đường dẫn dưới đây là ví dụ cho màn hình sắp triển kha
 
 Kiểm tra quyền của từng trang kể cả khi người dùng nhập URL trực tiếp. Khi bản ghi không tồn tại hoặc người dùng thiếu quyền, hiển thị trạng thái tương ứng và đường quay về phù hợp. Giữ các đoạn tĩnh đã dành cho menu như `/projects/plan` và `/demands/reviews` tách biệt với giá trị `[id]`.
 
-### Header, Sidebar và quay lại danh sách
+### Sidebar, tab và quay lại danh sách
 
-- **Hiện có** — [AppShell](./src/components/app-shell.tsx) lấy tiêu đề từ menu. [getActiveItem](./src/lib/nav.ts) chọn đường dẫn khớp gần nhất trong các mục có quyền. Ví dụ, khi `/projects` đã được kích hoạt, `/projects/PRJ-001` sẽ giữ sáng Project Overview. Mục My Actions chỉ khớp `/`.
+- **Hiện có** — Thanh bên là nơi duy nhất nêu tên màn. [getActiveItem](./src/lib/nav.ts) chọn đường dẫn khớp gần nhất trong các mục có quyền. Ví dụ, khi `/projects` đã được kích hoạt, `/projects/PRJ-001` sẽ giữ sáng Project Overview. Mục My Actions chỉ khớp `/`.
 - **Khi làm màn con** — Giữ AppShell chung. Chỉ đăng ký mục sidebar cho màn cần truy cập trực tiếp từ menu. Tránh thêm mục riêng cho từng mã hồ sơ, thao tác chỉnh sửa hoặc bước nhập liệu.
-- **Tiêu đề và breadcrumb** — Màn cấp một chỉ hiện tiêu đề. Màn con có thể hiện `Demand Inbox › DM-001`, trong đó mục cha dẫn về danh sách và mã hiện tại là văn bản. Dịch nhãn bằng VI/EN, lấy mã hoặc tên từ dữ liệu được phép xem. Trong lúc tải dùng tiêu đề chung của màn.
-- **Menu cha khác nhánh URL** — AppShell ánh xạ `/business-cases/*` về `/demands` để giữ sáng Hộp thư nhu cầu. [CaseBreadcrumb](./src/features/business-cases/case-breadcrumb.tsx) và nút quay lại dùng chung `inboxUrl` để giữ `q`, `status`, `page`. Không nhận URL chuyển hướng tùy ý từ query.
+- **Tiêu đề** — Màn có trong menu chỉ đặt `h1` ẩn cho trình đọc màn hình. Màn con đặt tên hồ sơ hoặc dự án bằng `PageHeader`, kèm nút quay về danh sách. Không dùng breadcrumb.
+- **Tab** — Dùng [PageTabs](./src/components/page-tabs.tsx) trong nội dung trang. Truyền `waiting` cho tab là hàng đợi để hiện chấm đỏ, không ghi số lên nhãn. Truyền `scope` khi tab thuộc một dự án hoặc hồ sơ cụ thể.
+- **Menu cha khác nhánh URL** — AppShell ánh xạ `/business-cases/*` về `/demands` để giữ sáng Hộp thư nhu cầu. [CaseHeader](./src/features/business-cases/case-header.tsx) và nút quay lại dùng chung `inboxUrl` để giữ `q`, `status`, `page`. Không nhận URL chuyển hướng tùy ý từ query.
 - **Giữ trạng thái danh sách** — Đồng bộ bộ lọc, tìm kiếm, sắp xếp và số trang cần khôi phục vào query của danh sách. Ví dụ, từ `/demands?status=open&page=3` mở chi tiết rồi quay lại phải về đúng trang 3 và bộ lọc cũ. Lưu đường dẫn danh sách kèm query khi mở chi tiết. Khi mở từ liên kết trực tiếp, dùng route cha mặc định. Chỉ chấp nhận đích quay lại nội bộ thuộc các route hợp lệ của luồng.
 
 ### Wizard Business Case
@@ -109,6 +113,6 @@ Mỗi nhóm bản dịch có hai file cùng tên trong [messages/vi](./src/i18n/
 - [ ] Kiểm tra có dữ liệu, đang tải, không có dữ liệu, không có kết quả lọc, lỗi và thiếu quyền.
 - [ ] Với màn con, thử mở URL trực tiếp, tải lại, quay lại danh sách đã lọc và kiểm tra menu cha. Với wizard, thử tiến, lùi và nhập sai bước trên URL.
 - [ ] Kiểm tra bàn phím, focus, nhãn dài và thao tác gửi lặp khi áp dụng.
-- [ ] So sánh với Power Apps tại 1366 và 1600 px. Ghi lại sai lệch cùng ảnh và nguồn dữ liệu sử dụng.
+- [ ] Đối chiếu với DESIGN.md tại 375, 1366 và 1600 px, ở cả hai ngôn ngữ. Kèm ảnh chụp.
 - [ ] Chạy `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` và `git diff --check`.
 - [ ] Review chéo. Ghi rõ phần còn dùng mock hoặc chờ hợp đồng API.

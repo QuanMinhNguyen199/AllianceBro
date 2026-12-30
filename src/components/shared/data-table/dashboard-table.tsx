@@ -12,7 +12,7 @@ export const dashboardTableStyle = cn(
   "tabular-nums [&_th]:whitespace-normal [&_tr>*]:px-3 [&_td]:py-2.5 [&_td]:wrap-anywhere",
   "[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-10",
   "[&_tr>*:first-child]:w-[23%] [&_tr>*:first-child]:min-w-28 [&_tr>*:first-child]:max-w-52",
-  "[&_th:first-child]:bg-accent [&_td:first-child]:bg-card [&_tr:hover>td:first-child]:bg-row-hover",
+  "[&_th:first-child]:bg-card [&_td:first-child]:bg-card [&_tr:hover>td:first-child]:bg-row-hover",
   "[&_td>span]:whitespace-normal",
 );
 

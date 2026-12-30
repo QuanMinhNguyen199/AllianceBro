@@ -1,8 +1,5 @@
-import { GateScreen } from "@/features/approvals/gate-screen";
-import { buildDemoDemands } from "@/features/demands/demo";
-import { optionalEnv } from "@/lib/env";
+import Classic from "@/classic/app/approvals/owner/page";
+import { versioned } from "@/ui-version/server";
+import Modern from "./screen";
 
-export default function OwnerPage() {
-  const demo = optionalEnv("PPM_API_MOCK") === "1";
-  return <GateScreen gate="owner" initial={demo ? buildDemoDemands() : null} />;
-}
+export default versioned(Classic, Modern);

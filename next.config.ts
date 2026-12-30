@@ -1,5 +1,7 @@
+import { randomBytes } from "node:crypto";
 import createNextIntlPlugin from "next-intl/plugin";
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -20,4 +22,12 @@ const nextConfig: NextConfig = {
 };
 
 const withNextIntl = createNextIntlPlugin();
-export default withNextIntl(nextConfig);
+
+export default function config(phase: string): NextConfig {
+  // `next dev` only: a throwaway session key, and mock sign-in unless Keycloak is configured.
+  if (phase === PHASE_DEVELOPMENT_SERVER) {
+    process.env.SESSION_SECRET ||= randomBytes(32).toString("base64");
+    process.env.PPM_API_MOCK ||= process.env.OIDC_CLIENT_SECRET ? "0" : "1";
+  }
+  return withNextIntl(nextConfig);
+}

@@ -1,17 +1,18 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Boxes, CalendarClock, ChartNoAxesColumnDecreasing, FolderKanban, Wallet } from "lucide-react";
-import { BudgetMetric, BudgetSection as Section, budgetHead } from "./budget-section";
+import { BudgetMetric, budgetHead } from "./budget-section";
 import { StatusBadge, type StatusTone } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
-import { EMPTY_VALUE, formatMoney, formatPercent } from "@/lib/formatters";
+import { EMPTY_VALUE, formatMoney } from "@/lib/formatters";
 import type { BudgetReport as BudgetReportData, GlTreatment, ItemDetailGroup } from "../budget-types";
 import { AnnualForecastChart, CompositionChart } from "./budget-charts";
 import { GroupedTable } from "./grouped-table";
 import { YearMatrixTable } from "./year-matrix-table";
+import { Section } from "@/components/shared/display/section";
+import { StatStrip } from "@/components/shared/display/stat-card";
+import { noOrphan } from "@/lib/no-orphan";
 
 const TREATMENT_TONE: Record<GlTreatment, StatusTone> = { EXPENSE: "success", CAPITALIZE: "info", PREPAID: "warning" };
 
@@ -19,7 +20,6 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
   const t = useTranslations("finance.budget");
   const locale = useLocale();
   const money = (value: number) => formatMoney(value, "EUR", locale);
-  const share = (value: number) => t("report.share", { share: formatPercent(value, "ratio", locale) });
   const { summary, fiscalYear, excludeDepreciation } = data;
   const forecastYears = data.forecast.years;
 
@@ -27,30 +27,27 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
 
   return (
     <div className="@container flex min-w-0 flex-col gap-5 lg:gap-6">
-      <div className="grid grid-cols-2 gap-3 @min-[66rem]:grid-cols-[1.4fr_repeat(4,1fr)] [&>:first-child]:col-span-2 @min-[66rem]:[&>:first-child]:col-span-1">
-        <BudgetMetric primary icon={Wallet}
+      <StatStrip>
+        <BudgetMetric
           label={t(excludeDepreciation ? "report.kpiTotalExcl" : "report.kpiTotal", { year: fiscalYear })}
           value={money(summary.total)}
-          hint={t("report.itNonIt", { it: money(summary.it), nonIt: money(summary.nonIt) })}
         />
-        <BudgetMetric icon={FolderKanban} label={t("report.kpiOneTime")} value={money(summary.oneTime)} hint={share(summary.oneTimeShare)} />
-        <BudgetMetric icon={CalendarClock} label={t("report.kpiRecurring")} value={money(summary.recurring)} hint={share(summary.recurringShare)} />
-        <BudgetMetric icon={Boxes} label={t("report.kpiCapex")} value={money(summary.capex)} hint={share(summary.capexShare)} />
-        <BudgetMetric icon={ChartNoAxesColumnDecreasing}
+        <BudgetMetric label={t("report.kpiOneTime")} value={money(summary.oneTime)} />
+        <BudgetMetric label={t("report.kpiRecurring")} value={money(summary.recurring)} />
+        <BudgetMetric label={t("report.kpiCapex")} value={money(summary.capex)} />
+        <BudgetMetric
           label={t("report.kpiDepreciation")}
           value={money(summary.depreciation)}
-          hint={share(summary.depreciationShare)}
         />
-      </div>
+      </StatStrip>
 
       <div className="grid gap-4 @min-[62rem]:grid-cols-[1.4fr_1fr]">
-        <Card
+        <Section
           title={t("report.chartForecast")}
-          description={t("report.chartForecastHint", { from: fiscalYear, to: data.lastFiscalYear })}
         >
           <AnnualForecastChart data={data.annualForecast} selectedYear={fiscalYear} />
-        </Card>
-        <Card title={t("report.chartComposition")} description={t("report.chartCompositionHint", { year: fiscalYear })}>
+        </Section>
+        <Section title={t("report.chartComposition")}>
           <CompositionChart
             total={summary.total}
             slices={[
@@ -65,12 +62,11 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
               },
             ]}
           />
-        </Card>
+        </Section>
       </div>
 
       <Section
         title={t("report.forecastTitle", { from: forecastYears[0], to: forecastYears[forecastYears.length - 1] })}
-        note={t(excludeDepreciation ? "report.forecastNoteExcl" : "report.forecastNote")}
       >
         <YearMatrixTable
           caption={t("report.forecastTitle", { from: forecastYears[0], to: forecastYears[forecastYears.length - 1] })}
@@ -103,16 +99,13 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
           rows={data.byBusinessCase.rows.map((r) => ({
             id: r.businessCaseId,
             label: (
-              <div className="flex flex-col gap-0.5">
-                <span className="font-medium">{r.code}</span>
-                <span className="text-caption text-ink-secondary wrap-anywhere">{r.name}</span>
-              </div>
+              <span className="font-medium">{r.name}</span>
             ),
             amounts: r.amounts,
             total: r.total,
           }))}
           highlightYear={fiscalYear}
-          empty={<EmptyState description={t("report.byBusinessCaseEmpty")} />}
+          empty={<EmptyState title={t("report.byBusinessCaseEmpty")} />}
         />
       </Section>
 
@@ -129,23 +122,22 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
             .sort((a, b) => a.code.localeCompare(b.code))
             .map((g) => ({
               id: g.businessCaseId,
-              label: g.code,
-              summary: `${g.name} · ${t("report.itemCount", { count: g.items.length })}`,
+              label: g.name,
               total: money(g.total),
               rows: g.items,
             }))}
           getRowId={(r) => r.id}
           expandLabel={t("report.showItems")}
           collapseLabel={t("report.hideItems")}
-          empty={<EmptyState description={t("report.detailEmpty", { year: fiscalYear })} />}
+          empty={<EmptyState title={t("report.detailEmpty", { year: fiscalYear })} />}
         />
       </Section>
 
-      <Section title={t("report.glTitle")} note={t("report.glHint")}>
+      <Section title={t("report.glTitle")}>
         {gl.rows.length ? (
-          <Table className="overflow-hidden rounded-t-lg border-b tabular-nums">
+          <Table className="tabular-nums">
             <caption className="sr-only">{t("report.glTitle")}</caption>
-            <TableHeader className="bg-accent">
+            <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className={budgetHead}>{t("report.colGl")}</TableHead>
                 <TableHead className={budgetHead}>{t("report.colCostCenter")}</TableHead>
@@ -156,8 +148,8 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
             <TableBody>
               {gl.rows.map(row => (
                 <TableRow key={row.id} className="h-table-row hover:bg-row-hover">
-                  <TableCell className="min-w-36 px-3 whitespace-normal">{row.glAccount}</TableCell>
-                  <TableCell className="min-w-32 px-3 whitespace-normal">{row.costCenter ?? EMPTY_VALUE}</TableCell>
+                  <TableCell className="min-w-36 px-3 whitespace-normal">{noOrphan(row.glAccount)}</TableCell>
+                  <TableCell className="px-3 whitespace-nowrap">{row.costCenter ?? EMPTY_VALUE}</TableCell>
                   <TableCell className="px-3"><StatusBadge label={t(`treatment.${row.treatment}`)} tone={TREATMENT_TONE[row.treatment]} /></TableCell>
                   {row.amounts.map((amount, index) => <TableCell key={gl.years[index]} className="px-3 text-right">{money(amount)}</TableCell>)}
                 </TableRow>
@@ -170,20 +162,8 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
               </TableRow>
             </TableFooter>
           </Table>
-        ) : <EmptyState description={t("report.glEmpty")} />}
+        ) : <EmptyState title={t("report.glEmpty")} />}
       </Section>
     </div>
-  );
-}
-
-function Card({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 xl:p-6">
-      <div>
-        <h2 className="text-card-title font-semibold">{title}</h2>
-        <p className="text-caption text-ink-secondary">{description}</p>
-      </div>
-      {children}
-    </section>
   );
 }

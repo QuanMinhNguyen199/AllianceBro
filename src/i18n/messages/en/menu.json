@@ -1,10 +1,10 @@
 {
-  "unavailable": "Access denied",
-  "planned": "In development",
   "close": "Close menu",
-  "expand": "Expand menu",
-  "collapse": "Collapse menu",
+  "collapse": "Hide menu",
   "open": "Open menu",
   "main": "Main navigation",
-  "title": "PPM menu"
+  "title": "PPM menu",
+  "planned": "In development",
+  "sample": "Sample data",
+  "pin": "Pin menu"
 }

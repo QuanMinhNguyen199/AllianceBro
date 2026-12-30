@@ -13,6 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { EMPTY_VALUE, formatDate, formatMoney } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { validateKickoff, type KickoffCandidate, type KickoffError, type KickoffForm, type KickoffQueue } from "./lifecycle-model";
+import { Section } from "@/components/shared/display/section";
+import { StatCard, StatStrip } from "@/components/shared/display/stat-card";
 
 interface KickoffScreenProps {
   data: KickoffQueue;
@@ -41,7 +43,7 @@ export function KickoffScreen({ data, selectedId, onSelect, onStart, notice }: K
           </Link>
         </Button>
       </div>
-      <PageHeader title={t("title")} description={t("subtitle")} />
+      <PageHeader title={t("title")} />
 
       {notice && (
         <p role="status" className="rounded-lg border border-success-border bg-success-subtle px-4 py-3 text-body text-success">
@@ -49,26 +51,20 @@ export function KickoffScreen({ data, selectedId, onSelect, onStart, notice }: K
         </p>
       )}
 
-      <Card title={t("waitingTitle")} hint={t("waitingHint")}>
+      <Section title={t("waitingTitle")}>
         {waiting.length === 0 ? (
-          <EmptyState description={t("waitingEmpty")} />
+          <EmptyState title={t("waitingEmpty")} />
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
             {waiting.map((w) => {
               const isSelected = w.projectId === selected?.projectId;
               return (
                 <li key={w.projectId} className={cn("flex flex-wrap items-center justify-between gap-3 px-4 py-3", isSelected && "bg-selected")}>
-                  <div className="min-w-0">
-                    <p className="font-medium">
-                      {w.code} {w.name}
-                    </p>
-                    <p className="text-caption text-ink-secondary">
-                      {w.plannedStart ? t("startsOn", { date: formatDate(w.plannedStart, locale) }) : t("startNotSet")} ·{" "}
-                      {t("managerLine", { name: managerName(w.projectManagerId) ?? t("notAssigned") })}
-                    </p>
-                  </div>
+                  <span className="min-w-48 flex-1 font-medium">{w.code} · {w.name}</span>
+                  <span className="w-40 whitespace-nowrap">{managerName(w.projectManagerId) ?? t("notAssigned")}</span>
+                  <span className="w-24 whitespace-nowrap tabular-nums">{w.plannedStart ? formatDate(w.plannedStart, locale) : t("startNotSet")}</span>
+                  <span className="w-28 text-right font-medium whitespace-nowrap tabular-nums">{formatMoney(w.allocatedBudget, "EUR", locale)}</span>
                   <div className="flex items-center gap-3">
-                    <span className="font-medium tabular-nums">{formatMoney(w.allocatedBudget, "EUR", locale)}</span>
                     <Button variant={isSelected ? "outline" : "ghost"} size="sm" aria-pressed={isSelected} onClick={() => onSelect(w.projectId)}>
                       {t(isSelected ? "selected" : "open")}
                     </Button>
@@ -78,13 +74,13 @@ export function KickoffScreen({ data, selectedId, onSelect, onStart, notice }: K
             })}
           </ul>
         )}
-      </Card>
+      </Section>
 
       {selected && <KickoffFormCard key={selected.projectId} candidate={selected} managers={data.managers} onStart={onStart} />}
 
-      <Card title={t("startedTitle")}>
+      <Section title={t("startedTitle")}>
         {data.started.length === 0 ? (
-          <EmptyState description={t("startedEmpty")} />
+          <EmptyState title={t("startedEmpty")} />
         ) : (
           <ul className="flex flex-col divide-y divide-border text-body">
             {data.started.map((s) => (
@@ -94,7 +90,7 @@ export function KickoffScreen({ data, selectedId, onSelect, onStart, notice }: K
             ))}
           </ul>
         )}
-      </Card>
+      </Section>
     </div>
   );
 }
@@ -130,12 +126,11 @@ function KickoffFormCard({ candidate: c, managers, onStart }: { candidate: Kicko
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
       <h2 className="text-card-title font-semibold">{t("formTitle", { code: c.code, name: c.name })}</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Tile label={t("tileBudget")} value={formatMoney(c.allocatedBudget, "EUR", locale)} className="border-info-border bg-info-subtle text-info" />
-        <Tile label={t("tileCostCenter")} value={c.costCenter ?? EMPTY_VALUE} className="border-warning-border bg-warning-subtle text-warning" />
-        <Tile label={t("tileLines")} value={t("linesValue", { count: c.costLines })} className="border-review-border bg-review-subtle text-review" />
-      </div>
-      <p className="text-caption text-ink-secondary">{t("readOnlyNote", { businessCase: c.businessCase })}</p>
+      <StatStrip>
+        <StatCard label={t("tileBudget")} value={formatMoney(c.allocatedBudget, "EUR", locale)} />
+        <StatCard label={t("tileCostCenter")} value={c.costCenter ?? EMPTY_VALUE} />
+        <StatCard label={t("tileLines")} value={String(c.costLines)} />
+      </StatStrip>
 
       <div className="grid gap-3 md:grid-cols-3">
         <Field id={ids.manager} label={t("manager")} required>
@@ -183,17 +178,7 @@ function KickoffFormCard({ candidate: c, managers, onStart }: { candidate: Kicko
           {t("submit")}
         </Button>
       </div>
-      {onStart && <p className="text-caption text-muted-foreground">{t("demoNote")}</p>}
     </form>
-  );
-}
-
-function Tile({ label, value, className }: { label: string; value: string; className: string }) {
-  return (
-    <div className={cn("flex flex-col gap-1 rounded-lg border p-3", className)}>
-      <span className="text-caption font-medium">{label}</span>
-      <span className="text-card-title font-semibold tabular-nums">{value}</span>
-    </div>
   );
 }
 
@@ -206,17 +191,5 @@ function Field({ id, label, required = false, children }: { id: string; label: s
       </label>
       {children}
     </div>
-  );
-}
-
-function Card({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-      <div>
-        <h2 className="text-card-title font-semibold">{title}</h2>
-        {hint && <p className="text-caption text-ink-secondary">{hint}</p>}
-      </div>
-      {children}
-    </section>
   );
 }

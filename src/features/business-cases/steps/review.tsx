@@ -17,25 +17,25 @@ export function Review({ data, plan, locked, update, revision, goTo }: StepProps
         <section className={panel}>
           <h2 className={heading}>{t("before")}</h2>
           <ul className="divide-y">
-            {steps.map((key, index) => {
+            {steps.map((key) => {
               if (key === "review") return null;
               const ok = checks[key];
               const Icon = ok ? CheckCircle2 : CircleAlert;
               return (
-                <li key={key} className="flex items-center gap-3 py-3">
+                <li key={key} className="flex min-h-14 items-center gap-3 py-2">
                   <Icon aria-label={t(ok ? "complete" : "incomplete")} className={ok ? "size-5 shrink-0 text-success" : "size-5 shrink-0 text-warning"} />
                   <div className="mr-auto">
-                    <strong>{index + 1} · {t(key)}</strong>
-                    <p className="text-sm text-muted-foreground">{t(ok ? "complete" : issue[key])}</p>
+                    <strong className="font-semibold">{t(key)}</strong>
+                    {!ok && <p className="text-sm text-warning">{t(issue[key])}</p>}
                   </div>
-                  <Button type="button" variant="outline" onClick={() => goTo(key)}>{t(ok || locked ? "open" : "fix")}</Button>
+                  {!ok && !locked && <Button type="button" variant="outline" onClick={() => goTo(key)}>{t("fix")}</Button>}
                 </li>
               );
             })}
-            <li className="flex items-center gap-3 py-3">
-              {checks.fx ? <CheckCircle2 className="size-5 text-success" /> : <CircleAlert className="size-5 text-warning" />}
-              <span>{t("fx")} · {data.currency} · {t(checks.fx ? "complete" : "needFX")}</span>
-            </li>
+            {!checks.fx && <li className="flex min-h-14 items-center gap-3 py-2">
+              <CircleAlert aria-hidden className="size-5 shrink-0 text-warning" />
+              <p className="text-sm text-warning">{t("needFX")}</p>
+            </li>}
           </ul>
         </section>
         <section className={panel}>
@@ -55,8 +55,6 @@ export function Review({ data, plan, locked, update, revision, goTo }: StepProps
               </li>
             ))}
           </ol>
-          <p className="rounded-lg bg-muted p-4 text-sm">{t(locked ? "readOnly" : "sendNote")}</p>
-          {plan.simulated && <p className="text-sm text-warning">{t("example")}</p>}
         </section>
       </div>
       <FinancialOverview plan={plan} data={data} expanded />

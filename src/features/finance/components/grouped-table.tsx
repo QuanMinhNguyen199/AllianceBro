@@ -19,7 +19,6 @@ export interface GroupedTableColumn<T> {
 export interface GroupedTableGroup<T> {
   id: string;
   label: ReactNode;
-  summary: ReactNode;
   total: ReactNode;
   rows: T[];
 }
@@ -50,9 +49,9 @@ export function GroupedTable<T>({ caption, columns, groups, getRowId, empty, exp
 
   return (
     <Tooltip.Provider delayDuration={250}>
-      <Table className="overflow-hidden rounded-t-lg border-b @max-3xl:block @max-3xl:[&_tbody]:block @max-3xl:[&_tr]:flex @max-3xl:[&_tr]:h-auto @max-3xl:[&_tr]:flex-wrap @max-3xl:[&_tr]:items-center">
+      <Table className="overflow-hidden border-b @max-3xl:block @max-3xl:[&_tbody]:block @max-3xl:[&_tr]:flex @max-3xl:[&_tr]:h-auto @max-3xl:[&_tr]:flex-wrap @max-3xl:[&_tr]:items-center">
         <caption className="sr-only">{caption}</caption>
-        <TableHeader className="bg-accent [&_tr]:border-0 @max-3xl:sr-only">
+        <TableHeader className="@max-3xl:sr-only">
           <TableRow className="hover:bg-transparent">
             {columns.map((c) => (
               <TableHead
@@ -69,7 +68,7 @@ export function GroupedTable<T>({ caption, columns, groups, getRowId, empty, exp
             const expanded = open.has(g.id);
             const Icon = expanded ? ChevronDown : ChevronRight;
             return [
-              <TableRow key={g.id} className="h-table-row hover:bg-row-hover has-aria-expanded:bg-accent/50">
+              <TableRow key={g.id} className="h-table-row hover:bg-row-hover has-aria-expanded:bg-muted">
                 <TableCell colSpan={columns.length - (hasActions ? 2 : 1)} className="px-2 @max-3xl:flex-1">
                   <button
                     type="button"
@@ -80,7 +79,6 @@ export function GroupedTable<T>({ caption, columns, groups, getRowId, empty, exp
                   >
                     <Icon className="size-4 shrink-0 text-primary" aria-hidden />
                     <span className="font-medium">{g.label}</span>
-                    <span className="text-caption text-ink-secondary">{g.summary}</span>
                   </button>
                 </TableCell>
                 <TableCell className="px-3 text-right text-body font-semibold tabular-nums">{g.total}</TableCell>

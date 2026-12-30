@@ -1,8 +1,5 @@
-import { GateScreen } from "@/features/approvals/gate-screen";
-import { buildDemoDemands } from "@/features/demands/demo";
-import { optionalEnv } from "@/lib/env";
+import Classic from "@/classic/app/approvals/finance/page";
+import { versioned } from "@/ui-version/server";
+import Modern from "./screen";
 
-export default function FinancePage() {
-  const demo = optionalEnv("PPM_API_MOCK") === "1";
-  return <GateScreen gate="finance" initial={demo ? buildDemoDemands() : null} />;
-}
+export default versioned(Classic, Modern);

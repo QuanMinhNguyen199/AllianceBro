@@ -2,12 +2,16 @@
 
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { PageHeader } from "@/components/shared/display/page-header";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatMonthYear } from "@/lib/formatters";
 import type { ProjectSummary } from "../model";
 import { ragTone } from "../tones";
+
+export interface ProjectFact {
+  label: string;
+  value: ReactNode;
+}
 
 interface ProjectHeaderProps {
   title: string;
@@ -15,12 +19,12 @@ interface ProjectHeaderProps {
   selected: ProjectSummary;
   onSelect: (code: string) => void;
   actions?: ReactNode;
-  details?: ReactNode;
-  method?: string;
+  // Facts that only this screen needs, after the ones every project screen shows.
+  facts?: ProjectFact[];
 }
 
-// Title, project facts and the project picker used on every single-project screen.
-export function ProjectHeader({ title, projects, selected, onSelect, actions, details, method }: ProjectHeaderProps) {
+// The project picker, its actions and one line of facts, used on every single-project screen.
+export function ProjectHeader({ title, projects, selected, onSelect, actions, facts = [] }: ProjectHeaderProps) {
   const t = useTranslations("projects");
   const locale = useLocale();
   const dates =
@@ -28,62 +32,42 @@ export function ProjectHeader({ title, projects, selected, onSelect, actions, de
       ? `${formatMonthYear(selected.start, locale)} – ${formatMonthYear(selected.end, locale)}`
       : t("overview.datesNotSet");
   const stage = selected.lifecycle === "IN_DELIVERY" ? t(`phase.${selected.phase}`) : t(`lifecycle.${selected.lifecycle}`);
-
-  const picker = (
-    <Select value={selected.code} onValueChange={onSelect}>
-      <SelectTrigger className={details ? "w-full min-w-0 bg-card data-[size=default]:h-auto min-h-control @lg:w-96 [&_[data-slot=select-value]]:whitespace-normal [&_[data-slot=select-value]]:text-left" : "h-control w-72"} aria-label={t("selector.label")}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent className="max-w-[calc(100vw-2rem)]">
-        {projects.map((p) => (
-          <SelectItem key={p.code} value={p.code}>
-            {p.code} · {p.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-  const facts = (
-    <div className="flex flex-wrap items-center gap-2 text-body text-ink-secondary">
-      <span>{selected.portfolio}</span>
-      <span aria-hidden>·</span>
-      <span>{dates}</span>
-      <span aria-hidden>·</span>
-      <span>{stage}</span>
-      <StatusBadge
-        label={t("selector.health", { rag: selected.health ? t(`rag.${selected.health}`) : t("rag.NONE") })}
-        tone={selected.health ? ragTone[selected.health] : "neutral"}
-      />
-    </div>
-  );
-
-  if (details) {
-    return (
-      <div className="flex min-w-0 flex-col gap-3">
-        <h1 className="sr-only">{title}</h1>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {picker}
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-        </div>
-        <section aria-label={selected.name} className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            {facts}
-            {method && <span className="font-medium">{method}</span>}
-          </div>
-          <div className="wrap-anywhere text-ink-secondary">{details}</div>
-        </section>
-      </div>
-    );
-  }
+  const shown: ProjectFact[] = [
+    { label: t("overview.colPhase"), value: stage },
+    {
+      label: t("overview.colHealth"),
+      value: <StatusBadge label={t(`rag.${selected.health ?? "NONE"}`)} tone={selected.health ? ragTone[selected.health] : "neutral"} />,
+    },
+    { label: t("plan.colPeriod"), value: dates },
+    ...facts,
+  ];
 
   return (
-    <div className="flex flex-col gap-3">
-      <PageHeader
-        title={title}
-        description={`${selected.code} · ${selected.name}`}
-        actions={<>{picker}{actions}</>}
-      />
-      {facts}
+    <div className="flex min-w-0 flex-col gap-3">
+      <h1 className="sr-only">{title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Select value={selected.code} onValueChange={onSelect}>
+          <SelectTrigger className="w-full min-w-0 bg-card font-semibold data-[size=default]:h-control @lg:w-96" aria-label={t("selector.label")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="max-w-[calc(100vw-2rem)]">
+            {projects.map((p) => (
+              <SelectItem key={p.code} value={p.code}>
+                {p.code} · {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        {shown.map(({ label, value }) => (
+          <div key={label} className="flex min-w-0 items-center gap-2 whitespace-nowrap">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

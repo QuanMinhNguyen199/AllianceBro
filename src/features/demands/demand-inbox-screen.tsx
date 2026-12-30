@@ -1,38 +1,36 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useNow, useTranslations } from "next-intl";
-import { ChevronDown, Eye, ListChecks, Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { NoAccess } from "@/components/no-access";
 import type { DataTableColumn } from "@/components/shared/data-table/data-table";
-import { InboxTable, TableAction } from "@/components/shared/data-table/inbox-table";
-import { BusinessCaseOwner } from "./business-case-owner";
-import { statusTone } from "./status-tone";
+import { InboxTable } from "@/components/shared/data-table/inbox-table";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
-import { InboxFilters } from "@/components/shared/filters/filter-bar";
+import { LoadingState } from "@/components/shared/feedback/loading-state";
+import { FilterBar } from "@/components/shared/filters/filter-bar";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { useCases } from "@/features/business-cases/use-cases";
-import { pendingReviewTask } from "@/features/approvals/review-queue";
-import { reviewTiming } from "@/features/approvals/review-state";
 import { caseUrl, type SavedDraft } from "@/features/business-cases/model";
-import { DemandSummary } from "./demand-summary";
+import { attentionRows, nextStep } from "./next-step";
+import { NextStepText } from "./next-step-text";
+import { statusTone } from "./status-tone";
 import {
-  inboxAction, inboxPage, latestRows, pageSize, statusOptions, statusFilter,
+  inboxAction, inboxPage, latestRows, statusOptions, statusFilter,
   type Demand, type Filter, type InboxRow,
 } from "./model";
+import { FilterChips } from "@/components/shared/filters/filter-chips";
+import { useNews } from "@/hooks/use-news";
 
-const actionIcons = { edit: Pencil, track: ListChecks, view: Eye };
-const timingColors = { muted: "text-muted-foreground", warning: "text-warning", danger: "text-danger" };
+const rowsPerPage = 10;
+const attention = "Attention";
+const attentionKey = "/demands|" + attention;
+const views = [attention, ...statusOptions] as const;
+type View = typeof attention | Filter;
 
 export function DemandInboxScreen({ initialRows }: { initialRows: Demand[] | null }) {
   const { data: me } = useMe();
@@ -40,7 +38,7 @@ export function DemandInboxScreen({ initialRows }: { initialRows: Demand[] | nul
   const { rows, drafts } = useCases(initialRows);
   if (!can(me, "demand.read")) return <NoAccess />;
   if (!initialRows) return <EmptyState title={t("unavailable")} />;
-  if (!rows) return <div role="status">{t("cases")}…</div>;
+  if (!rows) return <LoadingState />;
   return <Inbox key={me?.user.id} initialRows={rows} drafts={drafts} canCreate={can(me, "demand.create")} />;
 }
 
@@ -48,14 +46,17 @@ function Inbox({ initialRows, drafts, canCreate }: { initialRows: Demand[]; draf
   const t = useTranslations("demands");
   const params = useSearchParams();
   const query = params.get("q") ?? "";
-  const status = statusFilter(params.get("status"));
-  const router = useRouter();
+  const status: View = params.get("status") === attention ? attention : statusFilter(params.get("status"));
   const now = useNow({ updateInterval: 60_000 }).getTime();
   const byCode = new Map(drafts?.map(draft => [draft.code, draft]));
   const all = latestRows(initialRows);
-  const { rows, total, page } = inboxPage(all, query, status, Number(params.get("page")));
+  const urgent = attentionRows(all, byCode, now);
+  const listed = status === attention ? urgent : [...urgent, ...all.filter(row => !urgent.includes(row))];
+  const { rows, total, page } = inboxPage(listed, query, status === attention ? "All" : status, Number(params.get("page")), rowsPerPage);
 
-  function update(search: string, filter: Filter, nextPage = 1) {
+  const news = useNews([{ key: attentionKey, count: urgent.length, viewing: status === attention }]);
+
+  function update(search: string, filter: View, nextPage = 1) {
     const url = new URL(window.location.href);
     if (search) url.searchParams.set("q", search);
     else url.searchParams.delete("q");
@@ -66,106 +67,85 @@ function Inbox({ initialRows, drafts, canCreate }: { initialRows: Demand[]; draf
     window.history.replaceState(null, "", url);
   }
 
+  const rowStep = (row: InboxRow) => nextStep(row, byCode.get(row.code), now);
+  const rowUrl = (row: InboxRow) => caseUrl(params, row.code, inboxAction(row.status, canCreate) !== "edit" ? undefined
+    : rowStep(row)?.kind === "ready" ? "review" : "intake");
+
   const columns: DataTableColumn<InboxRow>[] = [
     {
       id: "name", header: t("case"),
-      className: "w-full font-semibold wrap-anywhere @3xl:w-[28%] @min-[56rem]:w-[32%] @min-[72rem]:w-[41%]",
-      cell: (row) => <span title={row.code}>{row.name}</span>,
+      className: "w-full",
+      cell: (row) => (
+        <Link href={rowUrl(row)} className="rounded-sm font-semibold wrap-anywhere hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          {row.name}
+        </Link>
+      ),
+    },
+    { id: "code", header: t("code"), className: "whitespace-nowrap tabular-nums", cell: (row) => row.code },
+    {
+      id: "status", header: t("status"), className: "whitespace-nowrap",
+      cell: (row) => <StatusBadge className="py-0.5" label={t(row.status)} tone={statusTone[row.status]} />,
     },
     {
-      id: "owner", header: t("owner"),
-      cell: ({ owner }) => <BusinessCaseOwner name={owner} />,
-    },
-    {
-      id: "portfolio", header: t("portfolio"), className: "xl:whitespace-nowrap",
-      cell: (row) => <>{row.portfolio}<span className="block text-caption text-muted-foreground">{row.currency}</span></>,
-    },
-    {
-      id: "version", header: t("version"), className: "whitespace-nowrap",
-      cell: (row) => t("revision", { number: row.revision }),
-    },
-    {
-      id: "status", header: t("status"),
-      cell: row => {
-        const task = pendingReviewTask(row, byCode.get(row.code));
-        const timing = task && reviewTiming(task, now);
-        return (
-          <div className="flex flex-col items-start gap-1">
-            <StatusBadge className="min-w-24 justify-center py-0.5" label={t(row.status)} tone={statusTone[row.status]} />
-            {task && timing && (
-              <span className={`text-caption ${timingColors[timing.tone]}`}>
-                {t(`stage.${task.stage}`)} · {t("waitingDays", { days: timing.waitingDays })}
-                {timing.tone !== "muted" && <span className="sr-only"> · {t(timing.tone)}</span>}
-              </span>
-            )}
-          </div>
-        );
+      id: "next", header: t("next.title"), className: "whitespace-nowrap empty:hidden @3xl:empty:table-cell",
+      cell: (row) => {
+        const step = rowStep(row);
+        return step && <NextStepText step={step} />;
       },
     },
     {
-      id: "action", header: t("operation"), align: "center", className: "w-px @max-3xl:ml-auto @max-3xl:w-auto",
-      cell: row => {
+      id: "owner", header: t("owner"), className: "whitespace-nowrap @max-3xl:grow @max-3xl:basis-1/2 @3xl:hidden @min-[60rem]:table-cell",
+      cell: ({ owner }) => owner,
+    },
+    {
+      id: "action", header: t("operation"), align: "right", className: "w-px whitespace-nowrap @max-3xl:ml-auto @max-3xl:w-auto",
+      cell: (row) => {
         const action = inboxAction(row.status, canCreate);
-        const Icon = actionIcons[action];
-        const label = t(action);
+        const step = rowStep(row);
+        const label = t(action === "edit" && step?.kind === "ready" ? "submit" : row.status === "Returned" && canCreate ? "revise" : action);
         return (
-          <TableAction
-            label={label}
-            context={row.name + " · " + row.code}
-            onClick={() => router.push(caseUrl(params, row.code, action === "edit" ? "intake" : undefined))}
-          >
-            <Icon aria-hidden className="size-4" />
-          </TableAction>
+          <Button asChild variant="ghost" className="h-9 px-2.5 text-primary hover:bg-accent hover:text-primary">
+            <Link href={rowUrl(row)} aria-label={label + " · " + row.name + " · " + row.code}>{label}</Link>
+          </Button>
         );
       },
     },
   ];
 
   return (
-    <div className="flex flex-col gap-5 lg:gap-6">
+    <div className="flex flex-col gap-4">
       <h1 className="sr-only">{t("cases")}</h1>
-      <DemandSummary rows={all} now={now} status={status} onSelect={(value) => update(query, value)} />
-      <InboxFilters
-        search={query}
-        searchPlaceholder={t("search")}
-        onSearchChange={(value) => update(value, status)}
-      >
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="group h-control flex-1 justify-between bg-card px-3 shadow-none sm:w-40 sm:flex-none">
-              <span className="sr-only">{t("status")}</span>
-              {t(status)}
-              <ChevronDown aria-hidden className="size-4 group-data-[state=open]:rotate-180" />
+        <FilterBar
+          search={query}
+          searchPlaceholder={t("search")}
+          onSearchChange={(value) => update(value, status)}
+          hasActiveFilters={!!query}
+          onReset={() => update("", status)}
+          className="w-full [&_input]:bg-card"
+        >
+          {canCreate && (
+            <Button asChild className="order-last h-control px-4 max-sm:w-full sm:ml-auto">
+              <Link href={caseUrl(params, undefined, "intake")}><Plus aria-hidden /> {t("create")}</Link>
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48 rounded-xl p-1.5">
-            <DropdownMenuRadioGroup value={status} onValueChange={(value) => update(query, statusFilter(value))}>
-              {statusOptions.map((value) => (
-                <DropdownMenuRadioItem key={value} value={value} className="min-h-9 cursor-pointer pl-3 data-[state=checked]:bg-accent data-[state=checked]:text-primary">
-                  {t(value)}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {canCreate && (
-          <Button className="h-control px-4 sm:order-last" onClick={() => router.push(caseUrl(params, undefined, "intake"))}>
-            <Plus aria-hidden /> {t("create")}
-          </Button>
-        )}
-      </InboxFilters>
-      <InboxTable
-        title={t("cases")}
-        columns={columns}
-        rows={rows}
-        getRowId={(row) => row.code}
-        empty={<EmptyState variant={query || status !== "All" ? "no-results" : "no-data"} />}
-        page={page}
-        pageSize={pageSize}
-        total={total}
-        totalLabel={t("count", { total })}
-        onPageChange={(next) => update(query, status, next)}
-      />
+          )}
+        </FilterBar>
+        <FilterChips
+          label={t("status")}
+          options={views.map((value) => ({ value, label: t(value), isNew: value === attention && news.has(attentionKey) }))}
+          value={status}
+          onChange={(value) => update(query, value)}
+        />
+        <InboxTable
+          title={t("cases")}
+          columns={columns}
+          rows={rows}
+          getRowId={(row) => row.code}
+          empty={<EmptyState variant={query || status !== "All" ? "no-results" : "no-data"} />}
+          page={page}
+          pageSize={rowsPerPage}
+          total={total}
+          onPageChange={(next) => update(query, status, next)}
+        />
     </div>
   );
 }

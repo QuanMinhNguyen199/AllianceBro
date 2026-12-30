@@ -14,10 +14,8 @@
   "denied": "Bạn chưa được cấp quyền trong PPM. Liên hệ quản trị viên.",
   "login": "Đăng nhập PPM",
   "signIn": "Tiếp tục với SSO",
-  "loginHint": "Sử dụng tài khoản công ty để truy cập hệ thống quản lý danh mục dự án.",
   "redirecting": "Đang chuyển hướng…",
   "signInFailed": "Không thể mở trang đăng nhập. Vui lòng thử lại.",
-  "mockLoginHint": "Bản thử giao diện, dùng dữ liệu mẫu.",
   "username": "Tên đăng nhập",
   "password": "Mật khẩu",
   "showPassword": "Hiện mật khẩu",
@@ -29,10 +27,15 @@
   "testAccounts": "Chọn tài khoản thử để điền sẵn (mật khẩu: {password})",
   "flow": {
     "label": "Quy trình danh mục dự án",
-    "tagline": "Theo dõi mỗi đề\u00a0xuất, từ\u00a0nhu\u00a0cầu đến khi thành dự\u00a0án.",
+    "tagline": "Theo dõi mỗi đề xuất, từ nhu cầu đến khi thành dự án.",
     "demand": "Nhu cầu",
     "approval": "Phê duyệt",
     "funding": "Cấp vốn",
     "delivery": "Triển khai"
+  },
+  "ui": {
+    "label": "Phiên bản giao diện",
+    "classic": "Bản cũ",
+    "new": "Bản mới"
   }
 }

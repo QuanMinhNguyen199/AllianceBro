@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildMeFixture } from "@/lib/bff/me.fixture";
-import { getActiveItem, getMenu, NAV_GROUPS, NAV_ITEMS } from "@/lib/nav";
+import { getActiveItem, getMenu, getMenuGroups, NAV_GROUPS, NAV_ITEMS } from "@/lib/nav";
 
 describe("getActiveItem", () => {
   const root = { ...NAV_ITEMS[0], href: "/" };
@@ -21,19 +21,17 @@ describe("getActiveItem", () => {
 });
 
 describe("sidebar catalogue", () => {
-  it("keeps every group visible even when the account has no permissions", () => {
-    expect(NAV_GROUPS).toHaveLength(8);
-    expect(NAV_GROUPS.every((group) => group.items.length > 0)).toBe(true);
+  it("shows only groups and entries the account can open", () => {
+    const me = buildMeFixture({ sub: "test" });
     expect(new Set(NAV_ITEMS.map(({ href }) => href)).size).toBe(NAV_ITEMS.length);
-    expect(NAV_ITEMS.map(({ href }) => href)).toContain("/demands");
-    expect(getMenu({ ...buildMeFixture({ sub: "test" }), permissions: [] })).toEqual([]);
+    expect(getMenuGroups(me)).toEqual(NAV_GROUPS);
+    expect(getMenuGroups({ ...me, permissions: [] })).toEqual([]);
+    expect(getMenuGroups({ ...me, permissions: ["demand.read", "board.decide"] }).map(({ items }) => items.map(({ label }) => label)))
+      .toEqual([["inbox"], ["board"]]);
   });
 
-  it("shows Demand Inbox directly and excludes the three hidden Power Apps entries", () => {
-    expect(NAV_GROUPS.find((group) => group.label === "demand")?.items).toEqual([
-      { label: "inbox", href: "/demands", permission: "demand.read" },
-    ]);
-    for (const href of ["/demands/reviews", "/demands/cases", "/admin/navigation"]) {
+  it("does not list pages that are not built", () => {
+    for (const href of ["/demands/reviews", "/demands/cases", "/admin/navigation", "/admin/import", "/admin/roles"]) {
       expect(NAV_ITEMS.map((item) => item.href)).not.toContain(href);
     }
   });

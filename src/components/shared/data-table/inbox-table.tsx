@@ -18,7 +18,7 @@ export function InboxTable<T>({ title, columns, rows, getRowId, onRowClick, empt
   const list = useRef<HTMLElement>(null);
 
   return (
-    <section ref={list} aria-label={title} className="@container rounded-lg border bg-card px-4 pt-4 xl:px-6 xl:pt-6">
+    <section ref={list} aria-label={title} className="@container min-w-0">
       <Tooltip.Provider delayDuration={250}>
         <DataTable
           caption={title}
@@ -30,7 +30,7 @@ export function InboxTable<T>({ title, columns, rows, getRowId, onRowClick, empt
           sort={sort}
           onSortChange={onSortChange}
           className={cn(
-            "@3xl:[&_tr>*]:px-2 @min-[56rem]:[&_tr>*]:px-3 [&_td]:py-2.5",
+            "[&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0 @3xl:[&_tr>*]:px-2 @min-[56rem]:[&_tr>*]:px-3",
             "@max-3xl:[&_tbody_tr]:flex @max-3xl:[&_tbody_tr]:h-auto @max-3xl:[&_tbody_tr]:flex-wrap",
             "@max-3xl:[&_tbody_tr]:items-center @max-3xl:[&_tbody_tr]:gap-x-4 @max-3xl:[&_tbody_tr]:py-3",
             "@max-3xl:[&_td]:px-0 @max-3xl:[&_td]:py-1",
@@ -90,4 +90,12 @@ export function TableAction({ label, context, onClick, href, children }: TableAc
       </Tooltip.Portal>
     </Tooltip.Root>
   );
+}
+
+// The single action of a row, written out. Rows with several actions use TableAction icons.
+export function RowAction({ label, context, href, onClick }: { label: string; context: string } & ({ onClick: () => void; href?: never } | { href: string; onClick?: never })) {
+  const props = { "aria-label": label + " · " + context, className: "h-8 px-2 text-primary hover:bg-accent hover:text-primary", variant: "ghost" } as const;
+  return href === undefined
+    ? <Button type="button" {...props} onClick={(event) => { event.stopPropagation(); onClick?.(); }}>{label}</Button>
+    : <Button asChild {...props}><Link href={href} onClick={(event) => event.stopPropagation()}>{label}</Link></Button>;
 }

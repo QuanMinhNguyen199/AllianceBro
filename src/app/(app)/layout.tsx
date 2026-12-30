@@ -1,15 +1,5 @@
-import type { ReactNode } from "react";
-import { buildDemoDemands } from "@/features/demands/demo";
-import { AppShell } from "@/components/app-shell";
-import { MyActionsProvider } from "@/features/my-actions/provider";
-import { buildDemoActions } from "@/features/my-actions/demo";
-import { optionalEnv } from "@/lib/env";
+import Classic from "@/classic/app/layout";
+import { versioned } from "@/ui-version/server";
+import Modern from "./shell";
 
-export default function AppLayout({ children }: { children: ReactNode }) {
-  const demo = optionalEnv("PPM_API_MOCK") === "1";
-  return (
-    <MyActionsProvider demands={demo ? buildDemoDemands() : null} data={demo ? buildDemoActions() : null}>
-      <AppShell>{children}</AppShell>
-    </MyActionsProvider>
-  );
-}
+export default versioned(Classic, Modern);

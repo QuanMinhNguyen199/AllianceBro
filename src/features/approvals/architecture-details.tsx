@@ -23,28 +23,33 @@ export function ArchitectureDetails({ item, reviewer }: { item: ReviewRequest; r
   const due = fmt.dateTime(item.dueAt ?? dueDate(item.submittedAt), { day: "2-digit", month: "2-digit", year: "numeric" });
   return <>
     <section className={panel}>
-      <div className="flex flex-wrap justify-between gap-3">
-        <div className="min-w-0 space-y-2">
-          <h2 className="text-xl font-semibold wrap-anywhere">{form.name}</h2>
-          <div className="flex flex-wrap gap-2">
-            <StatusBadge tone="info" label={d("revision", { number: item.revision })} />
-            <StatusBadge label={t("roundLabel", { number: item.round ?? 1 })} />
-            <StatusBadge tone={!decision ? "warning" : decision.result === "return" ? "danger" : decision.result === "fit" ? "success" : "info"}
-              label={t(decision?.result ?? "pendingArch")} />
-          </div>
-          <p className="text-sm text-muted-foreground wrap-anywhere">{d("owner")} · {form.owner} • {b("sponsor")} · {form.sponsor} • {form.currency} • {t("horizon")} {year}–{year + 4}</p>
-        </div>
-        <div className="text-sm sm:text-right">
-          <p className="font-medium">{reviewer}</p>
-          <p className="text-muted-foreground">{t("assignedReviewer")} · {t("due")} {due}</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="min-w-0 text-page-title font-semibold wrap-anywhere">{form.name}</h2>
+        <StatusBadge tone={!decision ? "warning" : decision.result === "return" ? "danger" : decision.result === "fit" ? "success" : "info"}
+          label={t(decision?.result ?? "pendingArch")} />
       </div>
+      <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        {([
+          [d("code"), item.code],
+          [d("version"), d("revision", { number: item.revision })],
+          [t("round"), String(item.round ?? 1)],
+          [d("owner"), form.owner],
+          [b("sponsor"), form.sponsor || "—"],
+          [t("horizon"), `${year}–${year + 4}`],
+          [t("reviewer"), reviewer],
+          [t("due"), due],
+        ] as const).map(([label, value]) => (
+          <div key={label} className="flex gap-2 whitespace-nowrap">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
       <div className="mt-5 grid items-center gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
         {(["resourceBudget", "operatingBudget"] as const).map((key, index) => (
-          <div className="h-full rounded-lg border bg-muted/50 p-4 text-sm text-muted-foreground" key={key}>
+          <div className="text-sm text-muted-foreground" key={key}>
             {t(key)}
-            <strong className="my-1 block text-xl font-semibold text-foreground">{money(index ? operating : project)}</strong>
-            {t(index ? "operatingSpend" : "resourceSpend")}
+            <strong className="mt-1 block text-section font-semibold text-foreground">{money(index ? operating : project)}</strong>
           </div>
         ))}
         <Button variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)} className="text-primary">

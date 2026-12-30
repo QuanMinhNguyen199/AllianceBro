@@ -8,14 +8,12 @@
 <tr className="h-table-row border-b border-border hover:bg-row-hover active:bg-row-pressed">
   <td className="px-4 text-body text-foreground">{name}</td>
   <td className="px-4">
-    <span className="inline-flex rounded-full border border-review-border bg-review-subtle px-2 text-caption font-medium text-review">
-      {statusLabel}
-    </span>
+    <StatusBadge label={statusLabel} tone="review" />
   </td>
 </tr>
 ```
 
-Dùng hàng trong tbody. Cho phép hàng cao thêm khi nội dung xuống dòng. Khi tạo StatusBadge, ánh xạ trạng thái sang chuỗi class đầy đủ trong code. Tránh ghép tên động như `bg-${tone}-subtle`. Giữ nhãn chữ cho mọi trạng thái, kể cả mã lạ.
+Bảng nghiệp vụ dùng `DataTable`, mẫu trên chỉ dành cho bảng đặc biệt. Ánh xạ trạng thái sang chuỗi class đầy đủ trong code. Tránh ghép tên động như `bg-${tone}-subtle`. Giữ nhãn chữ cho mọi trạng thái, kể cả mã lạ.
 
 ## Màu và tương tác
 
@@ -28,11 +26,15 @@ Dùng hàng trong tbody. Cho phép hàng cao thêm khi nội dung xuống dòng.
 | Nút chính | `bg-primary text-primary-foreground hover:bg-primary-hover` |
 | Ô nhập | `h-control border border-input` |
 | Hàng bảng | `hover:bg-row-hover active:bg-row-pressed` |
-| KPI đang chọn | `bg-selected border border-selected-border` |
-| Menu đang chọn | `bg-sidebar-accent text-sidebar-accent-foreground` |
+| Mục đang chọn | `bg-selected border border-selected-border` |
+| Thanh bên | `bg-sidebar text-sidebar-foreground`, chữ phụ `text-sidebar-muted` |
+| Menu đang chọn | `bg-sidebar-accent text-sidebar-accent-foreground`, vạch `bg-sidebar-marker` |
+| Có mục mới | `<NewsDot />` (`bg-notify`) |
 | Focus bàn phím | `focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2` |
 
-### Nhãn trạng thái
+### Tông trạng thái
+
+Trong bảng và tiêu đề dùng `StatusBadge` (chấm và chữ). Bộ ba dưới đây dành cho khối thông báo và ô ma trận.
 
 | Ý nghĩa | Nền, chữ, viền |
 |---|---|
@@ -51,15 +53,16 @@ Giá trị tính bằng px. Dùng trực tiếp class ở cột đầu để k�
 
 | Class | Dưới 1024 | 1024–1599 | Từ 1600 |
 |---|---:|---:|---:|
-| h-header | 54 | 54 | 58 |
-| w-sidebar | 252 | 252 | 272 |
-| w-sidebar-collapsed | 64 | 64 | 64 |
-| h-nav-row | 34 | 34 | 36 |
-| px-page | 16 | 22 | 28 |
-| h-control | 38 | 38 | 40 |
-| h-table-row | 56 | 56 | 56 |
+| h-header (chỉ dưới 1024) | 52 | 52 | 52 |
+| w-sidebar | 240 | 240 | 240 |
+| h-nav-row | 34 | 34 | 34 |
+| px-page | 16 | 24 | 32 |
+| h-control | 36 | 36 | 36 |
+| h-table-row | 48 | 48 | 48 |
 
-AppShell quyết định khi nào đóng hoặc thu gọn sidebar. Chỉ áp dụng `px-page` một lần ở biên vùng nội dung. Đối chiếu bảng đặc thù với màn Canvas tương ứng trước khi chọn chiều cao hàng.
+Bản cũ có giá trị riêng trong khối `:root[data-ui="classic"]`, không sửa. `w-sidebar-collapsed` (64px) chỉ bản cũ dùng.
+
+AppShell quyết định khi nào đóng hoặc thu gọn sidebar. Chỉ áp dụng `px-page` một lần ở biên vùng nội dung.
 
 ## Chữ và bo góc
 
@@ -77,4 +80,4 @@ Chọn độ đậm riêng bằng `font-medium`, `font-semibold` hoặc `font-bo
 
 ## Khi cần thêm token
 
-So sánh Power Apps cùng vai trò và độ rộng. Kiểm tra công thức trong App.pa.yaml và màn tương ứng. Nếu thiếu một giá trị dùng chung, trao đổi với FE chính để bổ sung biến, khai báo trong @theme inline và cập nhật bảng này. Tránh sửa trực tiếp màu của từng màn để giải quyết một sai lệch chung.
+Kiểm tra [DESIGN.md](./DESIGN.md) trước. Nếu thiếu một giá trị dùng chung, trao đổi với FE chính để bổ sung biến, khai báo trong @theme inline và cập nhật bảng này. Tránh sửa trực tiếp màu của từng màn để giải quyết một sai lệch chung.

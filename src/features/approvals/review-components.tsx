@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { CheckCircle2, Circle, CircleAlert } from "lucide-react";
@@ -18,6 +19,14 @@ export function DecisionRecord({ decision }: { decision: Decision }) {
       <p className="text-muted-foreground">{decision.reviewer} · {fmt.dateTime(decision.at, { dateStyle: "medium", timeStyle: "short" })}</p>
       <strong className={decision.result === "return" ? "text-danger" : "text-success"}>{t(decision.result)}</strong>
       {decision.comment && <p className="whitespace-pre-wrap wrap-anywhere">{decision.comment}</p>}
+      <Checklist decision={decision} />
+    </div>
+  );
+}
+
+function Checklist({ decision }: { decision: Decision }) {
+  const t = useTranslations("approvals");
+  return (
       <details>
         <summary className="cursor-pointer font-medium text-primary">{t("checklist")} · {criteria.filter((key) => decision.checks[key].checked).length}/{criteria.length}</summary>
         <ul className="mt-2 divide-y">
@@ -34,7 +43,6 @@ export function DecisionRecord({ decision }: { decision: Decision }) {
           })}
         </ul>
       </details>
-    </div>
   );
 }
 
@@ -90,25 +98,37 @@ function PendingReviewer({ version }: { version: Snapshot }) {
   return current ? <p>{b("waiting")} · {b(current)}</p> : null;
 }
 
-export function ReviewProgress(version: Snapshot) {
+export function ReviewProgress({ version, waiting }: { version: Snapshot; waiting?: ReactNode }) {
   const { stages, count, current } = reviewState(version);
   const b = useTranslations("businessCases");
   const t = useTranslations("approvals");
+  const fmt = useFormatter();
   return (
     <section className={panel}>
-      <h2 className={heading}>{b("progress")} · {b("count", { count, total: stages.length })}</h2>
-      <ol className="mt-4 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className={heading}>{b("progress")}</h2>
+        <p className="text-sm text-muted-foreground">{b("count", { count, total: stages.length })}</p>
+      </div>
+      <ol className="mt-4">
         {stages.map(({ gate, stopped, decision }, index) => {
           const active = current === gate;
           return (
-            <li key={gate} className="flex items-center gap-3">
-              {stopped ? <CircleAlert className="size-7 text-warning" /> : index < count
-                ? <CheckCircle2 className="size-7 text-success" />
-                : <span className={"grid size-7 shrink-0 place-items-center rounded-full " + (active ? "bg-primary text-white" : "bg-muted")}>{index + 1}</span>}
-              {b(gate)}
-              <span className="ml-auto text-right text-sm text-muted-foreground">
-                {decision ? t(decision.result) : active ? t("current") : t("notStarted")}
-              </span>
+            <li key={gate} aria-current={active ? "step" : undefined}
+              className="relative flex gap-3 pb-5 last:pb-0 not-last:before:absolute not-last:before:top-8 not-last:before:bottom-1 not-last:before:left-[13px] not-last:before:w-0.5 not-last:before:bg-border">
+              {stopped ? <CircleAlert aria-hidden className="size-7 shrink-0 text-warning" /> : index < count
+                ? <CheckCircle2 aria-hidden className="size-7 shrink-0 text-success" />
+                : <span aria-hidden className={"grid size-7 shrink-0 place-items-center rounded-full text-sm " + (active ? "bg-primary font-semibold text-primary-foreground" : "bg-muted text-muted-foreground")}>{index + 1}</span>}
+              <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 pt-1">
+                <span className={active ? "font-semibold" : undefined}>{b(gate)}</span>
+                <span className={"text-sm " + (stopped ? "font-medium text-warning" : active ? "font-medium text-primary" : "text-muted-foreground")}>
+                  {decision ? t(decision.result) : active ? waiting ?? t("current") : t("notStarted")}
+                </span>
+                {decision && <span className="basis-full text-sm text-muted-foreground">
+                  <span className="whitespace-nowrap">{decision.reviewer}</span> · <time className="whitespace-nowrap">{fmt.dateTime(decision.at, { day: "2-digit", month: "2-digit", year: "numeric" })}</time>
+                </span>}
+                {decision?.comment && <p className={"basis-full pt-1 text-sm whitespace-pre-wrap wrap-anywhere" + (stopped ? " font-medium" : "")}>{decision.comment}</p>}
+                {decision && "checks" in decision && <div className="basis-full pt-1 text-sm"><Checklist decision={decision} /></div>}
+              </div>
             </li>
           );
         })}

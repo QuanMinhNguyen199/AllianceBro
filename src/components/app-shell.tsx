@@ -4,24 +4,25 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { CaseBreadcrumb } from "@/features/business-cases/case-breadcrumb";
-import { HeaderTabsHost } from "@/components/header-tabs";
-import { AppHeader } from "@/components/app-header";
-import { AppSidebar, MobileNavigation } from "@/components/app-sidebar";
+import { AppSidebar } from "@/components/app-sidebar";
+import { AppTopbar } from "@/components/app-topbar";
 import { NoAccess } from "@/components/no-access";
 import { Button } from "@/components/ui/button";
 import { handleUnauthorizedLogout, PpmApiError } from "@/lib/api";
+import { useStored } from "@/hooks/use-stored";
 import { useMe } from "@/lib/me";
-import { cn } from "@/lib/utils";
-import { getActiveItem, getMenu } from "@/lib/nav";
+import { getActiveItem, getMenuGroups } from "@/lib/nav";
+import { CollapsedSidebar } from "@/components/collapsed-sidebar";
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, demo = false }: { children: ReactNode; demo?: boolean }) {
   const t = useTranslations();
   const { data: session } = useSession();
   const { data: me, error, isPending, isFetching, refetch } = useMe();
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
-  const [tabsHost, setTabsHost] = useState<HTMLDivElement | null>(null);
+  const [sidebar, storeSidebar] = useStored("ppm:sidebar");
+  const sidebarOpen = sidebar !== "collapsed";
+  // The toggle moves between two places, so focus follows it once the user has used it.
+  const [toggled, setToggled] = useState(false);
   const sessionError = session?.error;
 
   useEffect(() => {
@@ -62,36 +63,36 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const items = getMenu(me);
-  const isCase = pathname.startsWith("/business-cases/");
-  const active = getActiveItem(items, isCase ? "/demands" : pathname);
-  const navigation = {
-    items,
-    activeHref: active?.href,
+  const groups = getMenuGroups(me);
+  const items = groups.flatMap((group) => group.items);
+  const active = getActiveItem(items, pathname.startsWith("/business-cases/") ? "/demands" : pathname);
+  const group = groups.find((entry) => entry.items.some((item) => item === active));
+  const title = active && [group?.label, active.label].filter((label) => label !== undefined).map((label) => t(`nav.${label}`)).join(" · ");
+  const toggle = (open: boolean) => () => {
+    storeSidebar(open ? "open" : "collapsed");
+    setToggled(true);
   };
+  const menu = { me, groups, demo, activeHref: active?.href };
 
   return (
-    <div className="flex h-dvh min-w-0 overflow-hidden print:h-auto print:overflow-visible print:[&>aside]:hidden print:[&>div>header]:hidden">
+    <div className="flex h-dvh min-w-0 overflow-hidden print:block print:h-auto print:overflow-visible">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:bg-card focus:p-3"
       >
         {t("common.skip")}
       </a>
-      <aside className={cn("hidden shrink-0 overflow-hidden border-r border-sidebar-border lg:block motion-safe:transition-[width] motion-safe:duration-250 motion-safe:ease-[cubic-bezier(0.2,0,0,1)]", collapsed ? "w-sidebar-collapsed" : "w-sidebar")}>
-        <AppSidebar {...navigation} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />
-      </aside>
+      {sidebarOpen ? (
+        <aside className="hidden w-sidebar shrink-0 lg:block print:hidden">
+          <AppSidebar {...menu} onClose={toggle(false)} autoFocus={toggled} />
+        </aside>
+      ) : (
+        <CollapsedSidebar {...menu} onPin={toggle(true)} autoFocus={toggled} />
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader
-          me={me}
-          tabsRef={setTabsHost}
-          title={isCase ? <CaseBreadcrumb /> : active ? t(`nav.${active.label}`) : undefined}
-          navigation={<MobileNavigation key={pathname} {...navigation} />}
-        />
-        <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-auto bg-workspace p-page print:block print:overflow-visible print:bg-white print:p-0">
-          <HeaderTabsHost.Provider value={tabsHost}>
-            {items.length > 0 ? children : <NoAccess />}
-          </HeaderTabsHost.Provider>
+        <AppTopbar key={pathname} {...menu} title={title} />
+        <main id="main-content" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-auto bg-workspace p-page outline-none print:block print:overflow-visible print:p-0">
+          {items.length > 0 ? children : <NoAccess />}
         </main>
       </div>
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { LanguageSwitcher } from "@/components/language-switcher";
+import { useTranslations } from "@/classic/i18n";
+import { LanguageSwitcher } from "@/classic/components/language-switcher";
 import type { ReactNode, Ref } from "react";
 import { LogOut } from "lucide-react";
 import {
@@ -12,7 +12,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/classic/components/ui/dropdown-menu";
+import { UiSwitch } from "@/ui-version/ui-switch";
 import { handleUnauthorizedLogout } from "@/lib/api";
 import type { Me } from "@/lib/me";
 
@@ -41,6 +42,7 @@ export function AppHeader({ me, title = "PPM", navigation, tabsRef }: HeaderProp
         </span>
         <div ref={tabsRef} className="min-h-0 flex-1 empty:hidden max-sm:order-last max-sm:h-8 max-sm:basis-full max-sm:self-end max-[22rem]:px-2" />
       </div>
+      <UiSwitch current="classic" className="max-sm:hidden" />
       <LanguageSwitcher />
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -60,6 +62,7 @@ export function AppHeader({ me, title = "PPM", navigation, tabsRef }: HeaderProp
               )}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <div className="p-1 sm:hidden"><UiSwitch current="classic" className="flex" /></div>
             <DropdownMenuItem onSelect={() => void handleUnauthorizedLogout()}>
               <LogOut aria-hidden /> {t("common.logout")}
             </DropdownMenuItem>

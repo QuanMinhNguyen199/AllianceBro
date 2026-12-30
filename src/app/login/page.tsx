@@ -28,10 +28,7 @@ export default function LoginPage() {
           <LanguageSwitcher />
         </div>
         <div className="py-8 lg:my-auto lg:py-12">
-          <h1 className="text-3xl font-semibold tracking-tight">{t("login")}</h1>
-          <p className="mt-2 mb-8 text-base text-pretty text-muted-foreground">
-            {t(mock ? "mockLoginHint" : "loginHint")}
-          </p>
+          <h1 className="mb-8 text-3xl font-semibold tracking-tight">{t("login")}</h1>
           <Suspense
             fallback={
               <Button disabled className="min-h-12 w-full">

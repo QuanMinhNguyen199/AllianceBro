@@ -1,13 +1,5 @@
-import { FundingReviewScreen } from "@/features/finance/funding-review-screen";
-import { readFundingProjectId, readPage } from "@/features/finance/routes";
+import Classic from "@/classic/app/finance/funding/[id]/page";
+import { versioned } from "@/ui-version/server";
+import Modern from "./screen";
 
-export default async function FundingReviewPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string | string[] }>;
-}) {
-  const [{ id }, query] = await Promise.all([params, searchParams]);
-  return <FundingReviewScreen projectId={readFundingProjectId(id)} page={readPage(query.page)} />;
-}
+export default versioned(Classic, Modern);

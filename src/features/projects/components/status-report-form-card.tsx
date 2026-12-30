@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { formatDate, formatMoney, formatPercent } from "@/lib/formatters";
+import { formatDate, formatMoney } from "@/lib/formatters";
 import type { Rag } from "../model";
 import { ragDimensions } from "../status-model";
 import { rationaleRequired, validatePublish, type ReportError, type ReportForm, type ReportSuggestion } from "../status-report-form";
+import { ConfirmDialog } from "@/components/shared/feedback/confirm-dialog";
 
 const RAGS: Rag[] = ["GREEN", "AMBER", "RED"];
 
@@ -26,7 +27,6 @@ export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCan
   const t = useTranslations("projects");
   const locale = useLocale();
   const money = (v: number) => formatMoney(v, "EUR", locale);
-  const pct = (v: number) => formatPercent(v, "percent", locale, 0);
   const ids = { summary: useId(), achievements: useId(), next: useId(), rationale: useId(), eac: useId(), rag: useId() };
   const [form, setForm] = useState<ReportForm>(
     () =>
@@ -40,17 +40,19 @@ export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCan
       },
   );
   const [error, setError] = useState<ReportError | "failed" | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const set = <K extends keyof ReportForm>(key: K, value: ReportForm[K]) => setForm((f) => ({ ...f, [key]: value }));
   const needRationale = rationaleRequired(form, s);
   const eac = form.eac ?? s.suggestedEac;
-  const rag = (r: Rag | null) => t(`rag.${r ?? "GREEN"}`);
 
   function save(status: "DRAFT" | "PUBLISHED") {
-    if (status === "PUBLISHED") {
-      const invalid = validatePublish(form, s);
-      if (invalid) return setError(invalid);
-    }
     if (!onSave(form, status)) setError("failed");
+  }
+
+  function askPublish() {
+    const invalid = validatePublish(form, s);
+    setError(invalid);
+    if (!invalid) setConfirming(true);
   }
 
   const period = { code, week: s.week, from: formatDate(s.periodStart, locale), to: formatDate(s.periodEnd, locale) };
@@ -59,20 +61,6 @@ export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCan
     <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 xl:p-5">
       <div>
         <h2 className="text-card-title font-semibold">{t(draft ? "status.report.formDraft" : "status.report.formNew", period)}</h2>
-        <p className="text-caption text-ink-secondary">
-          {t("status.report.suggested", {
-            schedule: rag(s.rag.schedule),
-            planned: pct(s.plannedProgress),
-            actual: pct(s.actualProgress),
-            late: s.lateMilestones > 0 ? t("status.report.lateSuffix", { count: s.lateMilestones }) : "",
-            budget: rag(s.rag.budget),
-            forecast: formatPercent(s.forecastRatio, "ratio", locale, 0),
-            risk: rag(s.rag.risk),
-            high: s.highRisks,
-            resource: rag(s.rag.resource),
-            pending: s.pendingBookings,
-          })}
-        </p>
       </div>
 
       <div className="grid gap-3 @xs:grid-cols-2 @lg:grid-cols-3 @min-[62rem]:grid-cols-6">
@@ -126,14 +114,12 @@ export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCan
         id={ids.rationale}
         label={t("status.report.rationaleLabel")}
         required={needRationale}
-        hint={needRationale ? t("status.report.rationaleRequiredHint", { overall: rag(s.rag.overall) }) : t("status.report.rationaleOptionalHint")}
       >
         <Textarea id={ids.rationale} rows={3} value={form.rationale} onChange={(e) => set("rationale", e.target.value)} aria-invalid={error === "rationale"} />
       </Field>
       <Field
         id={ids.eac}
         label={t("status.report.eacLabel")}
-        hint={t("status.report.eacHint", { budget: money(s.approvedBudget), actual: money(s.actualCost), suggested: money(s.suggestedEac) })}
       >
         <Input
           id={ids.eac}
@@ -144,19 +130,13 @@ export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCan
           className="h-control max-w-60 tabular-nums"
         />
       </Field>
-      <p className={eac > s.approvedBudget ? "text-body text-danger" : "text-body text-ink-secondary"}>
-        {eac > s.approvedBudget
-          ? t("status.report.eacOver", { amount: money(eac - s.approvedBudget) })
-          : t("status.report.eacWithin", { ratio: formatPercent(s.approvedBudget ? eac / s.approvedBudget : 0, "ratio", locale, 0) })}
-      </p>
+      {eac > s.approvedBudget && <p className="text-body text-danger">{t("status.report.eacOver", { amount: money(eac - s.approvedBudget) })}</p>}
 
       {error && (
         <p role="alert" className="text-body text-danger">
           {error === "failed" ? t("status.report.failed") : t(`status.report.error.${error}`)}
         </p>
       )}
-      <p className="text-caption text-ink-secondary">{t("status.report.publishNote")}</p>
-      <p className="text-caption text-muted-foreground">{t("status.report.demoNote")}</p>
       <div className="flex flex-wrap justify-end gap-2 border-t pt-4 [&_button]:h-control @max-lg:[&_button]:w-full">
         <Button variant="ghost" onClick={onCancel}>
           {t("status.report.cancel")}
@@ -164,19 +144,29 @@ export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCan
         <Button variant="outline" onClick={() => save("DRAFT")}>
           {t("status.report.saveDraft")}
         </Button>
-        <Button onClick={() => save("PUBLISHED")}>{t("status.report.publish")}</Button>
+        <Button onClick={askPublish}>{t("status.report.publish")}</Button>
       </div>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={t("status.report.publish")}
+        description={t("status.report.publishNote")}
+        confirmLabel={t("status.report.publish")}
+        onConfirm={() => {
+          setConfirming(false);
+          save("PUBLISHED");
+        }}
+      />
     </section>
   );
 }
 
-function Field({ id, label, required = false, hint, children }: { id: string; label: string; required?: boolean; hint?: string; children: ReactNode }) {
+function Field({ id, label, required = false, children }: { id: string; label: string; required?: boolean; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-body font-medium">
         {label}
         {required && <span className="text-danger"> *</span>}
-        {hint && <span className="ml-1 font-normal text-ink-secondary">{hint}</span>}
       </label>
       {children}
     </div>

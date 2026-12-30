@@ -1,13 +1,23 @@
 import type { vi } from "@/i18n/messages";
 import {
-  BriefcaseBusiness,
-  ClipboardCheck,
-  FolderKanban,
+  ArrowLeftRight,
+  Banknote,
+  ChartGantt,
+  ChartPie,
+  CircleDollarSign,
+  ClipboardList,
+  Gauge,
   Inbox,
+  Landmark,
+  Layers,
+  LayoutList,
   ListChecks,
-  Settings,
+  Network,
+  ReceiptText,
+  ShieldAlert,
+  UserCheck,
+  UserRoundPlus,
   UsersRound,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { Me } from "@/lib/me";
@@ -16,79 +26,62 @@ import { can } from "@/lib/permissions";
 export interface NavItem {
   label: keyof typeof vi.nav;
   href: string;
-  permission?: string;
+  permission: string;
+  icon: LucideIcon;
 }
 
 export interface NavGroup {
-  label: keyof typeof vi.nav;
-  icon: LucideIcon;
+  // The first group holds the daily entries and needs no heading.
+  label?: keyof typeof vi.nav;
   items: NavItem[];
 }
 
-// Items without a permission are visible placeholders until their page and API contract are ready.
 export const NAV_GROUPS: NavGroup[] = [
   {
-    label: "tasks",
-    icon: ListChecks,
-    items: [{ label: "myActions", href: "/", permission: "ppm.access" }],
-  },
-  {
-    label: "demand",
-    icon: Inbox,
-    items: [{ label: "inbox", href: "/demands", permission: "demand.read" }],
+    items: [
+      { label: "myActions", href: "/", permission: "ppm.access", icon: ListChecks },
+      { label: "inbox", href: "/demands", permission: "demand.read", icon: Inbox },
+    ],
   },
   {
     label: "approvals",
-    icon: ClipboardCheck,
     items: [
-      { label: "architecture", href: "/approvals/architecture", permission: "architecture.review" },
-      { label: "owner", href: "/approvals/owner", permission: "owner.approve" },
-      { label: "financeReview", href: "/approvals/finance", permission: "finance.review" },
-      { label: "board", href: "/approvals/board", permission: "board.decide" },
+      { label: "architecture", href: "/approvals/architecture", permission: "architecture.review", icon: Network },
+      { label: "owner", href: "/approvals/owner", permission: "owner.approve", icon: UserCheck },
+      { label: "financeReview", href: "/approvals/finance", permission: "finance.review", icon: ReceiptText },
+      { label: "board", href: "/approvals/board", permission: "board.decide", icon: Landmark },
     ],
   },
   {
     label: "finance",
-    icon: Wallet,
     items: [
-      { label: "funding", href: "/finance/funding", permission: "finance.funding.read" },
-      { label: "budget", href: "/finance/budget", permission: "finance.budget.read" },
+      { label: "funding", href: "/finance/funding", permission: "finance.funding.read", icon: Banknote },
+      { label: "budget", href: "/finance/budget", permission: "finance.budget.read", icon: CircleDollarSign },
     ],
   },
   {
     label: "projects",
-    icon: FolderKanban,
     items: [
-      { label: "projectOverview", href: "/projects", permission: "projects.read" },
-      { label: "plan", href: "/projects/plan", permission: "projects.read" },
-      { label: "resources", href: "/projects/resources", permission: "projects.read" },
-      { label: "risks", href: "/projects/risks", permission: "projects.read" },
-      { label: "status", href: "/projects/status", permission: "projects.read" },
+      { label: "projectOverview", href: "/projects", permission: "projects.read", icon: LayoutList },
+      { label: "plan", href: "/projects/plan", permission: "projects.read", icon: ChartGantt },
+      { label: "resources", href: "/projects/resources", permission: "projects.read", icon: UsersRound },
+      { label: "risks", href: "/projects/risks", permission: "projects.read", icon: ShieldAlert },
+      { label: "status", href: "/projects/status", permission: "projects.read", icon: ClipboardList },
     ],
   },
   {
     label: "staffing",
-    icon: UsersRound,
     items: [
-      { label: "bookings", href: "/resources/bookings", permission: "resources.read" },
-      { label: "resourceDashboard", href: "/resources", permission: "resources.read" },
+      { label: "bookings", href: "/resources/bookings", permission: "resources.read", icon: UserRoundPlus },
+      { label: "resourceDashboard", href: "/resources", permission: "resources.read", icon: Gauge },
     ],
   },
   {
     label: "portfolio",
-    icon: BriefcaseBusiness,
     items: [
-      { label: "portfolioDashboard", href: "/portfolio", permission: "portfolio.read" },
-      { label: "changes", href: "/portfolio/budget-changes", permission: "portfolio.read" },
-      { label: "analytics", href: "/portfolio/analytics", permission: "portfolio.read" },
-    ],
-  },
-  {
-    label: "admin",
-    icon: Settings,
-    items: [
-      { label: "importData", href: "/admin/import" },
-      { label: "roles", href: "/admin/roles" },
+      { label: "portfolioDashboard", href: "/portfolio", permission: "portfolio.read", icon: Layers },
+      { label: "changes", href: "/portfolio/budget-changes", permission: "portfolio.read", icon: ArrowLeftRight },
+      { label: "analytics", href: "/portfolio/analytics", permission: "portfolio.read", icon: ChartPie },
     ],
   },
 ];
@@ -96,7 +89,14 @@ export const NAV_GROUPS: NavGroup[] = [
 export const NAV_ITEMS = NAV_GROUPS.flatMap(({ items }) => items);
 
 export function getMenu(me: Me | undefined): NavItem[] {
-  return NAV_ITEMS.filter(({ permission }) => permission && can(me, permission));
+  return NAV_ITEMS.filter(({ permission }) => can(me, permission));
+}
+
+// Groups with nothing to open are left out, so a heading never stands alone.
+export function getMenuGroups(me: Me | undefined): NavGroup[] {
+  const menu = getMenu(me);
+  return NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => menu.includes(item)) }))
+    .filter(({ items }) => items.length > 0);
 }
 
 export function getActiveItem(items: NavItem[], pathname: string): NavItem | undefined {

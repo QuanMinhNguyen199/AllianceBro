@@ -4,6 +4,7 @@ import { groups, rates, exampleQuote, deliveryQuote } from "../plan-demo";
 import { replaceItem, type Resource, type StepProps } from "../plan";
 import { Collection } from "./collection";
 import { ProjectPicker } from "./projects";
+import { noOrphan } from "@/lib/no-orphan";
 
 export function Resources({ data, plan, locked, update }: StepProps) {
   const t = useTranslations("businessCases");
@@ -19,7 +20,8 @@ export function Resources({ data, plan, locked, update }: StepProps) {
       tools={<ProjectPicker projects={plan.projects} value={project} select={select} />}
       rows={rows}
       columns={[
-        { id: "role", header: t("role"), cell: (r) => <>{r.role}<p className="text-muted-foreground">{r.group}</p></> },
+        { id: "role", header: t("role"), cell: (r) => r.role },
+        { id: "group", header: t("group"), cell: (r) => <div className="min-w-28 whitespace-normal">{noOrphan(r.group)}</div> },
         { id: "rate", header: t("location"), cell: (r) => r.rate },
         { id: "effort", header: t("effort"), cell: (r) => format.number(+r.effort) },
         { id: "price", header: t("rate"), cell: (r) => {
@@ -44,7 +46,7 @@ export function Resources({ data, plan, locked, update }: StepProps) {
       onSave={(r) => update({ resources: replaceItem(plan.resources, { ...r, amount: undefined }) })}
       onDelete={(r) => update({ resources: plan.resources.filter((item) => item.id !== r.id) })}>
       <p className="text-right font-semibold">{t("deliveryTotal")} · {total === undefined ? "—" : rateLabel(total)}</p>
-      <p className="text-sm text-muted-foreground">{t(project ? "resourceNote" : "needProjects")}</p>
+      {!project && <p role="status" className="text-sm text-warning">{t("needProjects")}</p>}
     </Collection>
   );
 }

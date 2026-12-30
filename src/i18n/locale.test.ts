@@ -28,6 +28,7 @@ describe("PPM locale", () => {
 
   it("labels every sidebar group and entry in both languages", () => {
     for (const { label } of [...NAV_GROUPS, ...NAV_ITEMS]) {
+      if (!label) continue;
       expect(vi.nav[label].trim()).toBeTruthy();
       expect(en.nav[label].trim()).toBeTruthy();
     }

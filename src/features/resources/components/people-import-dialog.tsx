@@ -52,11 +52,10 @@ export function PeopleImportDialog({ imports, onImport, onClose }: PeopleImportD
       <DialogContent className="max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto wrap-anywhere sm:max-w-2xl sm:p-6 [&_section_button]:h-control [&_section_a]:h-control">
         <DialogHeader className="pr-6 text-left">
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("hint")}</DialogDescription>
+          <DialogDescription className="sr-only">{t("hint")}</DialogDescription>
         </DialogHeader>
 
         <Step title={t("step1")}>
-          <p className="text-caption text-ink-secondary">{t("step1Hint")}</p>
           <div>
             <Button asChild variant="outline">
               <a href={peopleTemplate} download>
@@ -80,7 +79,7 @@ export function PeopleImportDialog({ imports, onImport, onClose }: PeopleImportD
             aria-invalid={!!problem}
             className="h-control"
           />
-          {file && <p className="text-caption text-ink-secondary">{t("fileInfo", { name: file.name, size: formatNumber(file.size / 1024, locale, 0) })}</p>}
+          {file && <p className="text-sm text-ink-secondary">{t("fileInfo", { name: file.name, size: formatNumber(file.size / 1024, locale, 0) })}</p>}
           {problem && (
             <p role="alert" className="text-body text-danger">
               {t(`fileProblem.${problem}`)}
@@ -125,7 +124,6 @@ export function PeopleImportDialog({ imports, onImport, onClose }: PeopleImportD
               </Table>
               {report.errors.length > 0 && <Issues title={t("errorsTitle")} items={report.errors.map(issue)} className="text-danger" />}
               {report.warnings.length > 0 && <Issues title={t("warningsTitle")} items={report.warnings.map(issue)} className="text-ink-secondary" />}
-              <p className="text-caption text-ink-secondary">{t("sampleNote")}</p>
             </>
           )}
         </Step>
@@ -148,7 +146,7 @@ export function PeopleImportDialog({ imports, onImport, onClose }: PeopleImportD
           {imports.length === 0 ? (
             <p className="text-ink-secondary">{t("historyEmpty")}</p>
           ) : (
-            <ul className="flex flex-col gap-1 text-caption text-ink-secondary">
+            <ul className="flex flex-col gap-1 text-sm text-ink-secondary">
               {imports.slice(0, 5).map((r) => (
                 <li key={r.id}>{t("historyLine", { date: formatDateTime(r.at, locale), name: r.fileName, by: r.by, created: r.created, updated: r.updated })}</li>
               ))}
@@ -156,7 +154,6 @@ export function PeopleImportDialog({ imports, onImport, onClose }: PeopleImportD
           )}
         </section>
 
-        <p className="text-caption text-muted-foreground">{t("demoNote")}</p>
         <div>
           <Button className="float-right h-control" variant="outline" onClick={onClose}>
             {t("close")}

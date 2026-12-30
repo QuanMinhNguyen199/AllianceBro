@@ -1,8 +1,5 @@
-import { CaseScreen } from "@/features/business-cases/case-screen";
-import { buildDemoDemands } from "@/features/demands/demo";
-import { optionalEnv } from "@/lib/env";
+import Classic from "@/classic/app/business-cases/new/page";
+import { versioned } from "@/ui-version/server";
+import Modern from "./screen";
 
-export default function NewCasePage() {
-  const demo = optionalEnv("PPM_API_MOCK") === "1";
-  return <CaseScreen edit initial={demo ? buildDemoDemands() : null} />;
-}
+export default versioned(Classic, Modern);

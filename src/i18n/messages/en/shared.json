@@ -16,7 +16,6 @@
   "loading": "Loading data…",
   "emptyTitle": "No data yet",
   "noResultsTitle": "No matching results",
-  "noResultsHint": "Try changing or clearing the filters.",
   "errorTitle": "Unable to load data",
   "errorMessage": "Something went wrong. Please try again.",
   "requestId": "Request ID: {id}",
@@ -33,5 +32,6 @@
   "confirm": "Confirm",
   "cancel": "Cancel",
   "processing": "Processing…",
-  "reason": "Reason"
+  "reason": "Reason",
+  "hasNew": "New items"
 }

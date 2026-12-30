@@ -33,7 +33,7 @@ export function Intake({ data, errors = [], onChange, architectureEditor }: Prop
     const props = {
       id: key, value: data[key], disabled: !onChange, required: key !== "result",
       "aria-invalid": invalid, "aria-describedby": invalid ? key + "-error" : undefined,
-      className: "w-full min-w-0 bg-muted border-transparent shadow-none h-control data-[size=default]:h-control disabled:opacity-100",
+      className: "w-full min-w-0 bg-card shadow-none h-control data-[size=default]:h-control disabled:border-transparent disabled:bg-muted disabled:opacity-100",
     };
     const set = (value: string) => onChange?.({ ...data, [key]: value });
     return (
@@ -42,15 +42,15 @@ export function Intake({ data, errors = [], onChange, architectureEditor }: Prop
           {t(key)}{props.required && <span aria-hidden> *</span>}
         </label>
         {key === "name" ? (
-          <Input {...props} placeholder={t("text")} onChange={(event) => set(event.target.value)} />
+          <Input {...props} onChange={(event) => set(event.target.value)} />
         ) : key === "objective" ? (
-          <Textarea {...props} className={props.className + " min-h-24"} placeholder={t("text")} onChange={(event) => set(event.target.value)} />
+          <Textarea {...props} className={props.className + " min-h-24"} onChange={(event) => set(event.target.value)} />
         ) : (
           <Select value={data[key]} disabled={!onChange} required={props.required}
             onValueChange={(value) => set(value === "-" ? "" : value)}>
             <SelectTrigger id={key} aria-required={props.required} aria-invalid={invalid}
               aria-describedby={props["aria-describedby"]} className={props.className}>
-              <SelectValue placeholder={t(key === "owner" || key === "sponsor" ? "person" : key === "result" ? "keyResult" : "select")} />
+              <SelectValue placeholder={t("select")} />
             </SelectTrigger>
             <SelectContent position="popper">
               {key === "result" && <SelectItem value="-">{t("none")}</SelectItem>}
@@ -75,8 +75,8 @@ export function Intake({ data, errors = [], onChange, architectureEditor }: Prop
           {field("sponsor")}
           <div className="space-y-1.5">
             <label htmlFor="unit" className="block text-sm font-medium">{t("unit")}</label>
-            <Input id="unit" className="h-control border-transparent bg-workspace shadow-none" readOnly
-              value={units[data.owner] ?? ""} placeholder={t("auto")} />
+            <Input id="unit" className="h-control border-transparent bg-muted shadow-none" readOnly
+              value={units[data.owner] ?? ""} />
           </div>
           {field("domain")}
         </div>
@@ -88,7 +88,6 @@ export function Intake({ data, errors = [], onChange, architectureEditor }: Prop
         {field("result")}
         {field("currency")}
         {field("accounting")}
-        <p className="text-sm text-muted-foreground">{t("note")}</p>
       </section>
       {(!onChange || architectureEditor) && (
         <div className="min-w-0 lg:col-span-2">

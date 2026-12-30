@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { panel } from "./review-components";
 import type { ReviewRequest } from "./review-queue";
 import { gateDetails } from "./gate-details";
+import { StatCard, StatStrip } from "@/components/shared/display/stat-card";
 
 const groups = ["project", "costs", "benefits"] as const;
 
@@ -17,8 +18,7 @@ export function GateFinancials({ item, checks, boardReviewer }: { boardReviewer?
   const fmt = useFormatter();
   const { totals, resources, financialLines, stale, summaryOnly, currency, mock } = gateDetails(item, !!checks);
   const board = boardReviewer !== undefined;
-  const count = checks?.filter(check => check.ok).length;
-  const passed = count === checks?.length;
+  const passed = checks?.every(check => check.ok) ?? true;
   const QualityIcon = passed ? Check : TriangleAlert;
   const money = (amount?: number, unit = currency) =>
     amount == null || !Number.isFinite(amount) ? "—" : fmt.number(amount) + " " + unit;
@@ -52,7 +52,7 @@ export function GateFinancials({ item, checks, boardReviewer }: { boardReviewer?
   };
   if (!totals && (mock || board || (checks && item.financeDecision && !item.plan.projects.length))) return <p className={panel}>{t("ownerOnly")}</p>;
   return <>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <StatStrip className="[&>*]:flex-[1_1_30%] min-[1700px]:[&>*]:flex-[1_1_10rem]">
       {([
         ["NPV", money(totals?.npv)],
         [stale ? t("rerunCost") : b("project"), money(totals?.project)],
@@ -60,21 +60,18 @@ export function GateFinancials({ item, checks, boardReviewer }: { boardReviewer?
         [board || checks ? b("benefits") : t("benefitHorizon"), money(totals?.benefits)],
         [b("payback"), totals?.months == null ? "—" : t("months", { count: totals.months })],
       ] as const).map(([label, value], index) => (
-        <div className="min-w-0 rounded-lg border bg-card px-4 py-3" key={label}>
-          <p className={index === 1 && stale ? "text-sm text-danger" : "text-sm text-muted-foreground"}>{label}</p>
-          <strong className={"mt-1 block wrap-anywhere " + (index === 0 && totals && totals.npv < 0 ? "text-danger" : "")}>{value}</strong>
-        </div>
+        <StatCard key={label} label={label} value={value}
+          className={(index === 1 && stale ? "[&_dt]:text-danger " : "") + (index === 0 && totals && totals.npv < 0 ? "[&_dd]:text-danger" : "")} />
       ))}
-    </div>
+    </StatStrip>
     <Tabs defaultValue={board ? "trail" : checks ? "quality" : "project"} className={"min-w-0 rounded-lg border bg-card p-3 " + (checks && !passed ? "has-[[data-quality][data-state=active]]:border-warning-border has-[[data-quality][data-state=active]]:bg-warning-subtle" : "")}>
       <TabsList variant="line" className={checks ? "w-full flex-wrap justify-start gap-1 group-data-horizontal/tabs:h-auto" : "w-full justify-start overflow-x-auto"}>
         {board && <TabsTrigger className="flex-none px-4" value="trail">{t("trail")}</TabsTrigger>}
         {checks && <>
           <TabsTrigger className="h-9 flex-none rounded-md border px-3 after:hidden data-active:border-border data-active:text-primary" value="quality">
             <QualityIcon aria-hidden className={passed ? "text-success" : "text-warning"} />
-            {t("qualityTab")} {count}/{checks.length}
+            {t("qualityTab")}
           </TabsTrigger>
-          <span aria-hidden className="ml-2 border-l pl-3 pr-1 text-sm text-muted-foreground max-md:ml-0 max-md:w-full max-md:border-0 max-md:pl-3">{t("detailGroup")}</span>
         </>}
         {groups.map(key => <TabsTrigger key={key} value={key}
           className={checks ? "h-9 flex-none rounded-md border px-3 after:hidden data-active:border-border data-active:text-primary" : "flex-none rounded-full border px-5 after:hidden data-active:border-border data-active:text-primary"}>{b(key)}</TabsTrigger>)}

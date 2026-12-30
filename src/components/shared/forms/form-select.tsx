@@ -31,7 +31,7 @@ export function FormSelect({ id, name, value, onValueChange, options, placeholde
     <Select name={name} value={value} disabled={!options.length && !value}
       onValueChange={next => onValueChange(next === clearKey ? "" : next)}>
       <SelectTrigger id={id} aria-label={ariaLabel} aria-required={required}
-        className={cn("w-full min-w-0 cursor-pointer gap-2 bg-muted px-3 shadow-none hover:border-primary/40 data-[size=default]:h-control data-[state=open]:border-ring data-[state=open]:ring-3 data-[state=open]:ring-ring/20 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate", className)}>
+        className={cn("w-full min-w-0 cursor-pointer gap-2 bg-card px-3 shadow-none hover:border-primary/40 data-[size=default]:h-control data-[state=open]:border-ring data-[state=open]:ring-3 data-[state=open]:ring-ring/20 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate", className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent position="popper" align="start" collisionPadding={10} sideOffset={2}

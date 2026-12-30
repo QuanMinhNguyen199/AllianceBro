@@ -22,6 +22,7 @@
   "retrying": "Retrying…",
   "search": "Search…",
   "clearSelection": "Clear selection",
+  "moreActions": "More actions",
   "clearFilters": "Clear filters",
   "pagination": "Pagination",
   "jumpToPage": "Jump to page {page}",
@@ -31,7 +32,27 @@
   "range": "{from}–{to} of {total}",
   "confirm": "Confirm",
   "cancel": "Cancel",
+  "close": "Close",
   "processing": "Processing…",
   "reason": "Reason",
-  "hasNew": "New items"
+  "hasNew": "New items",
+  "chooseDecision": "Select a decision to continue.",
+  "confirmDecision": "Submit decision",
+  "health": {
+    "RED": "Needs action",
+    "AMBER": "Needs watching",
+    "GREEN": "On track",
+    "NONE": "Not reported",
+    "group": {
+      "RED": "{count, plural, one {# project needs action} other {# projects need action}}",
+      "AMBER": "{count, plural, one {# project to watch} other {# projects to watch}}"
+    },
+    "cause": {
+      "schedule": "Schedule",
+      "budget": "Budget",
+      "scope": "Scope",
+      "risk": "Risks",
+      "resource": "Resources"
+    }
+  }
 }

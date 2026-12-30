@@ -1,5 +1,5 @@
+import { Skeleton } from "@mantine/core";
 import { useTranslations } from "next-intl";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 interface LoadingStateProps {
@@ -15,9 +15,9 @@ export function LoadingState({ variant = "table", rows = 5, className }: Loading
     <div role="status" aria-live="polite" className={cn("flex flex-col gap-2", className)}>
       <span className="sr-only">{t("shared.loading")}</span>
       {variant === "table" ? (
-        Array.from({ length: rows }, (_, i) => <Skeleton key={i} className="h-table-row w-full" />)
+        Array.from({ length: rows }, (_, i) => <Skeleton key={i} h="var(--table-row-height)" />)
       ) : (
-        <Skeleton className="h-40 w-full" />
+        <Skeleton h={160} />
       )}
     </div>
   );

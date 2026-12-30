@@ -1,8 +1,8 @@
 import { useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Select } from "@mantine/core";
 import { ConfirmDialog } from "@/components/shared/feedback/confirm-dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Step } from "./plan";
 import { versionUrl, type CaseVersion } from "./versions";
 
@@ -30,23 +30,21 @@ export function VersionPicker({ versions, code, revision, step, dirty, editable 
 
   return (
     <>
-      <Select value={String(revision)} disabled={pending} onValueChange={value => {
+      <Select
+        aria-label={t("chooseVersion")}
+        className="max-w-full"
+        classNames={{ input: "text-foreground" }}
+        data={versions.map(({ revision: number, status }, index) => ({ value: String(number), label: `V${number} · ${d(status)}${index === 0 && " (" + t("latest") + ")"}` }))}
+        value={String(revision)}
+        onChange={value => {
+          if (!value) return;
         const target = versions.find(v => v.revision === Number(value));
         if (!target || target.revision === revision) return;
         if (dirty) setRequested(target);
         else open(target);
-      }}>
-        <SelectTrigger aria-label={t("chooseVersion")} className="max-w-full bg-card text-foreground shadow-none">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent position="popper" align="start">
-          {versions.map(({ revision: number, status }, index) => (
-            <SelectItem key={number} value={String(number)}>
-              V{number} · {d(status)}{index === 0 && " (" + t("latest") + ")"}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      }}
+        disabled={pending}
+      />
       {pending && <span role="status">{t("openingVersion")}</span>}
       <ConfirmDialog open={!!requested} onOpenChange={value => { if (!value) setRequested(undefined); }}
         title={t("discard")} description={t("switchWarning", { version: requested?.revision ?? revision })}

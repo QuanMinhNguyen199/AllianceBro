@@ -6,6 +6,7 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: { optimizePackageImports: ["@mantine/core", "@mantine/hooks"] },
   async headers() {
     return [
       {

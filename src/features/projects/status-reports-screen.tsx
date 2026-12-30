@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { Button, Table, TextInput } from "@mantine/core";
 import { ArrowDown, ArrowUp, Check, FilePenLine, Minus, Plus, TriangleAlert, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table/data-table";
 import { Pagination } from "@/components/shared/data-table/pagination";
-import { StatusBadge } from "@/components/shared/display/status-badge";
+import { HealthBadge } from "@/components/shared/display/health-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { PageTabs } from "@/components/page-tabs";
 import { EMPTY_VALUE, formatDate, formatMoney, formatNumber, formatPercent } from "@/lib/formatters";
+import { healthLevels } from "@/lib/health";
 import { cn } from "@/lib/utils";
 import type { ProjectSummary, Rag } from "./model";
 import {
@@ -22,7 +22,7 @@ import {
   type RagChange,
   type ReportHistoryRow,
 } from "./status-model";
-import { ragTone } from "./tones";
+import { ProjectName } from "./components/project-name";
 import { ProjectHeader } from "./components/project-header";
 import { BudgetChangeButton, type BudgetChangeAccess } from "./components/budget-change-button";
 import { StatusReportFormCard } from "./components/status-report-form-card";
@@ -33,7 +33,7 @@ import { StatCard, StatStrip } from "@/components/shared/display/stat-card";
 const PAGE_SIZE = 10;
 
 const reportTable = cn(
-  "tabular-nums [&_tr>*]:px-3 [&_th]:whitespace-normal [&_td]:py-2.5 [&_td]:wrap-anywhere",
+  "tabular-nums [&_tr>*]:px-3 [&_th]:whitespace-normal [&_td]:wrap-break-word",
   "[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-10",
   "[&_tr>*:first-child]:w-44 [&_tr>*:first-child]:min-w-32 @max-lg:[&_tr>*:first-child]:w-28 @max-lg:[&_tr>*:first-child]:min-w-28",
   "[&_th:first-child]:bg-card [&_td:first-child]:bg-card [&_tr:hover>td:first-child]:bg-row-hover",
@@ -117,13 +117,17 @@ export function StatusReports({ projects, selected, onSelect, data, writes, budg
           actions={
             <>
               {budgetChange && (
-                <div className="[&_button]:h-control [&_button]:bg-card [&_span]:rounded-lg [&_span]:border [&_span]:bg-card [&_span]:px-3 [&_span]:py-2">
+                <div className="[&_button]:h-control [&_button]:bg-card [&>div>span]:rounded-lg [&>div>span]:border [&>div>span]:bg-card [&>div>span]:px-3 [&>div>span]:py-2">
                   <BudgetChangeButton access={budgetChange} />
                 </div>
               )}
               {writes && (
-                <Button variant={formOpen ? "outline" : "default"} className="h-control px-4" onClick={toggleForm}>
-                  {formOpen ? <X aria-hidden /> : writes.draft ? <FilePenLine aria-hidden /> : <Plus aria-hidden />}
+                <Button
+                  variant={formOpen ? "default" : "filled"}
+                  onClick={toggleForm}
+                  size="md"
+                  leftSection={formOpen ? <X aria-hidden /> : writes.draft ? <FilePenLine aria-hidden /> : <Plus aria-hidden />}
+                >
                   {formOpen ? t("report.closeForm") : writes.draft ? t("report.continueDraft") : t("report.newReport")}
                 </Button>
               )}
@@ -192,7 +196,7 @@ function OverviewTab({ data }: { data: ProjectStatus }) {
                 <div key={d} className="flex min-w-fit flex-[1_1_10rem] flex-col gap-1.5 bg-card px-4 py-3">
                   <dt className="text-sm whitespace-nowrap text-muted-foreground">{t(`dimension.${d}`)}</dt>
                   <dd className="flex items-center gap-2 whitespace-nowrap">
-                    <StatusBadge label={rag ? t(`rag.${rag}`) : t("status.notAssessed")} tone={rag ? ragTone[rag] : "neutral"} />
+                    {rag ? <HealthBadge health={rag} /> : t("status.notAssessed")}
                     <ChangeMark change={latest.change[d]} label={t(`status.change.${latest.change[d]}`)} />
                   </dd>
                 </div>
@@ -201,6 +205,20 @@ function OverviewTab({ data }: { data: ProjectStatus }) {
           </dl>
 
           <div className="grid gap-4 @min-[58rem]:grid-cols-3">
+            <Section title={t("status.attentionTitle")}>
+              {latest.attention.length === 0 ? (
+                <p className="text-body text-ink-secondary">{t("status.attentionEmpty")}</p>
+              ) : (
+                <ul className="flex flex-col gap-2 text-body">
+                  {latest.attention.map((a, i) => (
+                    <li key={i} className="flex flex-col gap-0.5">
+                      <span className="font-medium">{t(`overview.alert.${a.kind}`)}</span>
+                      <span className="text-ink-secondary">{a.message}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
             <Section title={t("status.progressTitle")}>
               <Bar label={t("status.planned", { value: pct(latest.progress.planned) })} value={latest.progress.planned} className="bg-muted-foreground" />
               <Bar label={t("status.actual", { value: pct(latest.progress.actual) })} value={latest.progress.actual} className="bg-primary" />
@@ -223,20 +241,6 @@ function OverviewTab({ data }: { data: ProjectStatus }) {
                 </dd>
               </dl>
             </Section>
-            <Section title={t("status.attentionTitle")}>
-              {latest.attention.length === 0 ? (
-                <p className="text-body text-ink-secondary">{t("status.attentionEmpty")}</p>
-              ) : (
-                <ul className="flex flex-col gap-2 text-body">
-                  {latest.attention.map((a, i) => (
-                    <li key={i} className="flex flex-col gap-0.5">
-                      <span className="font-medium">{t(`overview.alert.${a.kind}`)}</span>
-                      <span className="text-ink-secondary">{a.message}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Section>
           </div>
 
           <Section>
@@ -253,54 +257,56 @@ function OverviewTab({ data }: { data: ProjectStatus }) {
   );
 }
 
+// A long history scrolls sideways; start at the newest report.
+const showLatest = (frame: HTMLElement | null) => { if (frame) frame.scrollLeft = frame.scrollWidth; };
+
 function HistoryTab({ history }: { history: ReportHistoryRow[] }) {
   const t = useTranslations("projects");
   const locale = useLocale();
+  const health = useTranslations("shared.health");
   const periodLabel = usePeriodLabel();
   const [page, setPage] = useState(1);
   const rows = [...history].sort((a, b) => b.reportedAt.localeCompare(a.reportedAt));
-  // Heatmap: up to 12 published reports, oldest on the left.
-  const trend = rows.filter((r) => !r.draft).slice(0, 12).reverse();
-  const rag = (value: Rag | null) => (value ? <StatusBadge label={t(`rag.${value}`)} tone={ragTone[value]} /> : EMPTY_VALUE);
+  // Every published report, oldest on the left; the table below then only needs the overall status.
+  const trend = rows.filter((r) => !r.draft).reverse();
+  const rag = (value: Rag | null) => (value ? <HealthBadge health={value} /> : EMPTY_VALUE);
 
   const columns: DataTableColumn<ReportHistoryRow>[] = [
     { id: "period", header: t("status.colPeriod"), cell: (r) => (r.draft ? t("status.draftSuffix", { period: periodLabel(r.period) }) : periodLabel(r.period)) },
+    { id: "overall", header: t("dimension.overall"), className: "whitespace-nowrap", cell: (r) => rag(r.rag.overall) },
     { id: "date", header: t("status.colDate"), className: "whitespace-nowrap", cell: (r) => formatDate(r.reportedAt, locale) },
-    ...ragDimensions.map(
-      (d): DataTableColumn<ReportHistoryRow> => ({ id: d, header: t(`dimension.${d}`), align: "center", cell: (r) => rag(r.rag[d]) }),
-    ),
-    { id: "narrative", header: t("status.colNarrative"), className: "min-w-44", cell: (r) => r.narrative },
+    { id: "narrative", header: t("status.colNarrative"), className: "w-full min-w-44", cell: (r) => r.narrative },
   ];
 
   return (
     <div className="flex flex-col gap-4">
       {trend.length > 0 && (
         <Section title={t("status.trendTitle")}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-caption [&_th:first-child]:sticky [&_th:first-child]:left-0 [&_th:first-child]:bg-card">
+          <div ref={showLatest} className="relative overflow-x-auto">
+            <Table withRowBorders={false} highlightOnHover={false} className="w-full text-caption [&_tr]:border-0 [&_th:first-child]:sticky [&_th:first-child]:left-0 [&_th:first-child]:bg-card">
               <caption className="sr-only">{t("status.trendTitle")}</caption>
-              <thead>
-                <tr>
-                  <th className="w-32 pr-3 text-left font-medium text-ink-secondary" />
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th className="w-32 pr-3 text-left font-medium text-ink-secondary" />
                   {trend.map((r) => (
-                    <th key={r.id} className="px-2 pb-2 font-medium whitespace-nowrap text-ink-secondary">
+                    <Table.Th key={r.id} className="h-auto px-2 pb-2 text-center text-ink-secondary">
                       {periodLabel(r.period)}
-                    </th>
+                    </Table.Th>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {ragDimensions.map((d) => (
-                  <tr key={d}>
-                    <th scope="row" className="pr-3 text-left font-medium whitespace-nowrap">
+                  <Table.Tr key={d}>
+                    <Table.Th scope="row" className="h-auto py-0 pr-3 pl-0">
                       {t(`dimension.${d}`)}
-                    </th>
+                    </Table.Th>
                     {trend.map((r) => {
                       const value = r.rag[d];
                       const Icon = RAG_ICON[value ?? "NONE"];
-                      const label = value ? t(`rag.${value}`) : t("status.notAssessed");
+                      const label = value ? health(value) : t("status.notAssessed");
                       return (
-                        <td key={r.id} className="p-0.5">
+                        <Table.Td key={r.id} className="p-0.5">
                           <span
                             title={periodLabel(r.period) + " · " + label}
                             className={cn("flex h-7 min-w-10 items-center justify-center rounded-sm border", RAG_CELL[value ?? "NONE"])}
@@ -308,20 +314,31 @@ function HistoryTab({ history }: { history: ReportHistoryRow[] }) {
                             <Icon className="size-3.5" aria-hidden />
                             <span className="sr-only">{label}</span>
                           </span>
-                        </td>
+                        </Table.Td>
                       );
                     })}
-                  </tr>
+                  </Table.Tr>
                 ))}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           </div>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-secondary">
+            {healthLevels.map((level) => {
+              const Icon = RAG_ICON[level];
+              return (
+                <li key={level} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span className={cn("flex size-4 items-center justify-center rounded-sm border", RAG_CELL[level])}><Icon className="size-3" aria-hidden /></span>
+                  {level === "NONE" ? t("status.notAssessed") : health(level)}
+                </li>
+              );
+            })}
+          </ul>
         </Section>
       )}
 
       <div className="@container min-w-0">
         <DataTable
-          className={cn(reportTable, "[&_table]:min-w-[64rem] [&_tr>*:first-child]:w-32 [&_th]:whitespace-nowrap")}
+          className={cn(reportTable, "[&_table]:min-w-[40rem] [&_tr>*:first-child]:w-32 [&_th]:whitespace-nowrap")}
           caption={t("status.historyTitle")}
           columns={columns}
           rows={rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
@@ -342,21 +359,16 @@ function InvestmentTab({ data, code }: { data: ProjectStatus; code: string }) {
   const { investment } = data;
 
   const projectColumns: DataTableColumn<InvestmentProjectRow>[] = [
-    { id: "code", header: t("overview.colCode"), cell: (r) => r.code },
-    { id: "project", header: t("status.colProject"), cell: (r) => r.name },
+    { id: "project", header: t("status.colProject"), cell: (r) => <ProjectName code={r.code} name={r.name} /> },
+    { id: "health", header: t("overview.colHealth"), cell: (r) => <HealthBadge health={r.health} /> },
     { id: "budget", header: t("status.colBudget"), cell: (r) => money(r.budget), align: "right" },
     { id: "actual", header: t("status.colActual"), cell: (r) => money(r.actual), align: "right" },
     { id: "forecast", header: t("status.colForecast"), cell: (r) => money(r.forecast), align: "right" },
     {
       id: "variance",
       header: t("status.colVariance"),
-      cell: (r) => <span className={r.variance < 0 ? "text-danger" : undefined}>{signed(r.variance)}</span>,
+      cell: (r) => <span className={cn("whitespace-nowrap!", r.variance < 0 && "text-danger")}>{signed(r.variance)}</span>,
       align: "right",
-    },
-    {
-      id: "health",
-      header: t("status.colLatestStatus"),
-      cell: (r) => (r.health ? <StatusBadge label={t(`rag.${r.health}`)} tone={ragTone[r.health]} /> : <StatusBadge label={t("rag.NONE")} />),
     },
   ];
 
@@ -373,7 +385,7 @@ function InvestmentTab({ data, code }: { data: ProjectStatus; code: string }) {
     {
       id: "variance",
       header: t("status.colVariance"),
-      cell: (r) => <span className={r.variance < 0 ? "text-danger" : undefined}>{signed(r.variance)}</span>,
+      cell: (r) => <span className={cn("whitespace-nowrap!", r.variance < 0 && "text-danger")}>{signed(r.variance)}</span>,
       align: "right",
     },
   ];
@@ -387,7 +399,7 @@ function InvestmentTab({ data, code }: { data: ProjectStatus; code: string }) {
           <StatCard label={t("status.fundingOpen")} value={money(investment.notAllocated)} />
         </StatStrip>
         <DataTable
-          className={cn(reportTable, "[&_table]:min-w-[52rem]")}
+          className={cn(reportTable, "[&_table]:min-w-[52rem] [&_tr>*:first-child]:min-w-44 @max-lg:[&_tr>*:first-child]:w-44 @max-lg:[&_tr>*:first-child]:min-w-44")}
           caption={t("status.fundingTitle")}
           columns={projectColumns}
           rows={investment.projects}
@@ -448,41 +460,42 @@ function BenefitsTab({ benefits, onSave, closed }: { benefits: BenefitKpi[]; onS
         <span className="font-medium">{r.name}</span>
       ),
     },
-    { id: "measured", header: t("colMeasured"), cell: (r) => (r.measuredAt ? formatDate(r.measuredAt, locale) : t("notMeasured")) },
-    { id: "target", header: t("colTarget"), cell: (r) => value(r.target, r.unit), align: "right" },
-    {
-      id: "actual",
-      header: t("colActual"),
-      cell: (r) =>
-        editable ? (
-          <Input
-            value={draftOf(r).actual}
-            onChange={(e) => edit(r, { actual: e.target.value })}
-            inputMode="decimal"
-            aria-label={t("report.benefitActualLabel", { name: r.name })}
-            className="h-control w-28 text-right tabular-nums"
-          />
-        ) : (
-          value(r.actual, r.unit)
-        ),
-      align: "right",
-    },
     {
       id: "achieved",
       header: t("colAchieved"),
       cell: (r) => (r.achievedRatio === null ? EMPTY_VALUE : formatPercent(r.achievedRatio, "ratio", locale, 0)),
       align: "right",
     },
+    { id: "target", header: t("colTarget"), cell: (r) => value(r.target, r.unit), align: "right" },
+    {
+      id: "actual",
+      header: t("colActual"),
+      cell: (r) =>
+        editable ? (
+          <TextInput
+            value={draftOf(r).actual}
+            onChange={(e) => edit(r, { actual: e.target.value })}
+            inputMode="decimal"
+            aria-label={t("report.benefitActualLabel", { name: r.name })}
+            className="w-28"
+            classNames={{ input: "text-right tabular-nums" }}
+          />
+        ) : (
+          value(r.actual, r.unit)
+        ),
+      align: "right",
+    },
+    { id: "measured", header: t("colMeasured"), cell: (r) => (r.measuredAt ? formatDate(r.measuredAt, locale) : t("notMeasured")) },
     {
       id: "note",
       header: t("colNote"),
       cell: (r) =>
         editable ? (
-          <Input
+          <TextInput
             value={draftOf(r).note}
             onChange={(e) => edit(r, { note: e.target.value })}
             aria-label={t("report.benefitNoteLabel", { name: r.name })}
-            className="h-control min-w-40"
+            className="min-w-40"
           />
         ) : (
           r.note || EMPTY_VALUE
@@ -495,7 +508,7 @@ function BenefitsTab({ benefits, onSave, closed }: { benefits: BenefitKpi[]; onS
             header: "",
             align: "right" as const,
             cell: (r: BenefitKpi) => (
-              <Button className="h-control" variant="outline" disabled={!changed(r)} onClick={() => save(r)}>
+              <Button variant="default" disabled={!changed(r)} onClick={() => save(r)} size="md">
                 {t("report.benefitSave")}
               </Button>
             ),

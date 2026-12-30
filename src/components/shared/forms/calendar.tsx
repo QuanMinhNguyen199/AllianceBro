@@ -3,6 +3,8 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, Eraser } from "lucide-react";
+import { Button, UnstyledButton } from "@mantine/core";
+import { IconAction } from "@/components/shared/interaction/icon-action";
 import { cn } from "@/lib/utils";
 import { addDays, addMonths, calendarDays, monthKey, type CalendarView, type PickerMode } from "./calendar-dates";
 
@@ -12,9 +14,6 @@ interface Props {
   today: string;
   onSelect: (value: string) => void;
 }
-
-const nav = "grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-primary focus-visible:outline-ring disabled:opacity-30";
-const footer = "flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-accent hover:text-primary disabled:opacity-40";
 
 export function Calendar({ mode, value, today, onSelect }: Props) {
   const t = useTranslations("shared.calendar");
@@ -76,18 +75,18 @@ export function Calendar({ mode, value, today, onSelect }: Props) {
   return (
     <div className="p-3 text-sm tabular-nums">
       <div className="mb-2 flex items-center justify-between">
-        <button type="button" aria-label={t("previous", { view })} className={nav}
+        <IconAction label={t("previous", { view })}
           disabled={!addMonths(cursor, -span)} onClick={() => setCursor(addMonths(cursor, -span))}>
           <ChevronLeft className="size-4" />
-        </button>
-        <button type="button" className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold hover:bg-accent hover:text-primary"
+        </IconAction>
+        <Button variant="subtle" color="gray" rightSection={<ChevronDown className="size-3.5 text-muted-foreground" />}
           onClick={() => move(cursor, days ? "month" : months ? "year" : "month")}>
-          <span aria-live="polite">{heading}</span><ChevronDown className="size-3.5 text-muted-foreground" />
-        </button>
-        <button type="button" aria-label={t("next", { view })} className={nav}
+          <span aria-live="polite">{heading}</span>
+        </Button>
+        <IconAction label={t("next", { view })}
           disabled={!addMonths(cursor, span)} onClick={() => setCursor(addMonths(cursor, span))}>
           <ChevronRight className="size-4" />
-        </button>
+        </IconAction>
       </div>
       {days && (
         <div className="mb-1 grid grid-cols-7 text-center text-xs font-medium leading-8 text-muted-foreground">
@@ -100,28 +99,27 @@ export function Calendar({ mode, value, today, onSelect }: Props) {
           const selected = key === period(value);
           const current = key === period(today);
           return (
-            <button type="button" key={key} tabIndex={key === period(cursor) ? 0 : -1}
+            <UnstyledButton key={key} tabIndex={key === period(cursor) ? 0 : -1}
+              data-autofocus={key === period(cursor) || undefined}
               aria-label={days ? longDate.format(new Date(key)) : undefined}
               aria-current={current ? "date" : undefined} aria-pressed={selected}
               onKeyDown={event => navigate(event, i)} onClick={() => pick(key)}
-              className={cn("relative grid place-items-center rounded-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+              className={cn("relative grid place-items-center rounded-lg text-sm font-medium",
                 days ? "mx-auto aspect-square w-full max-w-9" : "h-12",
                 selected ? "bg-primary text-primary-foreground" : "hover:bg-accent hover:text-primary",
                 !selected && days && key.slice(0, 7) !== cursor.slice(0, 7) && "text-muted-foreground/65",
                 current && !selected && "bg-accent text-primary")}>
               {days ? Number(key.slice(-2)) : months ? monthName(i + 1) : key}
               {current && <span aria-hidden className="absolute bottom-1 size-1 rounded-full bg-current" />}
-            </button>
+            </UnstyledButton>
           );
         })}
       </div>
       <div className="mt-3 flex items-center justify-between border-t pt-2">
-        <button type="button" className={cn(footer, "text-muted-foreground")} disabled={!value} onClick={() => onSelect("")}>
-          <Eraser className="size-4" />{t("clear")}
-        </button>
-        <button type="button" className={cn(footer, "text-primary")} onClick={() => onSelect(mode === "date" ? today : today.slice(0, 7))}>
-          <CalendarCheck className="size-4" />{t(mode === "date" ? "today" : "thisMonth")}
-        </button>
+        <Button variant="subtle" color="gray" leftSection={<Eraser />} disabled={!value} onClick={() => onSelect("")}>{t("clear")}</Button>
+        <Button variant="subtle" leftSection={<CalendarCheck />} onClick={() => onSelect(mode === "date" ? today : today.slice(0, 7))}>
+          {t(mode === "date" ? "today" : "thisMonth")}
+        </Button>
       </div>
     </div>
   );

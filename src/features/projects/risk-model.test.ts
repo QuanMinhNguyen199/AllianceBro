@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterImpacts, filterRaid, riskMatrix, sortRaid, type RaidItem } from "./risk-model";
+import { filterImpacts, filterRaid, riskMatrix, sortImpacts, sortRaid, type RaidItem, type TaskImpact } from "./risk-model";
 
 const item = (over: Partial<RaidItem>): RaidItem => ({
   id: "x",
@@ -72,6 +72,14 @@ describe("filterImpacts", () => {
     expect(filterImpacts(impacts, "3.1")).toHaveLength(1);
     expect(filterImpacts(impacts, "r01")).toHaveLength(1);
     expect(filterImpacts(impacts, "test")).toHaveLength(0);
+  });
+});
+
+describe("sortImpacts", () => {
+  it("puts blocked tasks first, then follows the plan order", () => {
+    const impact = (id: string, health: TaskImpact["health"], wbs: string): TaskImpact => ({ id, task: id, wbs, health, origin: "DIRECT", sources: [], impact: "" });
+    const rows = [impact("a", "ON_TRACK", "1"), impact("b", "AT_RISK", "3.10"), impact("c", "AT_RISK", "3.2"), impact("d", "BLOCKED", "4.1"), impact("e", "DELAYED", "2")];
+    expect(sortImpacts(rows).map((i) => i.id)).toEqual(["d", "e", "c", "b", "a"]);
   });
 });
 

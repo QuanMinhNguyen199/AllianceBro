@@ -1,9 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Select } from "@mantine/core";
 import { useTranslations } from "next-intl";
-import { Eraser } from "lucide-react";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Check, Eraser } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type FormOption = string | { value: string; label: string; icon?: ReactNode };
@@ -27,36 +27,23 @@ const clearKey = "__clear_selection__";
 export function FormSelect({ id, name, value, onValueChange, options, placeholder, required,
   clearable, clearLabel, className, "aria-label": ariaLabel }: Props) {
   const t = useTranslations("shared");
+  const items = options.map(option => typeof option === "string" ? { label: option, value: option } : option);
+  const icons = new Map<string, ReactNode>(items.map(item => [item.value, "icon" in item ? item.icon : undefined]));
+  const data = items.map(({ value, label }) => ({ value, label }));
+  if (clearable && value) data.push({ value: clearKey, label: clearLabel ?? t("clearSelection") });
+  icons.set(clearKey, <Eraser aria-hidden className="size-4" />);
+
   return (
-    <Select name={name} value={value} disabled={!options.length && !value}
-      onValueChange={next => onValueChange(next === clearKey ? "" : next)}>
-      <SelectTrigger id={id} aria-label={ariaLabel} aria-required={required}
-        className={cn("w-full min-w-0 cursor-pointer gap-2 bg-card px-3 shadow-none hover:border-primary/40 data-[size=default]:h-control data-[state=open]:border-ring data-[state=open]:ring-3 data-[state=open]:ring-ring/20 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate", className)}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent position="popper" align="start" collisionPadding={10} sideOffset={2}
-        className="z-[60] max-h-[min(20rem,var(--radix-select-content-available-height))] w-(--radix-select-trigger-width) min-w-0 rounded-xl shadow-lg">
-        <SelectGroup className="p-1.5">
-          {options.map(option => {
-            const item = typeof option === "string" ? { label: option, value: option } : option;
-            return (
-              <SelectItem key={item.value} value={item.value} textValue={item.label}
-                className="min-h-9 cursor-pointer rounded-lg py-2 pr-9 pl-2.5 data-[state=checked]:bg-accent data-[state=checked]:font-medium data-[state=checked]:text-primary">
-                {item.icon}
-                <span className="min-w-0 wrap-anywhere">{item.label}</span>
-              </SelectItem>
-            );
-          })}
-          {clearable && value && (
-            <>
-              <SelectSeparator className="mx-0 my-1" />
-              <SelectItem value={clearKey} className="min-h-9 cursor-pointer rounded-lg pl-2.5 text-muted-foreground">
-                <Eraser aria-hidden />{clearLabel ?? t("clearSelection")}
-              </SelectItem>
-            </>
-          )}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
+    <Select id={id} name={name} aria-label={ariaLabel} aria-required={required} className={cn("w-full min-w-0", className)}
+      data={data} value={value || null} placeholder={placeholder} disabled={!options.length && !value}
+      leftSection={icons.get(value) || undefined}
+      onChange={next => onValueChange(!next || next === clearKey ? "" : next)}
+      renderOption={({ option, checked }) => (
+        <span className={cn("flex min-w-0 flex-1 items-center gap-2", option.value === clearKey && "text-muted-foreground")}>
+          {icons.get(option.value)}
+          <span className="min-w-0 flex-1">{option.label}</span>
+          {checked && <Check aria-hidden className="size-4 shrink-0" />}
+        </span>
+      )} />
   );
 }

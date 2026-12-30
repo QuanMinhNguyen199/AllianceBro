@@ -7,22 +7,8 @@
     "closeAmount": "Unspent {amount}",
     "releaseAmount": "Release {amount}",
     "askAmount": "+{amount}",
-    "open": "Open",
-    "selected": "Selected",
     "decisionTitle": "Decision",
-    "closeHeading": "Close {code} {name} ({reason})",
-    "closureBudget": "Approved budget {budget}, final cost {cost}, unspent {unspent}",
-    "overBudget": "(over budget by {amount})",
-    "handover": "Handover and open items:",
-    "none": "none",
-    "lessons": "Lessons learned:",
-    "requestedBy": "Requested by {name} on {date}. On approval the project is closed and the Resource Manager, Business Case Owner and IT Finance Controller get their tasks.",
-    "theProjectManager": "the Project Manager",
-    "changeRelease": "{code} {name} releases {amount}",
-    "changeAsk": "{code} {name} asks for {amount}",
-    "currentBudget": "Current budget: {budget} ({spent} spent), after approval {after}",
-    "reason": "Reason:",
-    "raisedFrom": "Raised from issue {key} by {name}",
+    "theProjectManager": "Project Manager",
     "decidedTitle": "Decided",
     "decidedEmpty": "No decided request yet.",
     "closureApproved": "closure approved",
@@ -31,16 +17,38 @@
     "approved": "Approved",
     "rejected": "Rejected",
     "decide": {
-      "commentLabel": "Comment",
       "approve": "Approve",
       "reject": "Reject",
-      "commentRequired": "Enter a comment before you reject.",
+      "commentRequired": "Enter a reason for rejecting.",
       "failed": "Could not save. Please try again.",
       "approvedMsg": "Approved the request for {code}.",
-      "rejectedMsg": "Rejected the request for {code}."
+      "rejectedMsg": "Rejected the request for {code}.",
+      "optional": "Comment (optional)",
+      "required": "Reason for rejecting (required)",
+      "closureNext": "The project will close. The Resource Manager, Business Case Owner and IT Finance Controller get their tasks.",
+      "budgetNext": "The project budget will be {after}.",
+      "rejectNext": "The Project Manager will see this reason."
     },
     "typeClosure": "Closure",
-    "typeBudget": "Budget change"
+    "typeBudget": "Budget change",
+    "facts": {
+      "closureReason": "Reason for closing",
+      "budget": "Approved budget",
+      "finalCost": "Final cost",
+      "unspent": "Unspent",
+      "over": "Over budget",
+      "handover": "Handover and open items",
+      "none": "None",
+      "lessons": "Lessons learned",
+      "sender": "Requested by",
+      "ask": "Asks for",
+      "release": "Releases",
+      "currentBudget": "Current budget",
+      "spent": "Spent",
+      "after": "After approval",
+      "reason": "Reason",
+      "issue": "Raised from issue"
+    }
   },
   "analytics": {
     "title": "Portfolio analytics",
@@ -56,12 +64,6 @@
       "benefits": "Benefits",
       "exceptions": "Exceptions",
       "governance": "Governance"
-    },
-    "rag": {
-      "RED": "Red",
-      "AMBER": "Amber",
-      "GREEN": "Green",
-      "NONE": "Not reported"
     },
     "phase": {
       "PLANNING": "Planning",
@@ -112,7 +114,7 @@
     },
     "bubbleTitle": "{code} {name} · {lifecycle} · budget {budget} · value {value} · risk score {score}/8 (cost {cost}, schedule {schedule}, risks and issues {raid}, reported health {health})",
     "legendBorder": "Not in delivery or deferred",
-    "topTitle": "Needs attention",
+    "topTitle": "Highest risk",
     "varianceTitle": "Forecast variance",
     "lifecycleTitle": "Delivery lifecycle",
     "benefitCostTitle": "Benefits and cost",
@@ -151,7 +153,6 @@
     "colSpent": "Spent %",
     "colForecast": "Forecast",
     "colVariance": "Variance",
-    "colRag": "Health",
     "attentionTitle": "Needs attention",
     "attentionEmpty": "Nothing needs attention right now.",
     "alert": {
@@ -159,7 +160,7 @@
       "MILESTONE_MISSED": "Milestone missed",
       "MILESTONE_OVERDUE": "Milestone overdue",
       "RAID_HIGH": "High risk or issue",
-      "STATUS_RED": "Status Red",
+      "STATUS_RED": "Status report",
       "SPEND_AHEAD": "Spend ahead of plan",
       "SPEND_BEHIND": "Spend behind plan",
       "MILESTONE_AT_RISK": "Milestone at risk",
@@ -194,12 +195,6 @@
       "budget": "Budget",
       "workDone": "Work done"
     },
-    "score": {
-      "0": "Green",
-      "1": "Yellow",
-      "2": "Orange",
-      "3": "Red"
-    },
     "colPortfolio": "Portfolio",
     "colProjects": "Projects",
     "milestonesTitle": "Upcoming milestones (next 90 days)",
@@ -229,7 +224,7 @@
       "LATE_MILESTONE": "Late milestone",
       "REPORT_OVERDUE": "Report overdue",
       "CLOSURE_CANDIDATE": "Closure candidate",
-      "CLOSE_OUT": "Close-out outstanding"
+      "CLOSE_OUT": "Close‑out outstanding"
     },
     "exceptionsEmpty": "No exceptions.",
     "governanceTableTitle": "Governance requests",

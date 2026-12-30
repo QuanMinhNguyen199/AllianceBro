@@ -1,19 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { Button, Select, Switch, Table } from "@mantine/core";
 import { UserMinus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { TableFrame } from "@/components/shared/data-table/table-frame";
 import { PageTabs } from "@/components/page-tabs";
 import type { DataTableColumn } from "@/components/shared/data-table/data-table";
-import { InboxTable, RowAction } from "@/components/shared/data-table/inbox-table";
+import { InboxTable } from "@/components/shared/data-table/inbox-table";
+import { RowOpener } from "@/components/shared/data-table/row-actions";
 import { getPageCount } from "@/components/shared/data-table/pagination-range";
 import { InboxFilters } from "@/components/shared/filters/filter-bar";
 import { StatusBadge, type StatusTone } from "@/components/shared/display/status-badge";
+import { FlaggedDate } from "@/components/shared/display/flagged-date";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatMoney, formatNumber, formatPercent } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import {
@@ -96,31 +96,29 @@ export function BookingRequests({ data, today, onDecide, onRelease }: BookingReq
           }}
         >
           <Select
+            aria-label={t("projectLabel")}
+            className="sm:w-48"
+            data={[
+              { value: "ALL", label: t("allProjects") },
+              ...projects.map(code => ({ value: code, label: code })),
+            ]}
             value={project}
-            onValueChange={(value) => {
+            onChange={value => {
+              if (!value) return;
               setProject(value);
               setPage(1);
             }}
-          >
-            <SelectTrigger className="w-full bg-card data-[size=default]:h-control sm:w-48" aria-label={t("projectLabel")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">{t("allProjects")}</SelectItem>
-              {projects.map((code) => <SelectItem key={code} value={code}>{code}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          />
           {tab === "pending" && (
-            <label className="flex min-h-control w-full cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 text-body sm:w-auto">
-              <Switch
-                checked={conflictsOnly}
-                onCheckedChange={(value) => {
-                  setConflictsOnly(value);
-                  setPage(1);
-                }}
-              />
-              {t("conflictsOnly")}
-            </label>
+            <Switch
+              className="flex min-h-control w-full items-center rounded-lg border bg-card px-3 sm:w-auto"
+              checked={conflictsOnly}
+              onChange={(event) => {
+                setConflictsOnly(event.currentTarget.checked);
+                setPage(1);
+              }}
+              label={t("conflictsOnly")}
+            />
           )}
         </InboxFilters>
       }
@@ -179,12 +177,11 @@ interface ListProps<T> {
 }
 
 function BookingTable<T extends { id: string }>({
-  rows, page, onPageChange, filtered, title, columns, empty, onRowClick,
+  rows, page, onPageChange, filtered, title, columns, empty,
 }: ListProps<T> & {
   title: string;
   columns: DataTableColumn<T>[];
   empty: string;
-  onRowClick?: (row: T) => void;
 }) {
   const current = Math.min(page, getPageCount(rows.length, PAGE_SIZE));
   return (
@@ -193,7 +190,6 @@ function BookingTable<T extends { id: string }>({
       columns={columns}
       rows={rows.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)}
       getRowId={(r) => r.id}
-      onRowClick={onRowClick}
       empty={<EmptyState variant={filtered ? "no-results" : "no-data"} title={filtered ? undefined : empty} />}
       page={current}
       pageSize={PAGE_SIZE}
@@ -212,32 +208,16 @@ function PendingTable(props: ListProps<BookingRequest> & { onOpen?: (r: BookingR
   const cell = (label: string, value: ReactNode) => <><span className="text-muted-foreground @3xl:hidden">{label} </span>{value}</>;
 
   const columns: DataTableColumn<BookingRequest>[] = [
-    { id: "person", header: t("colName"), className: "w-full whitespace-nowrap @3xl:w-auto", cell: (r) => <span className="font-medium">{r.person}</span> },
-    { id: "role", header: t("colRole"), className: "@3xl:whitespace-normal", cell: (r) => r.role },
-    { id: "project", header: t("colProject"), className: "whitespace-nowrap", cell: (r) => r.projectCode },
+    { id: "person", header: t("colName"), className: "w-full whitespace-nowrap @3xl:w-auto", cell: (r) => (
+      props.onOpen ? <RowOpener aria-haspopup="dialog" onClick={() => props.onOpen?.(r)}>{r.person}</RowOpener> : <span className="font-medium">{r.person}</span>
+    ) },
     {
       id: "period",
       header: t("colPeriod"),
       className: "whitespace-nowrap tabular-nums",
       cell: (r) => {
         const soon = Date.parse(r.from) - Date.parse(props.today) <= 14 * DAY;
-        return <span className={soon ? "font-semibold text-warning" : undefined}>{formatDate(r.from, locale)} – {formatDate(r.to, locale)}</span>;
-      },
-    },
-    { id: "days", header: t("colDays"), align: "right", className: "whitespace-nowrap tabular-nums", cell: (r) => cell(t("colDays"), formatNumber(r.manDays, locale, Number.isInteger(r.manDays) ? 0 : 1)) },
-    {
-      id: "cost",
-      header: t("colCost"),
-      align: "right",
-      className: "whitespace-nowrap tabular-nums",
-      cell: (r) => {
-        const over = r.remainingBudget !== null && r.estimatedCost > r.remainingBudget;
-        return cell(t("colCost"), (
-          <span className={over ? "font-semibold text-danger" : undefined} title={over ? t("budgetOver", { amount: money(r.remainingBudget ?? 0) }) : undefined}>
-            {money(r.estimatedCost)}
-            {over && <span className="sr-only">{t("budgetOver", { amount: money(r.remainingBudget ?? 0) })}</span>}
-          </span>
-        ));
+        return <FlaggedDate compact date={`${formatDate(r.from, locale)} – ${formatDate(r.to, locale)}`} {...(soon ? { status: t("startsSoon"), tone: "warning" } : {})} />;
       },
     },
     {
@@ -255,17 +235,21 @@ function PendingTable(props: ListProps<BookingRequest> & { onOpen?: (r: BookingR
         ));
       },
     },
-    ...(props.onOpen
-      ? [
-          {
-            id: "action",
-            header: t("decision.colAction"),
-            align: "right" as const,
-            className: "w-px @max-3xl:ml-auto @max-3xl:w-auto",
-            cell: (r: BookingRequest) => <RowAction label={t("decision.short")} context={r.person + " · " + r.projectCode} onClick={() => props.onOpen?.(r)} />,
-          },
-        ]
-      : []),
+    { id: "project", header: t("colProject"), className: "whitespace-nowrap", cell: (r) => r.projectCode },
+    { id: "role", header: t("colRole"), className: "@3xl:whitespace-normal", cell: (r) => r.role },
+    { id: "days", header: t("colDays"), align: "right", className: "whitespace-nowrap tabular-nums", cell: (r) => cell(t("colDays"), formatNumber(r.manDays, locale, Number.isInteger(r.manDays) ? 0 : 1)) },
+    {
+      id: "cost",
+      header: t("colCost"),
+      align: "right",
+      className: "whitespace-nowrap tabular-nums",
+      cell: (r) => {
+        const over = r.remainingBudget !== null && r.estimatedCost > r.remainingBudget;
+        return cell(t("colCost"), (
+          <FlaggedDate compact date={money(r.estimatedCost)} {...(over ? { status: t("costOver"), tone: "danger" } : {})} />
+        ));
+      },
+    },
   ];
 
   return (
@@ -273,7 +257,6 @@ function PendingTable(props: ListProps<BookingRequest> & { onOpen?: (r: BookingR
       {...props}
       title={t("pendingTitle")}
       columns={columns}
-      onRowClick={props.onOpen}
       empty={t("pendingEmpty")}
     />
   );
@@ -285,28 +268,28 @@ function Outlook({ weeks, rows }: { weeks: string[]; rows: BookingQueue["outlook
   const pct = (v: number) => formatPercent(v, "percent", locale, 0);
   return (
     <Section title={t("outlookTitle")}>
-      <Table className="tabular-nums">
+      <TableFrame className="tabular-nums">
         <caption className="sr-only">{t("outlookTitle")}</caption>
-        <TableHeader>
-          <TableRow className="border-0 hover:bg-transparent">
-            <TableHead className="sticky left-0 z-10 w-44 min-w-28 bg-card pl-0 font-medium text-ink-secondary">
+        <Table.Thead>
+          <Table.Tr className="border-0 hover:bg-transparent">
+            <Table.Th className="sticky left-0 z-10 w-44 min-w-28 bg-card pl-0 font-medium text-ink-secondary">
               {t("colName")}
-            </TableHead>
+            </Table.Th>
             {weeks.map((week) => (
-              <TableHead key={week} className="px-1 text-center text-caption font-medium whitespace-nowrap text-ink-secondary">
+              <Table.Th key={week} className="px-1 text-center text-caption font-medium whitespace-nowrap text-ink-secondary">
                 <time dateTime={week} title={formatDate(week, locale)}>{formatDate(week, locale).slice(0, 5)}</time>
-              </TableHead>
+              </Table.Th>
             ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {rows.map((row) => (
-            <TableRow key={row.person} className="border-0 hover:bg-transparent">
-              <TableCell className="sticky left-0 z-10 bg-card py-2 pl-0 font-medium whitespace-normal wrap-anywhere">{row.person}</TableCell>
+            <Table.Tr key={row.person} className="border-0 hover:bg-transparent">
+              <Table.Td className="sticky left-0 z-10 bg-card pl-0 font-medium whitespace-normal wrap-anywhere">{row.person}</Table.Td>
               {row.confirmed.map((confirmed, i) => {
                 const label = t("outlookCell", { confirmed: pct(confirmed), requested: pct(row.requested[i]) });
                 return (
-                  <TableCell key={weeks[i]} className="p-0.5">
+                  <Table.Td key={weeks[i]} className="p-0.5">
                     <span className="sr-only">{label}</span>
                     <span
                       aria-hidden
@@ -316,13 +299,13 @@ function Outlook({ weeks, rows }: { weeks: string[]; rows: BookingQueue["outlook
                       {pct(confirmed)}
                       {row.requested[i] > 0 && <span className="text-ink-secondary">+{row.requested[i]}</span>}
                     </span>
-                  </TableCell>
+                  </Table.Td>
                 );
               })}
-            </TableRow>
+            </Table.Tr>
           ))}
-        </TableBody>
-      </Table>
+        </Table.Tbody>
+      </TableFrame>
     </Section>
   );
 }
@@ -343,8 +326,7 @@ function ReleasesTable({ onRelease, ...props }: ListProps<ReleaseRequest> & { on
             align: "center" as const,
             className: "w-px @max-3xl:ml-auto @max-3xl:w-auto",
             cell: (r: ReleaseRequest) => (
-              <Button size="sm" variant="outline" className="text-primary" onClick={() => onRelease(r)}>
-                <UserMinus aria-hidden />
+              <Button size="xs" variant="default" className="text-primary" onClick={() => onRelease(r)} leftSection={<UserMinus aria-hidden />}>
                 {t("release")}
               </Button>
             ),
@@ -361,12 +343,12 @@ function HistoryTable(props: ListProps<BookingDecision>) {
   const t = useTranslations("resources.bookings");
   const locale = useLocale();
   const columns: DataTableColumn<BookingDecision>[] = [
-    { id: "decided", header: t("colDecided"), className: "whitespace-nowrap", cell: (r) => <><span className="@3xl:hidden">{t("colDecided")} · </span>{formatDate(r.decidedAt, locale)}</> },
     { id: "person", header: t("colName"), className: "w-full wrap-anywhere @lg:w-auto @3xl:w-[22%]", cell: (r) => <span className="font-medium">{r.person}</span> },
+    { id: "outcome", header: t("colOutcome"), cell: (r) => <StatusBadge label={t(`outcome.${r.outcome}`)} tone={OUTCOME_TONE[r.outcome]} /> },
+    { id: "decided", header: t("colDecided"), className: "whitespace-nowrap", cell: (r) => <><span className="@3xl:hidden">{t("colDecided")} · </span>{formatDate(r.decidedAt, locale)}</> },
     { id: "project", header: t("colProject"), className: "whitespace-nowrap font-medium", cell: (r) => r.projectCode },
     { id: "period", header: t("colPeriod"), className: "whitespace-nowrap tabular-nums", cell: (r) => `${formatDate(r.from, locale)} – ${formatDate(r.to, locale)}` },
     { id: "allocation", header: t("colAllocation"), align: "right", className: "tabular-nums", cell: (r) => formatPercent(r.allocation, "percent", locale, 0) },
-    { id: "outcome", header: t("colOutcome"), cell: (r) => <StatusBadge label={t(`outcome.${r.outcome}`)} tone={OUTCOME_TONE[r.outcome]} /> },
     { id: "note", header: t("colNote"), className: "wrap-anywhere @max-3xl:empty:hidden @3xl:w-[26%]", cell: (r) => r.note },
   ];
   return (

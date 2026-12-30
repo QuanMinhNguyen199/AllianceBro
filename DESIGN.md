@@ -88,7 +88,7 @@ components:
     backgroundColor: "{colors.primary-hover}"
     textColor: "{colors.primary-foreground}"
   button-outline:
-    backgroundColor: "{colors.background}"
+    backgroundColor: "{colors.card}"
     textColor: "{colors.foreground}"
     rounded: "{rounded.lg}"
     height: "36px"
@@ -146,12 +146,12 @@ Một màu xanh đậm nghiêm túc trên nền trung tính, thêm các tông tr
 
 ### Secondary
 
-Trạng thái là chấm tròn kèm chữ cùng tông. Bộ ba nền nhạt, chữ đậm và viền chỉ dùng cho khối thông báo và ô ma trận:
+Trạng thái là chữ, không có chấm. Trạng thái bình thường dùng màu chữ thường; chỉ `warning` và `danger` được tô màu để ngoại lệ nổi lên. Các tông còn lại chỉ dùng cho chú giải biểu đồ. Bộ ba nền nhạt, chữ đậm và viền chỉ dùng cho khối thông báo và ô ma trận:
 
 | Tông | Dùng cho |
 |---|---|
-| `success` | Xanh, hoàn thành, đã duyệt |
-| `warning` | Vàng, có rủi ro, bị trả về, tạm hoãn |
+| `success` | Đúng kế hoạch, hoàn thành, đã duyệt |
+| `warning` | Cần theo dõi, có rủi ro, bị trả về, tạm hoãn |
 | `danger` | Đỏ, quá hạn, trễ mốc, từ chối, dừng |
 | `info` | Bản nháp, chờ khởi động, đang lập kế hoạch |
 | `review` | Đang xét duyệt, đang thực hiện |
@@ -180,6 +180,8 @@ Trạng thái là chấm tròn kèm chữ cùng tông. Bộ ba nền nhạt, ch�
 **The Màu Có Nghĩa Rule.** Nếu bỏ màu đi mà người đọc không mất thông tin nào, màu đó không nên có ở đó.
 
 **The Nhãn Đi Kèm Rule.** Mọi trạng thái đều có chữ. Mã lạ dùng tông trung tính và vẫn hiện nhãn.
+
+**The Nói Một Lần Rule.** Trạng thái đúng với cả danh sách, đã ghi ở tab hoặc bộ lọc đang chọn, thì không lặp lại ở từng dòng. Trạng thái cần người dùng quyết định thì luôn có chữ. Hai trạng thái nghiệp vụ khác nhau, như "Có rủi ro" và "Chậm", không gộp chung.
 
 ## Typography
 
@@ -220,20 +222,36 @@ Khung app gồm thanh bên và vùng làm việc cuộn riêng. Từ 1024px khô
 | Thanh bên | ẩn, mở dạng ngăn kéo | 240px | 240px |
 | Lề vùng làm việc | 16px | 24px | 32px |
 | Ô điều khiển | 36px | 36px | 36px |
-| Hàng bảng | 48px | 48px | 48px |
+| Hàng bảng | 52px | 52px | 52px |
 
-- Thanh bên thu gọn còn dải biểu tượng 56px. Xem mục Navigation.
+- Thanh bên thu gọn thì ẩn hẳn, chỉ còn nút menu nổi 32px, cách mép trái 8px và mép trên 12px. Vùng làm việc chừa thêm 24px bên trái để nút không che nội dung. Xem mục Navigation.
 - Khoảng cách theo bội số 4px. Trong nhóm dùng 8 và 12px, giữa các khối dùng 16 và 20px.
-- Màn có nhiều nội dung thì chia tab bằng `PageTabs`, nằm trong trang. Phần áp dụng cho mọi tab (chọn dự án, tên hồ sơ) nằm trên hàng tab; ô tìm kiếm và bộ lọc nằm cùng hàng tab.
+- Màn có nhiều nội dung thì chia tab bằng `PageTabs`, nằm trong trang. Phần áp dụng cho mọi tab (chọn dự án, tên hồ sơ) nằm trên hàng tab. Ô tìm kiếm và bộ lọc nằm dưới hàng tab, sát trên bảng, bắt đầu từ lề trái và ô tìm kiếm luôn đứng đầu.
 - Bảng rộng cuộn trong khung riêng, cột đầu ghim lại.
+- Card đứng cạnh nhau cao bằng nhau và thẳng mép dưới, kể cả khi một bên là nhiều card xếp chồng.
 
-**Thứ tự cho màn của Demand manager:** hồ sơ cần xử lý, danh sách đầy đủ, rồi đến số liệu chi tiết.
+**Thứ tự cho màn của Demand manager:** hồ sơ cần xử lý, danh sách đầy đủ, rồi đến số liệu chi tiết. Màn khác có việc cần xử lý cũng theo thứ tự này: danh sách rủi ro đứng trước biểu đồ, việc cần chú ý của dự án đứng trước dải chỉ số.
+
+**Thứ tự cột, giống nhau ở mọi bảng.** Chuyển tab thì mắt không phải tìm lại:
+
+1. Đối tượng của dòng, chữ đậm. Dự án viết "mã · tên" trong một cột (`ProjectName`). Hồ sơ nhu cầu có tên rồi đến cột mã.
+2. Tình trạng, trạng thái hoặc mức độ, kèm nguyên nhân.
+3. Hạn và việc sắp tới.
+4. Thông tin khác.
+5. Số tiền, căn phải. Ghi chú và thao tác của dòng nằm cuối.
+
+Dòng cần xử lý đứng trước. Bảng theo nhóm thì nhóm có dự án cần can thiệp đứng trước, thứ tự này giống nhau ở mọi tab (`needsActionFirst`). Bảng xếp theo lịch hoặc theo số thứ tự công việc thì giữ thứ tự đó. Bảng cho sắp xếp theo cột thì theo cột người dùng chọn.
+
+**Thứ tự khối của màn tổng quan:** việc cần chú ý và mốc sắp tới, bảng chính, rồi số liệu và biểu đồ. Tổng quan dự án và tổng quan danh mục dùng chung hai khối đầu (`overview-cards.tsx`).
 
 **Bố cục mẫu** (đã dựng ở hộp thư nhu cầu và hồ sơ):
 
 - **Hộp thư:** một hàng gồm ô tìm kiếm và nút tạo, một hàng bộ lọc (đầu tiên là "Cần xử lý"), rồi một bảng 10 dòng. Hồ sơ cần xử lý luôn đứng đầu bảng. Mỗi ô một dòng chữ.
 - **Chi tiết hồ sơ:** tên, trạng thái, mã và các nút nằm trên cùng của trang; rồi tiến độ duyệt đặt cạnh tóm tắt. Số ngày chờ và lý do trả lại nằm ngay tại bước duyệt liên quan, không có khối thông báo riêng.
-- **Biểu mẫu nhiều bước:** thanh bước ở trên, thanh nút Quay lại, Lưu nháp, Tiếp tục dính ở đáy.
+- **Biểu mẫu nhiều bước:** thanh bước ở trên, thanh nút Quay lại, Lưu nháp, Tiếp tục dính ở đáy. Dưới 640px có thêm dòng "Bước 2/7". Ở bước cuối, các mục còn thiếu nằm cạnh nút gửi.
+- **Danh sách và hàng đợi:** ô tìm kiếm và bộ lọc nằm sát trên bảng, số kết quả nằm ở phân trang dưới bảng và luôn viết dạng "1–10 / 24". Dưới 640px mỗi ô lọc chiếm trọn một hàng. Bảng xếp thành thẻ thì tên của dòng làm tiêu đề thẻ.
+- **Hàng đợi kèm quyết định** (Đổi ngân sách): danh sách chờ, khung quyết định của mục đang chọn, rồi mục đã quyết định. Từ 1280px khung quyết định nằm bên phải, card cao bằng cột trái và nội dung bên trong dính khi cuộn.
+- **Rà soát và ra quyết định:** phần nhận diện hồ sơ, checklist, khung quyết định, rồi phần mở tại chỗ cho thông tin bổ sung. Từ 1280px khung quyết định nằm bên phải và dính khi cuộn. Khổ nhỏ hơn thì tiến độ dính ở đầu checklist. Mỗi khổ màn hình chỉ thấy một thanh tiến độ. Dữ liệu trả lời cho tiêu chí nào thì nằm ngay dưới tiêu chí đó. Cả phần trống thì báo một lần, thiếu một phần thì đánh dấu đúng mục.
 
 ## Elevation & Depth
 
@@ -242,7 +260,8 @@ Bề mặt phẳng. Lớp được tách bằng thanh bên xanh đậm, nền tr
 ### Shadow Vocabulary
 
 - **Lớp nổi** (`shadow-md`, `shadow-lg`): menu, danh sách chọn, chú giải biểu đồ.
-- **Thanh bên hé mở** (`shadow-2xl`): lớp nổi duy nhất che lên trang mà không có nền tối.
+- **Nút menu nổi** (`shadow-sm`, rê chuột `shadow-md`): chỉ có khi thanh bên thu gọn.
+- **Thanh bên hé mở** (`8px 0 32px` xanh đậm 18%): lớp nổi duy nhất che lên trang mà không có nền tối.
 - **Phần tử đang chọn** (`shadow-sm`): tab và bộ lọc dạng nút.
 
 ### Named Rules
@@ -251,22 +270,30 @@ Bề mặt phẳng. Lớp được tách bằng thanh bên xanh đậm, nền tr
 
 ## Shapes
 
-Góc bo nhẹ và đều. Thẻ, nút, ô nhập dùng 8px. Chi tiết nhỏ bên trong dùng 4 hoặc 6px. Lớp nổi có thể dùng 12px. Bo tròn hoàn toàn chỉ dành cho chấm trạng thái, chấm đỏ và ảnh đại diện.
+Góc bo nhẹ và đều. Thẻ, nút, ô nhập dùng 8px. Chi tiết nhỏ bên trong dùng 4 hoặc 6px. Lớp nổi có thể dùng 12px. Bo tròn hoàn toàn chỉ dành cho chấm chú giải biểu đồ, chấm đỏ và ảnh đại diện.
 
 Biểu tượng dùng bộ Lucide, một màu, thường 16px, đi cùng chữ hoặc có tên truy cập.
 
 ## Components
+
+Bản mới dùng Mantine. Mật độ, bo góc và trạng thái được đặt một chỗ trong [src/theme](./src/theme/mantine.css), không chỉnh riêng ở từng màn.
 
 ### Buttons
 
 - **Shape:** bo 8px, chữ 14px độ đậm 500. Mặc định cao 32px, nút cạnh ô nhập cao bằng ô điều khiển.
 - **Primary:** nền xanh đậm, chữ trắng. Mỗi vùng thao tác có một nút chính.
 - **Hover / Focus:** nền đậm hơn khi rê chuột, vòng focus xanh nhìn rõ, nhích 1px khi nhấn.
-- **Khác:** `outline` cho hành động phụ, `ghost` cho nút biểu tượng, `destructive` cho phá huỷ.
+- **Khác:** `variant="default"` cho hành động phụ, `subtle` cho nút biểu tượng và liên kết trong bảng, `light` màu đỏ cho phá huỷ. Nút xác nhận phá huỷ trong hộp thoại dùng nền đỏ đặc.
+- **Cỡ:** `xs` 28px, `sm` 32px (mặc định), `md` bằng ô điều khiển, `lg` 48px (chỉ ở đăng nhập).
 
 ### Trạng thái và bộ lọc
 
-- `StatusBadge`: chấm 8px và chữ 14px độ đậm 500 cùng tông, không nền, không viền. Chỉ hiển thị.
+- `StatusBadge`: chữ 14px, không nền, không viền. Chỉ `warning` và `danger` có màu và độ đậm 500. `dot` thêm chấm 8px bên trái, cùng hàng với chữ, chỉ dùng cho chú giải biểu đồ.
+- `HealthBadge`: tình trạng dự án, luôn bằng chữ, không ghi tên màu: "Cần can thiệp", "Cần theo dõi", "Đúng kế hoạch", "Chưa báo cáo". Hai mức đầu kèm tối đa hai nguyên nhân, như "Cần can thiệp · Rủi ro, Ngân sách". Chú giải xếp từ mức xấu nhất.
+- `HealthCount`: tình trạng của một nhóm, như "1 dự án cần can thiệp". Không có gì bất thường thì để trống.
+- Bảng nhiều chỉ số ghi thẳng vấn đề vào ô, chỉ số bình thường để "—".
+- `ProjectTable`: danh sách dự án dùng chung cho màn Dự án và Danh mục.
+- `FlaggedDate`: ngày hoặc số tiền kèm chữ khi quá hạn, chậm, vượt mức hoặc có rủi ro. Bảng hẹp dùng `compact`: khổ rộng thay chữ bằng biểu tượng cảnh báo. Trạng thái bình thường chỉ đọc bằng trình đọc màn hình.
 - `FilterChips`: nhóm nút có `aria-pressed`, mục đang chọn nền xanh đậm.
 - `NewsDot`: chấm đỏ 8px kèm chữ ẩn cho trình đọc màn hình.
 
@@ -274,7 +301,14 @@ Biểu tượng dùng bộ Lucide, một màu, thường 16px, đi cùng chữ h
 
 - `Section`: khối trắng, viền 1px, bo 8px, lề trong 16 hoặc 20px. Không lồng khối trong khối.
 - `StatStrip`: một dải các chỉ số ngăn bằng nét mảnh, thay cho hàng thẻ rời. Chỉ hiển thị, không bấm được.
-- `RowAction`: một hành động cho mỗi hàng bảng.
+- `RowOpener`: tên đối tượng là điểm mở của dòng. Chuyển trang thì là liên kết, mở hộp thoại thì là nút. Không thêm nút "Mở", "Xem" hay "Chi tiết" ở cuối dòng. Mũi tên cuối dòng nếu có chỉ để trang trí và không nhận Tab.
+- `RowMenu`: thao tác phụ của dòng nằm trong menu "⋯", mỗi mục có biểu tượng và chữ.
+- `RowAction`: nút có chữ cho bước nghiệp vụ cần thấy ngay trên dòng.
+- `IconAction`: nút chỉ có biểu tượng, luôn kèm tên truy cập và tooltip khi rê chuột hoặc focus. Chỉ dùng cho thao tác quen thuộc. Màn cảm ứng không có tooltip, nên thao tác khó đoán phải nằm trong `RowMenu` hoặc có chữ. Tạo, gửi duyệt, phê duyệt, trả về và từ chối luôn có chữ.
+
+### Bấm cả thẻ
+
+Thẻ hoặc dòng có hành động mở thì bấm vào đâu cũng mở. Khi rê chuột, dòng đổi nền, thẻ đổi màu viền, con trỏ thành bàn tay. Giữ Ctrl hoặc bấm chuột giữa thì mở tab mới nếu hành động là liên kết. Bôi đen chữ để chép không mở thẻ. Nút khác trong thẻ vẫn chạy việc của nó. Bàn phím và trình đọc màn hình dùng nút hoặc liên kết thật, thẻ không nhận Tab. Hành động làm đổi dữ liệu không được gắn vào thẻ.
 
 ### Inputs / Fields
 
@@ -283,15 +317,23 @@ Biểu tượng dùng bộ Lucide, một màu, thường 16px, đi cùng chữ h
 - **Focus:** viền xanh kèm vòng 3px.
 - **Error:** viền đỏ, thông báo cạnh ô, `aria-invalid` và `aria-describedby`.
 
+### Khung quyết định và tiến độ
+
+- `DecisionForm`: lựa chọn một đáp án, ô lý do, một dòng trạng thái và một nút chính "Xác nhận quyết định". Dòng trạng thái nằm sát nút: còn thiếu thì nêu đúng việc thiếu của lựa chọn hiện tại, đủ rồi thì nêu bước tiếp theo.
+- Ô lý do chỉ hiện khi kết quả đang chọn có lưu lý do. Hộp thoại xét duyệt phân bổ cũng dùng khung này.
+- Mọi bước phê duyệt đều chọn kết quả rồi mới xác nhận (chủ dự án chốt 30/12/2026). Không thêm nút duyệt một chạm.
+- `CheckProgress`: thanh mảnh 6px kèm chữ như "Đã kiểm tra 3/6 mục". Chỉ dùng cho checklist có tổng xác định. Quy trình nhiều chặng dùng tên bước hiện tại.
+- Thanh tiến độ chỉ đếm. Điều kiện xác nhận lấy từ hàm nghiệp vụ, không suy ra từ thanh.
+
 ### Navigation
 
 Thanh bên có ba dạng:
 
 - **Ghim:** rộng 240px, luôn hiện. Nút ở góc để thu gọn.
-- **Thu gọn:** dải biểu tượng 56px. Rê chuột vào thì menu đầy đủ trượt ra, nổi trên trang và không đẩy nội dung. Rời chuột hoặc nhấn Esc thì đóng. Bấm nút góc để ghim lại. Trình duyệt nhớ dạng đang chọn (`ppm:sidebar`).
+- **Thu gọn:** không còn dải biểu tượng, chỉ còn nút menu nổi. Rê chuột vào nút thì menu đầy đủ trượt ra sát mép trái, cao hết màn, nổi trên trang và không đẩy nội dung. Rời chuột hoặc nhấn Esc thì đóng. Bấm nút nổi hoặc nút góc để ghim lại. Có việc mới thì nút nổi hiện chấm đỏ. Trình duyệt nhớ dạng đang chọn (`ppm:sidebar`).
 - **Ngăn kéo:** dưới 1024px, mở từ thanh trên cùng.
 
-Nút thu gọn và nút ghim nhấc lên 2px kèm bóng khi rê chuột. Bàn phím dùng thẳng các biểu tượng trên dải, mỗi biểu tượng có tên truy cập.
+Nút nổi và nút góc dùng chung biểu tượng `PanelLeft`, nhấc lên 1px kèm bóng khi rê chuột, thu còn 94% khi nhấn. Bàn phím nhấn Enter ở nút nổi để ghim menu, focus chuyển sang nút góc và ngược lại.
 
 Mục đang mở có nền `sidebar-accent`, chữ trắng và vạch vàng. Mục có việc mới hiện chấm đỏ, mở ra thì chấm mất.
 
@@ -299,11 +341,11 @@ Mục đang mở có nền `sidebar-accent`, chữ trắng và vạch vàng. M�
 
 ### Data table
 
-Đầu bảng cao 40px, chữ `muted-foreground` độ đậm 500, không nền. Hàng cao 48px và có thể cao thêm khi nội dung xuống dòng. `footer` là hàng tổng. Bảng tự lo bốn trạng thái: đang tải, lỗi, rỗng và không có kết quả lọc.
+Đầu bảng cao 40px, chữ `muted-foreground` độ đậm 500, không nền. Mọi hàng cao 52px, vừa cho hai dòng chữ, nên hàng một dòng và hàng hai dòng cao bằng nhau. Chiều cao đặt một lần trong `src/theme/mantine.css`; bảng không tự đặt lề dọc cho ô. Nội dung cần ba dòng thì nới cột. `footer` là hàng tổng. Bảng tự lo bốn trạng thái: đang tải, lỗi, rỗng và không có kết quả lọc.
 
 ### Feedback
 
-`LoadingState` dùng khung xương, `EmptyState` có một câu ngắn và nút nếu có việc để làm, `ErrorState` có nút thử lại, `ConfirmDialog` cho hành động khó hoàn tác.
+`LoadingState` dùng khung xương, `EmptyState` có một câu ngắn và nút nếu có việc để làm, `ErrorState` có nút thử lại, `ConfirmDialog` cho hành động khó hoàn tác, `AppDialog` cho biểu mẫu và chi tiết. Hộp thoại bắt đầu ở ô nhập đầu tiên; nếu phía trên còn nút hoặc nội dung khác thì bắt đầu ở nút đóng. Đóng lại thì focus về nơi đã mở.
 
 ### Motion
 
@@ -315,12 +357,13 @@ Chuyển động chỉ để giải thích trạng thái hoặc quan hệ. Phong
 | Đóng ngăn kéo | 150ms |
 | Mở vùng gập | 200ms |
 | Mở ngăn kéo | 250ms |
-| Thanh bên hé mở: chờ, trượt ra, chờ đóng, trượt vào | 120, 200, 220, 150ms |
+| Thanh bên hé mở: chờ, trượt ra, chờ đóng, trượt vào | 120, 220, 240, 160ms |
+| Rê chuột và nhấn nút menu | 150, 100ms |
 | Giới hạn trên cho app (đề xuất) | 400ms |
 
 - Đường cong chính: `cubic-bezier(0.2, 0, 0, 1)`. Vào thì chậm dần, ra thì nhanh dần.
 - Hình minh hoạ ở trang đăng nhập chạy một lần trong 1,4 giây. Đây là ngoại lệ duy nhất.
-- Bật giảm chuyển động thì bỏ dịch chuyển, nội dung hiện ngay.
+- Bật giảm chuyển động thì bỏ dịch chuyển, nội dung hiện ngay. Mantine theo cùng quy tắc này (`respectReducedMotion`).
 - CSS đang đủ dùng. Thêm thư viện chuyển động phải hỏi trước.
 
 ## Do's and Don'ts
@@ -329,7 +372,7 @@ Chuyển động chỉ để giải thích trạng thái hoặc quan hệ. Phong
 
 - **Do** dùng token có sẵn. Thiếu giá trị thì thêm vào `globals.css` và cập nhật tài liệu.
 - **Do** đặt hồ sơ cần xử lý lên đầu màn của Demand manager.
-- **Do** kèm lý do cho mọi trạng thái bị trả lại, quá hạn, Vàng hoặc Đỏ.
+- **Do** kèm lý do cho mọi trạng thái bị trả lại, quá hạn, cần theo dõi hoặc cần can thiệp.
 - **Do** thiết kế đủ trạng thái rỗng, đang tải, lỗi và thiếu quyền.
 - **Do** kiểm tra cả tiếng Việt và tiếng Anh ở 375, 1366 và 1600px.
 
@@ -348,5 +391,5 @@ Chuyển động chỉ để giải thích trạng thái hoặc quan hệ. Phong
 ### Điểm hở đã biết
 
 - `globals.css` có bộ màu tối nhưng app chưa có chỗ bật, và chưa được kiểm tra.
-- Vòng focus có hai kiểu: component nền dùng vòng 3px mờ, component dùng chung dùng vòng 2px có khoảng hở. Cần chọn một.
+- Vòng focus có hai kiểu: ô nhập dùng vòng 3px mờ, nút và liên kết dùng vòng 2px có khoảng hở. Cần chọn một.
 - Chấm đỏ so số mục đang chờ với lần xem gần nhất, lưu trong trình duyệt. Nếu một mục xong đúng lúc mục khác tới thì chấm không hiện. Cần API trả trạng thái chưa đọc để chính xác.

@@ -26,10 +26,10 @@
   "adjust": "Điều chỉnh kế hoạch tài chính IT cho {project}",
   "rebook": "Giải phóng hoặc phân bổ lại nhân sự của {project}",
   "start": "Khởi động dự án {project}",
-  "total": "Tổng {total, number} công việc",
   "operation": "Thao tác",
   "caseReview": "Cập nhật hồ sơ đề xuất đầu tư của {project}",
   "planReview": "Điều chỉnh kế hoạch tài chính IT cho {project}",
   "budgetReview": "Xử lý ngân sách còn lại của {project}",
-  "teamReview": "Rà soát nhân sự của {project}"
+  "teamReview": "Rà soát nhân sự của {project}",
+  "overdue": "Quá hạn"
 }

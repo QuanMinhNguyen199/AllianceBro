@@ -2,12 +2,8 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button, Checkbox, Select, TextInput, Textarea } from "@mantine/core";
 import { DatePicker } from "@/components/shared/forms/date-picker";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { impactAreas, levels, validateRaid, type ImpactArea, type ImpactKind, type ProjectRisks, type RaidInput, type RaidType, type RiskResponse } from "../risk-model";
 
 const RESPONSES: RiskResponse[] = ["MITIGATE", "AVOID", "TRANSFER", "ACCEPT"];
@@ -63,18 +59,12 @@ export function RaidForm({ code, type, people, tasks, onSave, onCancel }: RaidFo
   }
 
   const levelSelect = (id: string, value: string, onChange: (v: string) => void) => (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger id={id} className="w-full data-[size=default]:h-control">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {levels.map((l) => (
-          <SelectItem key={l} value={l}>
-            {t(`level.${l}`)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Select
+      id={id}
+      data={levels.map(l => ({ value: l, label: t(`level.${l}`) }))}
+      value={value}
+      onChange={next => next && onChange(next)}
+    />
   );
 
   return (
@@ -83,27 +73,22 @@ export function RaidForm({ code, type, people, tasks, onSave, onCancel }: RaidFo
 
       <div className="grid gap-3 md:grid-cols-2">
         <Field id={ids.title} label={t("edit.fieldTitle")} required>
-          <Input
+          <TextInput
             id={ids.title}
             value={input.title}
             onChange={(e) => set("title", e.target.value)}
-            aria-invalid={error === "titleOwner" && !input.title.trim()}
-            className="h-control"
+            error={error === "titleOwner" && !input.title.trim()}
           />
         </Field>
         <Field id={ids.owner} label={t("edit.fieldOwner")} required>
-          <Select value={input.ownerId} onValueChange={(v) => set("ownerId", v)}>
-            <SelectTrigger id={ids.owner} className="w-full data-[size=default]:h-control" aria-invalid={error === "titleOwner" && !input.ownerId}>
-              <SelectValue placeholder={t("edit.chooseOwner")} />
-            </SelectTrigger>
-            <SelectContent>
-              {people.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Select
+            id={ids.owner}
+            data={people.map(p => ({ value: p.id, label: p.name }))}
+            value={input.ownerId}
+            onChange={v => v && set("ownerId", v)}
+            error={error === "titleOwner" && !input.ownerId}
+            placeholder={t("edit.chooseOwner")}
+          />
         </Field>
       </div>
 
@@ -117,49 +102,33 @@ export function RaidForm({ code, type, people, tasks, onSave, onCancel }: RaidFo
           </Field>
         ) : (
           <Field id={ids.effect} label={t("edit.fieldEffect")}>
-            <Select value={input.effect} onValueChange={(v) => set("effect", v as ImpactKind)}>
-              <SelectTrigger id={ids.effect} className="w-full data-[size=default]:h-control">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {EFFECTS.map((e) => (
-                  <SelectItem key={e} value={e}>
-                    {t(`health.${e}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Select
+              id={ids.effect}
+              data={EFFECTS.map(e => ({ value: e, label: t(`health.${e}`) }))}
+              value={input.effect}
+              onChange={v => v && set("effect", v as ImpactKind)}
+            />
           </Field>
         )}
         <Field id={ids.area} label={t("edit.fieldArea")}>
-          <Select value={input.impactArea ?? NO_AREA} onValueChange={(v) => set("impactArea", v === NO_AREA ? null : (v as ImpactArea))}>
-            <SelectTrigger id={ids.area} className="w-full data-[size=default]:h-control">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_AREA}>{t("edit.noArea")}</SelectItem>
-              {impactAreas.map((a) => (
-                <SelectItem key={a} value={a}>
-                  {t(`area.${a}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Select
+            id={ids.area}
+            data={[
+              { value: NO_AREA, label: t("edit.noArea") },
+              ...impactAreas.map(a => ({ value: a, label: t(`area.${a}`) })),
+            ]}
+            value={input.impactArea ?? NO_AREA}
+            onChange={v => v && set("impactArea", v === NO_AREA ? null : (v as ImpactArea))}
+          />
         </Field>
         {risk ? (
           <Field id={ids.response} label={t("edit.fieldResponse")}>
-            <Select value={input.response} onValueChange={(v) => set("response", v as RiskResponse)}>
-              <SelectTrigger id={ids.response} className="w-full data-[size=default]:h-control">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {RESPONSES.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {t(`response.${r}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Select
+              id={ids.response}
+              data={RESPONSES.map(r => ({ value: r, label: t(`response.${r}`) }))}
+              value={input.response}
+              onChange={v => v && set("response", v as RiskResponse)}
+            />
           </Field>
         ) : (
           <Field id={ids.due} label={t("edit.fieldDue")}>
@@ -186,13 +155,12 @@ export function RaidForm({ code, type, people, tasks, onSave, onCancel }: RaidFo
         <legend className="mb-1.5 text-body font-medium">{t("edit.fieldTasks")}</legend>
         <div className="grid gap-2 @2xl:grid-cols-2 @5xl:grid-cols-3">
           {tasks.map((task) => (
-            <label key={task.id} className="inline-flex items-center gap-2 text-body">
-              <Checkbox
-                checked={input.taskIds.includes(task.id)}
-                onCheckedChange={(on) => set("taskIds", on ? [...input.taskIds, task.id] : input.taskIds.filter((x) => x !== task.id))}
-              />
-              <span className="text-ink-secondary">{task.wbs}</span> {task.name}
-            </label>
+            <Checkbox
+              key={task.id}
+              checked={input.taskIds.includes(task.id)}
+              onChange={(e) => set("taskIds", e.currentTarget.checked ? [...input.taskIds, task.id] : input.taskIds.filter((x) => x !== task.id))}
+              label={<><span className="text-ink-secondary">{task.wbs}</span> {task.name}</>}
+            />
           ))}
         </div>
       </fieldset>
@@ -203,10 +171,10 @@ export function RaidForm({ code, type, people, tasks, onSave, onCancel }: RaidFo
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button className="h-control" variant="outline" onClick={onCancel}>
+        <Button variant="default" onClick={onCancel} size="md">
           {t("edit.cancel")}
         </Button>
-        <Button className="h-control" onClick={save}>{t(risk ? "edit.saveRisk" : "edit.saveIssue")}</Button>
+        <Button onClick={save} size="md">{t(risk ? "edit.saveRisk" : "edit.saveIssue")}</Button>
       </div>
     </section>
   );

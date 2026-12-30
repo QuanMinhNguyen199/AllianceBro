@@ -26,10 +26,10 @@
   "adjust": "Adjust the IT financial plan for {project}",
   "rebook": "Release or rebook the people of {project}",
   "start": "Start project {project}",
-  "total": "{total, plural, one {# task} other {# tasks}} in total",
   "operation": "Actions",
   "caseReview": "Update the Business Case for {project}",
   "planReview": "Adjust the IT financial plan for {project}",
   "budgetReview": "Handle the remaining budget of {project}",
-  "teamReview": "Review staffing for {project}"
+  "teamReview": "Review staffing for {project}",
+  "overdue": "Overdue"
 }

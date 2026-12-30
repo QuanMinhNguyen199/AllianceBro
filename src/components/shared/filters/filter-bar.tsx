@@ -3,8 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, TextInput } from "@mantine/core";
 import { cn } from "@/lib/utils";
 
 interface FilterBarProps {
@@ -49,25 +48,19 @@ export function FilterBar({
   }, [draft, search, debounceMs, onSearchChange]);
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-2", className)}>
-      <div className="relative w-full sm:w-72">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          className="h-control pl-8"
-        />
-      </div>
+    <div className={cn("flex flex-wrap items-center gap-2 max-sm:[&>*]:w-full", className)}>
+      <TextInput
+        type="search"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        leftSection={<Search className="size-4" aria-hidden />}
+        className="w-full sm:w-72"
+      />
       {children}
       {onReset && hasActiveFilters && (
-        <Button variant="ghost" className="h-control" onClick={onReset}>
-          <X aria-hidden />
+        <Button variant="subtle" color="gray" size="md" leftSection={<X aria-hidden />} onClick={onReset}>
           {t("shared.clearFilters")}
         </Button>
       )}
@@ -80,7 +73,7 @@ export function InboxFilters(props: FilterBarProps) {
     <FilterBar
       {...props}
       className={cn(
-        "justify-end gap-2 sm:gap-3 sm:[&>div:first-child]:max-w-sm sm:[&>div:first-child]:flex-1 [&_input]:bg-card [&_input]:shadow-none",
+        "gap-2 sm:gap-3 sm:[&>div:first-child]:max-w-sm sm:[&>div:first-child]:flex-1",
         props.className,
       )}
     />

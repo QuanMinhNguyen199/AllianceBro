@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useFormatter, useNow, useTranslations } from "next-intl";
+import { Button } from "@mantine/core";
 import { Eye } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/feedback/confirm-dialog";
 import type { InboxRow } from "@/features/demands/model";
 import { nextStep } from "@/features/demands/next-step";
@@ -57,13 +57,13 @@ export function ReviewStatus({ row, saved, revise, canReview, canApprove, canFin
   return (
     <div className="space-y-5">
       <CaseHeader row={row}>
-        <Button asChild variant="outline" className="bg-card"><Link href={href(row.revision)}><Eye aria-hidden />{b("viewCase")}</Link></Button>
+        <Button component={Link} href={href(row.revision)} variant="default" leftSection={<Eye aria-hidden />}>{b("viewCase")}</Button>
         {returned && revise && <Button onClick={() => setConfirm(true)}>{b("createRevision", { version: nextVersion })}</Button>}
-        {review && <Button asChild><Link href={review}>{b("openGate")}</Link></Button>}
-        {approved && funding && <Button asChild><Link href="/finance/funding">{b("funding")}</Link></Button>}
+        {review && <Button component={Link} href={review}>{b("openGate")}</Button>}
+        {approved && funding && <Button component={Link} href="/finance/funding">{b("funding")}</Button>}
       </CaseHeader>
       {error && <p role="alert" className="text-sm text-danger">{t("failed")}</p>}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <ReviewProgress version={current} waiting={waiting || undefined} />
         <section className={panel}>
           <h2 className={heading + " mb-2"}>{b("summary")}</h2>

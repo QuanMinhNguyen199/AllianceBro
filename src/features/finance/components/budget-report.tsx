@@ -1,12 +1,12 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableFrame } from "@/components/shared/data-table/table-frame";
 import { BudgetMetric, budgetHead } from "./budget-section";
-import { StatusBadge, type StatusTone } from "@/components/shared/display/status-badge";
+import { Table } from "@mantine/core";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { EMPTY_VALUE, formatMoney } from "@/lib/formatters";
-import type { BudgetReport as BudgetReportData, GlTreatment, ItemDetailGroup } from "../budget-types";
+import type { BudgetReport as BudgetReportData, ItemDetailGroup } from "../budget-types";
 import { AnnualForecastChart, CompositionChart } from "./budget-charts";
 import { GroupedTable } from "./grouped-table";
 import { YearMatrixTable } from "./year-matrix-table";
@@ -14,7 +14,6 @@ import { Section } from "@/components/shared/display/section";
 import { StatStrip } from "@/components/shared/display/stat-card";
 import { noOrphan } from "@/lib/no-orphan";
 
-const TREATMENT_TONE: Record<GlTreatment, StatusTone> = { EXPENSE: "success", CAPITALIZE: "info", PREPAID: "warning" };
 
 export function BudgetReport({ data }: { data: BudgetReportData }) {
   const t = useTranslations("finance.budget");
@@ -135,33 +134,33 @@ export function BudgetReport({ data }: { data: BudgetReportData }) {
 
       <Section title={t("report.glTitle")}>
         {gl.rows.length ? (
-          <Table className="tabular-nums">
+          <TableFrame className="tabular-nums">
             <caption className="sr-only">{t("report.glTitle")}</caption>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className={budgetHead}>{t("report.colGl")}</TableHead>
-                <TableHead className={budgetHead}>{t("report.colCostCenter")}</TableHead>
-                <TableHead className={budgetHead}>{t("report.colTreatment")}</TableHead>
-                {gl.years.map(year => <TableHead key={year} className={budgetHead + " text-right"}>{t("fy", { year })}</TableHead>)}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+            <Table.Thead>
+              <Table.Tr className="hover:bg-transparent">
+                <Table.Th className={budgetHead}>{t("report.colGl")}</Table.Th>
+                <Table.Th className={budgetHead}>{t("report.colCostCenter")}</Table.Th>
+                <Table.Th className={budgetHead}>{t("report.colTreatment")}</Table.Th>
+                {gl.years.map(year => <Table.Th key={year} className={budgetHead + " text-right"}>{t("fy", { year })}</Table.Th>)}
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {gl.rows.map(row => (
-                <TableRow key={row.id} className="h-table-row hover:bg-row-hover">
-                  <TableCell className="min-w-36 px-3 whitespace-normal">{noOrphan(row.glAccount)}</TableCell>
-                  <TableCell className="px-3 whitespace-nowrap">{row.costCenter ?? EMPTY_VALUE}</TableCell>
-                  <TableCell className="px-3"><StatusBadge label={t(`treatment.${row.treatment}`)} tone={TREATMENT_TONE[row.treatment]} /></TableCell>
-                  {row.amounts.map((amount, index) => <TableCell key={gl.years[index]} className="px-3 text-right">{money(amount)}</TableCell>)}
-                </TableRow>
+                <Table.Tr key={row.id} className="hover:bg-row-hover">
+                  <Table.Td className="min-w-36 px-3 whitespace-normal">{noOrphan(row.glAccount)}</Table.Td>
+                  <Table.Td className="px-3 whitespace-nowrap">{row.costCenter ?? EMPTY_VALUE}</Table.Td>
+                  <Table.Td className="px-3">{t(`treatment.${row.treatment}`)}</Table.Td>
+                  {row.amounts.map((amount, index) => <Table.Td key={gl.years[index]} className="px-3 text-right">{money(amount)}</Table.Td>)}
+                </Table.Tr>
               ))}
-            </TableBody>
-            <TableFooter>
-              <TableRow className="font-semibold hover:bg-transparent">
-                <TableCell colSpan={3} className="px-3">{t("total")}</TableCell>
-                {gl.totals.map((total, index) => <TableCell key={gl.years[index]} className="px-3 text-right">{money(total)}</TableCell>)}
-              </TableRow>
-            </TableFooter>
-          </Table>
+            </Table.Tbody>
+            <Table.Tfoot>
+              <Table.Tr className="font-semibold hover:bg-transparent">
+                <Table.Td colSpan={3} className="px-3">{t("total")}</Table.Td>
+                {gl.totals.map((total, index) => <Table.Td key={gl.years[index]} className="px-3 text-right">{money(total)}</Table.Td>)}
+              </Table.Tr>
+            </Table.Tfoot>
+          </TableFrame>
         ) : <EmptyState title={t("report.glEmpty")} />}
       </Section>
     </div>

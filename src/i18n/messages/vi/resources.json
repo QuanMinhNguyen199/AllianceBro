@@ -127,7 +127,6 @@
     "colLoad": "Tải cao nhất",
     "loadChange": "{before} → {after}",
     "overCapacity": "vượt năng lực",
-    "budgetOver": "Vượt ngân sách còn lại ({amount})",
     "pendingEmpty": "Không có yêu cầu nào chờ duyệt. Yêu cầu mới từ Quản lý dự án sẽ hiện ở đây.",
     "outlookTitle": "Dự báo năng lực",
     "outlookCell": "đã xác nhận {confirmed}, đã yêu cầu {requested}",
@@ -159,12 +158,10 @@
       "costLine": "Chi phí phân bổ dự kiến {cost}",
       "overBudget": "Vượt ngân sách còn lại của dự án ({amount}): PM sẽ phải tạo yêu cầu đổi ngân sách.",
       "overCapacity": "Sau khi duyệt, tải cao nhất là {after}, vượt năng lực.",
-      "fieldReason": "Lý do từ chối",
-      "reasonPlaceholder": "Bắt buộc khi từ chối. PM sẽ thấy lý do này.",
+      "fieldReason": "Lý do từ chối (bắt buộc)",
       "confirm": "Duyệt {allocation}",
       "partial": "Duyệt phần còn trống ({free})",
       "decline": "Từ chối",
-      "cancel": "Huỷ",
       "error": {
         "allocation": "Tỷ lệ phải là số nguyên từ 1 đến 100.",
         "reason": "Nhập lý do trước khi từ chối.",
@@ -173,14 +170,18 @@
       "failed": "Không lưu được. Vui lòng thử lại.",
       "confirmed": "Đã phân bổ {person} cho {project} ở mức {allocation}.",
       "declined": "Đã từ chối yêu cầu {person} cho {project}.",
-      "short": "Xét duyệt"
+      "heading": "Quyết định",
+      "declineNext": "Quản lý dự án sẽ thấy lý do này.",
+      "confirmNext": "Tải cao nhất sau khi duyệt là {after}."
     },
     "release": "Giải phóng",
     "releaseDone": "Đã giải phóng {person} khỏi {project}. Phân bổ kết thúc từ hôm nay.",
     "colRole": "Vai trò",
     "colDays": "Ngày công",
     "colCost": "Chi phí",
-    "colAllocation": "Phân bổ"
+    "colAllocation": "Phân bổ",
+    "startsSoon": "Sắp bắt đầu",
+    "costOver": "Vượt ngân sách"
   },
   "import": {
     "open": "Nhập nhân sự",
@@ -189,6 +190,7 @@
     "step1": "1. Tải template",
     "download": "Tải template (.xlsx)",
     "step2": "2. Chọn tệp đã điền",
+    "chooseFile": "Chọn tệp .xlsx",
     "fileLabel": "Tệp nhập (.xlsx, tối đa 10 MB)",
     "fileInfo": "{name} · {size} KB",
     "fileProblem": {

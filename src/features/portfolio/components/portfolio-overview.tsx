@@ -1,8 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Popover } from "radix-ui";
+import { Popover, UnstyledButton } from "@mantine/core";
 import { useLocale, useTranslations } from "next-intl";
+import { HealthBadge } from "@/components/shared/display/health-badge";
+import { AttentionCard, UpcomingCard } from "@/features/projects/components/overview-cards";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { EMPTY_VALUE, formatMoney, formatNumber } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -35,8 +37,17 @@ const compact = (v: number, locale: "vi" | "en") =>
   Math.abs(v) >= 1_000_000 ? `${formatNumber(v / 1_000_000, locale, 2)}M` : Math.abs(v) >= 1000 ? `${formatNumber(v / 1000, locale)}k` : formatNumber(v, locale);
 
 export function PortfolioOverview({ data }: { data: PortfolioDashboard }) {
+  const t = useTranslations("portfolio.dashboard");
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+      <div className="grid gap-4 @min-[65rem]:grid-cols-3">
+        <AttentionCard
+          items={[...data.attention]
+            .sort((a, b) => a.order - b.order || a.severity - b.severity)
+            .map((item) => ({ ...item, label: t(`alert.${item.kind}`) }))}
+        />
+        <UpcomingCard title={t("milestonesTitle")} empty={t("milestonesEmpty")} milestones={data.milestones} />
+      </div>
       <SummaryCards data={data} />
       <ValueRiskMatrix data={data} />
       <div className="grid gap-4 @min-[57rem]:grid-cols-3">
@@ -53,12 +64,12 @@ function SummaryCards({ data }: { data: PortfolioDashboard }) {
   const locale = useLocale();
   const money = (v: number) => formatMoney(v, "EUR", locale);
   const { delivery, finance, benefits, governance } = data.summary;
-  const healthBars = [
-    { n: delivery.green, c: "bg-success" },
-    { n: delivery.amber, c: "bg-warning" },
-    { n: delivery.red, c: "bg-danger" },
-    { n: delivery.notReported, c: "bg-muted-foreground/30" },
-  ];
+  const health = [
+    { level: "RED", n: delivery.red, bar: "bg-danger" },
+    { level: "AMBER", n: delivery.amber, bar: "bg-warning" },
+    { level: "GREEN", n: delivery.green, bar: "bg-success" },
+    { level: null, n: delivery.notReported, bar: "bg-muted-foreground/30" },
+  ] as const;
   const overrun = finance.forecast - finance.budget;
 
   return (
@@ -66,11 +77,11 @@ function SummaryCards({ data }: { data: PortfolioDashboard }) {
       <Section title={t("deliveryTitle")}>
         <p className="text-section font-semibold tabular-nums">{delivery.total}</p>
         <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-          {delivery.total > 0 && healthBars.map((b, i) => (b.n > 0 ? <span key={i} className={b.c} style={{ width: `${(b.n / delivery.total) * 100}%` }} /> : null))}
+          {delivery.total > 0 && health.map(({ level, n, bar }) => (n > 0 ? <span key={level} className={bar} style={{ width: `${(n / delivery.total) * 100}%` }} /> : null))}
         </div>
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-          {([["GREEN", delivery.green, "success"], ["AMBER", delivery.amber, "warning"], ["RED", delivery.red, "danger"], ["NONE", delivery.notReported, "neutral"]] as const).map(([k, n, tone]) => (
-            <li key={k} className="flex justify-between gap-2"><StatusBadge label={t(`rag.${k}`)} tone={tone} /><span className="tabular-nums">{n}</span></li>
+        <ul className="flex flex-col gap-1 text-sm">
+          {health.map(({ level, n }) => (
+            <li key={level} className="flex justify-between gap-2"><HealthBadge dot health={level} /><span className="tabular-nums">{n}</span></li>
           ))}
         </ul>
       </Section>
@@ -122,7 +133,7 @@ function ValueRiskMatrix({ data }: { data: PortfolioDashboard }) {
         <h2 className="text-card-title font-semibold">{t("matrixTitle")}</h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-secondary">
           {(["HIGH", "MEDIUM", "LOW"] as const).map((l) => (
-            <StatusBadge key={l} label={t(`level.${l}`)} tone={LEVEL_TONE[l]} />
+            <StatusBadge dot key={l} label={t(`level.${l}`)} tone={LEVEL_TONE[l]} />
           ))}
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span className="size-3 rounded-full border border-dashed border-foreground" aria-hidden />{t("legendBorder")}</span>
         </div>
@@ -161,25 +172,26 @@ function ValueRiskMatrix({ data }: { data: PortfolioDashboard }) {
                         health: p.risk.health,
                       });
                       return (
-                        <Popover.Root key={p.code}>
-                          <Popover.Trigger
+                        <Popover key={p.code} position="top" withRoles={false}>
+                          <Popover.Target>
+                          <UnstyledButton
+                            aria-haspopup="dialog"
                             aria-label={detail}
                             title={detail}
                             className={cn(
-                              "absolute flex cursor-pointer -translate-x-1/2 hover:z-10 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring translate-y-1/2 items-center justify-center rounded-full border-2 border-card text-[10px] font-semibold text-primary-foreground shadow-sm",
+                              "absolute flex -translate-x-1/2 hover:z-10 focus-visible:z-10 translate-y-1/2 items-center justify-center rounded-full border-2 border-card text-[10px] font-semibold text-primary-foreground shadow-sm",
                               LEVEL_BG[riskLevel(score)],
                               p.lifecycle !== "IN_DELIVERY" && "border-dashed",
                             )}
                             style={{ left: `clamp(1.5rem, ${pos.left}%, 100% - 1.5rem)`, bottom: `clamp(1.5rem, ${pos.bottom}%, 100% - 1.5rem)`, width: size, height: size }}
                           >
                             {p.code.replace(/^\D+-/, "")}
-                          </Popover.Trigger>
-                          <Popover.Portal>
-                            <Popover.Content sideOffset={6} collisionPadding={12} aria-label={p.name} className="z-50 max-w-[min(20rem,85vw)] rounded-lg border bg-card p-3 text-sm shadow-md">
-                              {detail}
-                            </Popover.Content>
-                          </Popover.Portal>
-                        </Popover.Root>
+                          </UnstyledButton>
+                          </Popover.Target>
+                          <Popover.Dropdown role="dialog" aria-label={p.name} className="max-w-[min(20rem,85vw)] p-3 text-sm">
+                            {detail}
+                          </Popover.Dropdown>
+                        </Popover>
                       );
                     })}
                 </div>

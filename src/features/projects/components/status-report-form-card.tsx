@@ -2,10 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { Button, Select, TextInput, Textarea } from "@mantine/core";
 import { formatDate, formatMoney } from "@/lib/formatters";
 import type { Rag } from "../model";
 import { ragDimensions } from "../status-model";
@@ -23,8 +20,13 @@ interface StatusReportFormCardProps {
   onCancel: () => void;
 }
 
+function RagDot({ value }: { value: string | null }) {
+  return <span aria-hidden className={`size-2 shrink-0 rounded-full ${value === "RED" ? "bg-danger" : value === "AMBER" ? "bg-warning" : "bg-success"}`} />;
+}
+
 export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCancel }: StatusReportFormCardProps) {
   const t = useTranslations("projects");
+  const health = useTranslations("shared.health");
   const locale = useLocale();
   const money = (v: number) => formatMoney(v, "EUR", locale);
   const ids = { summary: useId(), achievements: useId(), next: useId(), rationale: useId(), eac: useId(), rag: useId() };
@@ -70,25 +72,21 @@ export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCan
               {t(`dimension.${d}`)}
               <span className="text-danger"> *</span>
             </label>
-            <Select value={form.rag[d]} onValueChange={(v) => set("rag", { ...form.rag, [d]: v as Rag })}>
-              <SelectTrigger id={`${ids.rag}-${d}`} className="w-full data-[size=default]:h-control">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {RAGS.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    <span aria-hidden className={`size-2 shrink-0 rounded-full ${r === "RED" ? "bg-danger" : r === "AMBER" ? "bg-warning" : "bg-success"}`} />
-                    {t(`rag.${r}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Select
+              id={`${ids.rag}-${d}`}
+              data={RAGS.map(r => ({ value: r, label: health(r) }))}
+              value={form.rag[d]}
+              onChange={v => v && set("rag", { ...form.rag, [d]: v as Rag })}
+              leftSection={<RagDot value={form.rag[d]} />}
+              leftSectionWidth={30}
+              renderOption={({ option }) => <span className="flex items-center gap-2"><RagDot value={option.value} />{option.label}</span>}
+            />
           </div>
         ))}
       </div>
 
       <Field id={ids.summary} label={t("status.report.summaryLabel")} required>
-        <Textarea id={ids.summary} rows={3} value={form.summary} onChange={(e) => set("summary", e.target.value)} aria-invalid={error === "summary"} />
+        <Textarea id={ids.summary} rows={3} value={form.summary} onChange={(e) => set("summary", e.target.value)} error={error === "summary"} />
       </Field>
       <div className="grid gap-3 @2xl:grid-cols-2">
         <Field id={ids.achievements} label={t("status.report.achievementsLabel")} required>
@@ -97,7 +95,7 @@ export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCan
             rows={3}
             value={form.achievements}
             onChange={(e) => set("achievements", e.target.value)}
-            aria-invalid={error === "achievements"}
+            error={error === "achievements"}
           />
         </Field>
         <Field id={ids.next} label={t("status.report.nextLabel")} required>
@@ -106,7 +104,7 @@ export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCan
             rows={3}
             value={form.nextPriorities}
             onChange={(e) => set("nextPriorities", e.target.value)}
-            aria-invalid={error === "nextPriorities"}
+            error={error === "nextPriorities"}
           />
         </Field>
       </div>
@@ -115,19 +113,20 @@ export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCan
         label={t("status.report.rationaleLabel")}
         required={needRationale}
       >
-        <Textarea id={ids.rationale} rows={3} value={form.rationale} onChange={(e) => set("rationale", e.target.value)} aria-invalid={error === "rationale"} />
+        <Textarea id={ids.rationale} rows={3} value={form.rationale} onChange={(e) => set("rationale", e.target.value)} error={error === "rationale"} />
       </Field>
       <Field
         id={ids.eac}
         label={t("status.report.eacLabel")}
       >
-        <Input
+        <TextInput
           id={ids.eac}
           type="number"
           min={0}
           value={form.eac ?? ""}
           onChange={(e) => set("eac", e.target.value === "" ? null : Number(e.target.value))}
-          className="h-control max-w-60 tabular-nums"
+          className="max-w-60"
+          classNames={{ input: "tabular-nums" }}
         />
       </Field>
       {eac > s.approvedBudget && <p className="text-body text-danger">{t("status.report.eacOver", { amount: money(eac - s.approvedBudget) })}</p>}
@@ -138,10 +137,10 @@ export function StatusReportFormCard({ code, suggestion: s, draft, onSave, onCan
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2 border-t pt-4 [&_button]:h-control @max-lg:[&_button]:w-full">
-        <Button variant="ghost" onClick={onCancel}>
+        <Button variant="subtle" color="gray" onClick={onCancel}>
           {t("status.report.cancel")}
         </Button>
-        <Button variant="outline" onClick={() => save("DRAFT")}>
+        <Button variant="default" onClick={() => save("DRAFT")}>
           {t("status.report.saveDraft")}
         </Button>
         <Button onClick={askPublish}>{t("status.report.publish")}</Button>

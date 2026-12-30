@@ -41,6 +41,16 @@ export function invalidAssessment({ result, checks, comment }: Assessment) {
   if (result === "conditional" && open.some((key) => !checks[key].note.trim())) return "missingNotes";
 }
 
+// The work left for the chosen result. Nothing left means invalidAssessment passes too.
+export function missingWork({ result, checks, comment }: Assessment) {
+  const open = criteria.filter((key) => !checks[key].checked);
+  return {
+    checks: result === "fit" ? open.length : 0,
+    notes: result === "conditional" ? open.filter((key) => !checks[key].note.trim()).length : 0,
+    comment: result !== "fit" && !comment.trim(),
+  };
+}
+
 export function recordDecision(row: InboxRow, snapshot: Snapshot, decision: Decision, history: Snapshot[]): SavedDraft | undefined {
   if (reviewState(snapshot).current !== "architecture") return;
   if (row.status !== "InReview" || row.revision !== snapshot.revision || snapshot.decision || invalidAssessment(decision)) return;

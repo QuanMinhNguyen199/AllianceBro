@@ -127,7 +127,6 @@
     "colLoad": "Peak load",
     "loadChange": "{before} → {after}",
     "overCapacity": "over capacity",
-    "budgetOver": "Over remaining budget ({amount})",
     "pendingEmpty": "No requests waiting. New requests from Project Managers appear here.",
     "outlookTitle": "Capacity outlook",
     "outlookCell": "confirmed {confirmed}, requested {requested}",
@@ -159,12 +158,10 @@
       "costLine": "Booked cost ≈ {cost}",
       "overBudget": "Exceeds the remaining project budget ({amount}): the PM must request a budget change.",
       "overCapacity": "After approval the peak load is {after}, above capacity.",
-      "fieldReason": "Reason for declining",
-      "reasonPlaceholder": "Required to decline. The PM sees this reason.",
+      "fieldReason": "Reason for declining (required)",
       "confirm": "Approve {allocation}",
       "partial": "Approve free capacity ({free})",
       "decline": "Decline",
-      "cancel": "Cancel",
       "error": {
         "allocation": "The percentage must be a whole number from 1 to 100.",
         "reason": "Enter a reason before you decline.",
@@ -173,14 +170,18 @@
       "failed": "Could not save. Please try again.",
       "confirmed": "Booked {person} on {project} at {allocation}.",
       "declined": "Declined the request for {person} on {project}.",
-      "short": "Review"
+      "heading": "Decision",
+      "declineNext": "The Project Manager will see this reason.",
+      "confirmNext": "The peak load after approval is {after}."
     },
     "release": "Release",
     "releaseDone": "Released {person} from {project}. The booking ends today.",
     "colRole": "Role",
     "colDays": "Person-days",
     "colCost": "Cost",
-    "colAllocation": "Allocation"
+    "colAllocation": "Allocation",
+    "startsSoon": "Starts soon",
+    "costOver": "Over budget"
   },
   "import": {
     "open": "Import people",
@@ -189,6 +190,7 @@
     "step1": "1. Download the template",
     "download": "Download template (.xlsx)",
     "step2": "2. Choose the filled file",
+    "chooseFile": "Choose an .xlsx file",
     "fileLabel": "Import file (.xlsx, up to 10 MB)",
     "fileInfo": "{name} · {size} KB",
     "fileProblem": {

@@ -34,6 +34,14 @@ npm run build
 npm test -- src/lib/permissions.test.ts -t "getMenu"   # chạy một test
 ```
 
+## Đăng bản demo lên GitHub Pages
+
+Push lên `main` thì workflow `Pages` kiểm tra, dựng và đăng bản demo tại https://quanminhnguyen199.github.io/AllianceBro/. Bản này chỉ có dữ liệu mẫu, không có Keycloak hay ppm-api. Ngày trong dữ liệu mẫu tính từ lúc dựng; muốn mới lại thì chạy lại workflow.
+
+```bash
+npm run build:pages   # ra thư mục out/, dùng ở đường dẫn /AllianceBro/
+```
+
 ## Luật khi viết code
 
 Kiến trúc và luật khi viết code: xem [CLAUDE.md](CLAUDE.md).

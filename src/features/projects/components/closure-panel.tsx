@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { Button, Radio, Table, Textarea } from "@mantine/core";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
+import { TableFrame } from "@/components/shared/data-table/table-frame";
 import { formatDate, formatMoney } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { closureValid, failedChecks, type ClosureInfo, type ClosureReason, type ClosureRecord } from "../lifecycle-model";
@@ -61,13 +60,11 @@ export function ClosurePanel({ info, onSubmit, onCancel }: ClosurePanelProps) {
         <h2 className="text-card-title font-semibold">{t("title", { code: info.code, name: info.name })}</h2>
       </div>
 
-      <div className="flex flex-wrap gap-1 [&_button]:h-auto [&_button]:min-h-8 [&_button]:whitespace-normal" role="radiogroup" aria-label={t("reasonLabel")}>
-        {(["COMPLETED", "MERGED"] as const).map((r) => (
-          <Button key={r} size="sm" role="radio" aria-checked={reason === r} variant={reason === r ? "outline" : "ghost"} onClick={() => setReason(r)}>
-            {t(`reason.${r}`)}
-          </Button>
-        ))}
-      </div>
+      <Radio.Group value={reason} onChange={(next) => setReason(next as typeof reason)} label={t("reasonLabel")}>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          {(["COMPLETED", "MERGED"] as const).map((r) => <Radio key={r} value={r} label={t(`reason.${r}`)} />)}
+        </div>
+      </Radio.Group>
 
       {info.returnedComment && (
         <p className="rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-body text-warning">{t("returned", { comment: info.returnedComment })}</p>
@@ -95,41 +92,41 @@ export function ClosurePanel({ info, onSubmit, onCancel }: ClosurePanelProps) {
             {t("costTitle")}
           </h3>
           <div className="overflow-hidden rounded-lg border [&_th]:text-muted-foreground [&_td:first-child]:whitespace-normal">
-            <Table>
+            <TableFrame>
               <caption className="sr-only">{t("costTitle")}</caption>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="px-3">{t("colItem")}</TableHead>
-                  <TableHead className="px-3 text-right">{t("colAllocated")}</TableHead>
-                  <TableHead className="px-3 text-right">{t("colFinal")}</TableHead>
-                  <TableHead className="px-3 text-right">{t("colUnspent")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+              <Table.Thead>
+                <Table.Tr className="hover:bg-transparent">
+                  <Table.Th className="px-3">{t("colItem")}</Table.Th>
+                  <Table.Th className="px-3 text-right">{t("colAllocated")}</Table.Th>
+                  <Table.Th className="px-3 text-right">{t("colFinal")}</Table.Th>
+                  <Table.Th className="px-3 text-right">{t("colUnspent")}</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {[...info.costs]
                   .sort((a, b) => b.allocated - a.allocated)
                   .map((c) => {
                     const unspent = c.allocated - c.final;
                     return (
-                      <TableRow key={c.id} className="hover:bg-row-hover">
-                        <TableCell className="px-3">{c.name}</TableCell>
-                        <TableCell className="px-3 text-right tabular-nums">{money(c.allocated)}</TableCell>
-                        <TableCell className="px-3 text-right tabular-nums">{money(c.final)}</TableCell>
-                        <TableCell className={cn("px-3 text-right tabular-nums", unspent < 0 && "text-danger")}>
+                      <Table.Tr key={c.id} className="hover:bg-row-hover">
+                        <Table.Td className="px-3">{c.name}</Table.Td>
+                        <Table.Td className="px-3 text-right tabular-nums">{money(c.allocated)}</Table.Td>
+                        <Table.Td className="px-3 text-right tabular-nums">{money(c.final)}</Table.Td>
+                        <Table.Td className={cn("px-3 text-right tabular-nums", unspent < 0 && "text-danger")}>
                           {unspent < 0 ? t("over", { amount: money(-unspent) }) : money(unspent)}
-                        </TableCell>
-                      </TableRow>
+                        </Table.Td>
+                      </Table.Tr>
                     );
                   })}
-              </TableBody>
-              <TableFooter>
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={2} className="px-3 font-semibold">{t("total", { budget: money(info.budget) })}</TableCell>
-                  <TableCell className="px-3 text-right font-semibold tabular-nums">{money(info.finalCost)}</TableCell>
-                  <TableCell className="px-3 text-right font-semibold tabular-nums">{money(Math.max(0, info.budget - info.finalCost))}</TableCell>
-                </TableRow>
-              </TableFooter>
-            </Table>
+              </Table.Tbody>
+              <Table.Tfoot>
+                <Table.Tr className="hover:bg-transparent">
+                  <Table.Td colSpan={2} className="px-3 font-semibold">{t("total", { budget: money(info.budget) })}</Table.Td>
+                  <Table.Td className="px-3 text-right font-semibold tabular-nums">{money(info.finalCost)}</Table.Td>
+                  <Table.Td className="px-3 text-right font-semibold tabular-nums">{money(Math.max(0, info.budget - info.finalCost))}</Table.Td>
+                </Table.Tr>
+              </Table.Tfoot>
+            </TableFrame>
           </div>
         </div>
       </div>
@@ -146,13 +143,7 @@ export function ClosurePanel({ info, onSubmit, onCancel }: ClosurePanelProps) {
             {t("handover")}
             {failed > 0 && <span className="text-danger"> *</span>}
           </label>
-          <Textarea
-            id={ids.handover}
-            rows={3}
-            value={handover}
-            onChange={(e) => setHandover(e.target.value)}
-            aria-invalid={error === "explainHandover"}
-          />
+          <Textarea id={ids.handover} rows={3} value={handover} onChange={(e) => setHandover(e.target.value)} error={error === "explainHandover"} />
         </div>
       </div>
 
@@ -163,7 +154,7 @@ export function ClosurePanel({ info, onSubmit, onCancel }: ClosurePanelProps) {
       )}
       <div className="flex flex-wrap gap-2">
         <Button onClick={submit}>{t("submit")}</Button>
-        <Button variant="ghost" onClick={onCancel}>
+        <Button variant="subtle" color="gray" onClick={onCancel}>
           {t("cancel")}
         </Button>
       </div>

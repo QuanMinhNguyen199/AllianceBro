@@ -1,6 +1,4 @@
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import type { StepProps } from "../plan";
 import { FinancialLines } from "./financial-lines";
 import { heading, panel } from "./collection";
@@ -12,12 +10,17 @@ export function OperationalCost(props: StepProps & { saveReason: () => void }) {
     <div className="flex flex-wrap items-center gap-2 text-sm">
       {t("operating")}
       {[true, false].map((value) => (
-        <Button key={String(value)} variant={plan.operating === value ? "default" : "outline"} type="button"
-          disabled={locked || (!value && !!plan.costs.length)} aria-pressed={value === plan.operating}
-          onClick={() => { if (value !== plan.operating) update({ operating: value }); }}>
+        <Button
+          key={String(value)}
+          variant={plan.operating === value ? "filled" : "default"}
+          disabled={locked || (!value && !!plan.costs.length)}
+          aria-pressed={value === plan.operating}
+          onClick={() => { if (value !== plan.operating) update({ operating: value }); }}
+        >
           {t(value ? "yes" : "no")}
         </Button>
       ))}
+      {!locked && plan.operating && !!plan.costs.length && <span className="text-muted-foreground">{t("costsFirst")}</span>}
     </div>
   );
   if (plan.operating) return <FinancialLines {...props} kind="costs" tools={tools} />;
@@ -26,10 +29,16 @@ export function OperationalCost(props: StepProps & { saveReason: () => void }) {
       <div className="flex flex-wrap justify-between gap-3"><h2 className={heading}>{t("costTitle")}</h2>{tools}</div>
       <label className="block space-y-2">
         <span className="text-sm font-medium">{t("reason")} *</span>
-        <Textarea required readOnly={locked} value={plan.reason} className="min-h-28 bg-card"
-          onChange={(event) => update({ reason: event.target.value })} />
+        <Textarea
+          required
+          readOnly={locked}
+          value={plan.reason}
+          onChange={(event) => update({ reason: event.target.value })}
+          classNames={{ input: "min-h-28" }}
+        />
       </label>
-      {!locked && <Button type="button" disabled={!plan.reason.trim()} onClick={props.saveReason}>{t("saveReason")}</Button>}
+      {!locked && <Button disabled={!plan.reason.trim()} onClick={props.saveReason}>{t("saveReason")}</Button>}
     </section>
   );
 }
+import { Button, Textarea } from "@mantine/core";

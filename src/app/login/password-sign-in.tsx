@@ -4,8 +4,8 @@ import { useRef, useState, type FormEvent } from "react";
 import { getProviders, signIn } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, TextInput } from "@mantine/core";
+import { IconAction } from "@/components/shared/interaction/icon-action";
 import { useCallbackUrl } from "./use-callback-url";
 
 type SignInError = "wrongCredentials" | "passwordSignInFailed";
@@ -63,7 +63,9 @@ export function PasswordSignIn({ testAccounts, testPassword }: PasswordSignInPro
 
   const field = {
     required: true,
-    "aria-invalid": rejected,
+    withAsterisk: false,
+    size: "lg",
+    error: rejected,
     "aria-describedby": error ? "sign-in-error" : undefined,
     onChange: () => setError(null),
   };
@@ -71,52 +73,37 @@ export function PasswordSignIn({ testAccounts, testPassword }: PasswordSignInPro
   return (
     // POST keeps the password out of the URL if the form is sent before hydration.
     <form method="post" onSubmit={handleSubmit} className="space-y-5">
-      <div className="space-y-1.5">
-        <label htmlFor="username" className="block text-body font-medium">
-          {t("username")}
-        </label>
-        <Input
-          {...field}
-          ref={usernameRef}
-          id="username"
-          name="username"
-          type="text"
-          autoComplete="username"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="next"
-          className="h-12 px-3 md:text-base"
-        />
-      </div>
-      <div className="space-y-1.5">
-        <label htmlFor="password" className="block text-body font-medium">
-          {t("password")}
-        </label>
-        <div className="relative">
-          <Input
-            {...field}
-            ref={passwordRef}
-            id="password"
-            name="password"
-            type={visible ? "text" : "password"}
-            autoComplete="current-password"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint="go"
-            className="h-12 pr-13 pl-3 md:text-base"
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            aria-label={t(visible ? "hidePassword" : "showPassword")}
-            onClick={() => setVisible(!visible)}
-            className="absolute top-0.5 right-0.5 size-11 cursor-pointer text-muted-foreground active:not-aria-[haspopup]:translate-y-0"
-          >
+      <TextInput
+        {...field}
+        ref={usernameRef}
+        id="username"
+        name="username"
+        label={t("username")}
+        autoComplete="username"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="next"
+        classNames={{ input: "text-base" }}
+      />
+      <TextInput
+        {...field}
+        ref={passwordRef}
+        id="password"
+        name="password"
+        label={t("password")}
+        type={visible ? "text" : "password"}
+        autoComplete="current-password"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="go"
+        classNames={{ input: "text-base" }}
+        rightSection={
+          <IconAction size={44} label={t(visible ? "hidePassword" : "showPassword")} onClick={() => setVisible(!visible)} className="text-muted-foreground">
             {visible ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
-          </Button>
-        </div>
-      </div>
+          </IconAction>
+        }
+      />
       {error && (
         <p id="sign-in-error" role="alert" className="text-body text-danger">
           {t(error)}
@@ -128,10 +115,11 @@ export function PasswordSignIn({ testAccounts, testPassword }: PasswordSignInPro
         size="lg"
         disabled={pending}
         aria-busy={pending}
-        className="min-h-12 w-full cursor-pointer bg-clip-border gap-3 px-4 py-3 text-base font-semibold whitespace-normal hover:bg-primary-hover motion-reduce:transition-none"
+        fullWidth
+        className="text-base font-semibold"
+        rightSection={pending && <LoaderCircle aria-hidden className="size-5 motion-safe:animate-spin" />}
       >
         {t(pending ? "signingIn" : "passwordSignIn")}
-        {pending && <LoaderCircle aria-hidden className="size-5 motion-safe:animate-spin" />}
       </Button>
       <div role="group" aria-labelledby="test-accounts" className="pt-3">
         <p id="test-accounts" className="text-body text-muted-foreground">
@@ -141,11 +129,11 @@ export function PasswordSignIn({ testAccounts, testPassword }: PasswordSignInPro
           {testAccounts.map(({ username, name }) => (
             <Button
               key={username}
-              type="button"
-              variant="outline"
+              variant="default"
               disabled={pending}
               onClick={() => fillTestAccount(username)}
-              className="h-auto min-h-14 cursor-pointer flex-col items-start gap-0.5 px-3 py-2 text-left whitespace-normal"
+              className="h-14 px-3"
+              classNames={{ inner: "justify-start", label: "flex-col items-start justify-center gap-0.5" }}
             >
               <span>{name}</span>
               <span className="font-normal text-muted-foreground">{username}</span>

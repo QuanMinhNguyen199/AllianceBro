@@ -1,0 +1,285 @@
+/* Mantine styles for the new UI only: every selector below is a Mantine class, so the classic UI never matches.
+   styles/baseline.css is left out on purpose: it restyles <body> and native controls in both versions. */
+@import "@mantine/core/styles/default-css-variables.layer.css";
+@import "@mantine/core/styles/global.layer.css";
+@import "@mantine/core/styles/ScrollArea.layer.css";
+@import "@mantine/core/styles/UnstyledButton.layer.css";
+@import "@mantine/core/styles/VisuallyHidden.layer.css";
+@import "@mantine/core/styles/Paper.layer.css";
+@import "@mantine/core/styles/Overlay.layer.css";
+@import "@mantine/core/styles/Popover.layer.css";
+@import "@mantine/core/styles/Loader.layer.css";
+@import "@mantine/core/styles/ActionIcon.layer.css";
+@import "@mantine/core/styles/CloseButton.layer.css";
+@import "@mantine/core/styles/Group.layer.css";
+@import "@mantine/core/styles/ModalBase.layer.css";
+@import "@mantine/core/styles/Input.layer.css";
+@import "@mantine/core/styles/FloatingIndicator.layer.css";
+@import "@mantine/core/styles/Alert.layer.css";
+@import "@mantine/core/styles/Text.layer.css";
+@import "@mantine/core/styles/Anchor.layer.css";
+@import "@mantine/core/styles/Combobox.layer.css";
+@import "@mantine/core/styles/InlineInput.layer.css";
+@import "@mantine/core/styles/Checkbox.layer.css";
+@import "@mantine/core/styles/Badge.layer.css";
+@import "@mantine/core/styles/Button.layer.css";
+@import "@mantine/core/styles/Drawer.layer.css";
+@import "@mantine/core/styles/Menu.layer.css";
+@import "@mantine/core/styles/Modal.layer.css";
+@import "@mantine/core/styles/NavLink.layer.css";
+@import "@mantine/core/styles/Pagination.layer.css";
+@import "@mantine/core/styles/Radio.layer.css";
+@import "@mantine/core/styles/Tooltip.layer.css";
+@import "@mantine/core/styles/SegmentedControl.layer.css";
+@import "@mantine/core/styles/Skeleton.layer.css";
+@import "@mantine/core/styles/Switch.layer.css";
+@import "@mantine/core/styles/Table.layer.css";
+@import "@mantine/core/styles/Tabs.layer.css";
+@import "@mantine/core/styles/Title.layer.css";
+
+/* Density, radius and states from DESIGN.md. Utilities on a component still win over this layer. */
+@layer components {
+  .mantine-Button-root {
+    --button-height-xs: 1.75rem;
+    --button-height-sm: 2rem;
+    --button-height-md: var(--control-height);
+    --button-height-lg: 3rem;
+    --button-padding-x-xs: 0.625rem;
+    --button-padding-x-sm: 0.625rem;
+    --button-padding-x-md: 0.875rem;
+    --button-padding-x-lg: 1rem;
+    flex-shrink: 0;
+  }
+  .mantine-Button-label {
+    gap: 0.375rem;
+  }
+  .mantine-Button-section[data-position="left"] {
+    margin-inline-end: 0.375rem;
+  }
+  .mantine-Button-section[data-position="right"] {
+    margin-inline-start: 0.375rem;
+  }
+  .mantine-NavLink-section {
+    margin: 0;
+  }
+  .mantine-Pagination-control {
+    border-color: var(--border);
+  }
+  .mantine-Switch-input:not(:checked, :disabled) + .mantine-Switch-track {
+    background-color: var(--muted-foreground);
+  }
+  .mantine-Button-root:disabled,
+  .mantine-ActionIcon-root:disabled {
+    opacity: 0.55;
+  }
+  :is(.mantine-Button-root, .mantine-ActionIcon-root, .mantine-Menu-item) svg {
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+  :is(.mantine-Button-root, .mantine-ActionIcon-root, .mantine-Menu-item) svg:not([class*="size-"]) {
+    width: 1rem;
+    height: 1rem;
+  }
+  .mantine-ActionIcon-root {
+    --ai-size-xs: 1.75rem;
+    --ai-size-sm: 2rem;
+    --ai-size-md: var(--control-height);
+    --ai-size-lg: 2.5rem;
+  }
+
+  .mantine-Input-wrapper {
+    --input-height-sm: var(--control-height);
+    --input-height-lg: 3rem;
+    --input-padding: 0.75rem;
+    --input-disabled-bg: var(--muted);
+    --input-disabled-color: var(--ink-secondary);
+  }
+  .mantine-Input-wrapper[data-error] {
+    --input-color: var(--foreground);
+    --input-placeholder-color: var(--muted-foreground);
+  }
+  .mantine-Input-input {
+    /* 16px stops iOS from zooming into a focused field. */
+    font-size: 1rem;
+    font-variant-numeric: inherit;
+    text-overflow: ellipsis;
+  }
+  .mantine-Input-input:is(:focus, :focus-within) {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent);
+  }
+  .mantine-Input-input:disabled {
+    opacity: 1;
+  }
+  textarea.mantine-Input-input {
+    field-sizing: content;
+    min-height: 4rem;
+    line-height: 1.25rem;
+    padding-block: 0.5rem;
+  }
+  @media (min-width: 48rem) {
+    .mantine-Input-input {
+      font-size: 0.875rem;
+    }
+  }
+  .mantine-InputWrapper-label {
+    margin-bottom: 0.375rem;
+    font-weight: 500;
+  }
+
+  .mantine-Select-option {
+    min-height: 2.25rem;
+    overflow-wrap: anywhere;
+  }
+  .mantine-Select-option[data-checked],
+  .mantine-Menu-item[aria-checked="true"] {
+    background-color: var(--accent);
+    color: var(--primary);
+    font-weight: 500;
+  }
+
+  .mantine-Table-table {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    --table-border-color: var(--border);
+    border-color: var(--border);
+    --table-hover-color: color-mix(in srgb, var(--muted) 60%, transparent);
+  }
+  .mantine-Table-tr {
+    border-color: var(--border);
+  }
+  .mantine-Table-th {
+    height: 2.5rem;
+    padding: 0 0.5rem;
+    vertical-align: middle;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  /* Two lines of text fit the row height, so every row of every table is equally tall. */
+  :is(.mantine-Table-tbody, .mantine-Table-tfoot) .mantine-Table-tr {
+    height: var(--table-row-height);
+  }
+  .mantine-Table-td {
+    padding: 0.3125rem 0.5rem;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .mantine-Table-thead .mantine-Table-tr {
+    border-bottom: 1px solid var(--border);
+  }
+  .mantine-Table-tfoot {
+    border-top: 1px solid var(--border);
+    background-color: color-mix(in srgb, var(--muted) 50%, transparent);
+    font-weight: 500;
+  }
+  .mantine-Table-tfoot .mantine-Table-tr:last-of-type {
+    border-bottom: none;
+  }
+
+  .mantine-Modal-header {
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-height: 0;
+  }
+  .mantine-Modal-title {
+    min-width: 0;
+    flex: 1;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .mantine-Modal-body {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+  .mantine-Modal-inner {
+    --modal-x-offset: 1rem;
+  }
+
+  .mantine-SegmentedControl-label {
+    line-height: 1.25rem;
+    color: var(--ink-secondary);
+  }
+  .mantine-SegmentedControl-root {
+    max-width: 100%;
+    background-color: var(--muted);
+  }
+  .mantine-SegmentedControl-label[data-active] {
+    color: var(--primary);
+  }
+
+  /* A status is words, not a pill; a dot shows only when asked for. */
+  .mantine-Badge-root {
+    display: inline-flex;
+    height: auto;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    justify-content: flex-start;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .mantine-Badge-label {
+    overflow: visible;
+  }
+
+  .mantine-Tabs-list {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--radius);
+    background-color: var(--muted);
+    scrollbar-width: none;
+  }
+  .mantine-Tabs-tab {
+    flex-shrink: 0;
+    height: 2rem;
+    padding: 0 0.75rem;
+    border-radius: 0.375rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--ink-secondary);
+  }
+  .mantine-Tabs-tab:hover {
+    background-color: transparent;
+    color: var(--primary);
+  }
+  .mantine-Tabs-tab[data-active] {
+    background-color: var(--card);
+    color: var(--primary);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  }
+  .mantine-Tabs-tab:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mantine-Skeleton-root::after {
+    animation: none;
+  }
+}
+
+/* Entire-card click: see components/shared/interaction/card-click.ts. */
+@layer components {
+  :is([data-card], tbody > tr):has([data-card-action]:not(:disabled)) {
+    cursor: pointer;
+  }
+  tbody > tr:has([data-card-action]:not(:disabled)):hover,
+  li[data-card]:has([data-card-action]:not(:disabled)):hover {
+    background-color: var(--row-hover);
+  }
+  tbody > tr:has([data-card-action]:not(:disabled)):active,
+  li[data-card]:has([data-card-action]:not(:disabled)):active {
+    background-color: var(--row-pressed);
+  }
+  [data-card]:not(tr, li):has([data-card-action]:not(:disabled)):hover {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  }
+}

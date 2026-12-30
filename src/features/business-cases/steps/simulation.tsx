@@ -2,7 +2,7 @@ import { AnnualResults } from "./annual-results";
 import { simulatedPlan, simulationResult } from "../simulation-snapshot";
 import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { Button } from "@mantine/core";
 import type { Snapshot } from "@/features/approvals/workflow";
 import { PagedTable } from "./paged-table";
 import { exampleDiscount } from "../plan-demo";
@@ -38,8 +38,7 @@ export function FinancialOverview({ data, plan, expanded = false }: Pick<StepPro
       <summary className={heading + " cursor-pointer"}>{t(expanded ? "inputs" : "financial")} ({data.currency})</summary>
       <div className="flex flex-wrap gap-2">
         {(["all", ...groups] as const).map((key) => (
-          <Button key={key} type="button" aria-pressed={key === filter} variant={key === filter ? "default" : "outline"}
-            onClick={() => setFilter(key)}>{t(key)}</Button>
+          <Button key={key} aria-pressed={key === filter} variant={key === filter ? "filled" : "default"} onClick={() => setFilter(key)}>{t(key)}</Button>
         ))}
       </div>
       <PagedTable key={filter} rows={entries.filter((entry) => filter === "all" || entry.group === filter)} getRowId={(entry) => entry.id}
@@ -72,7 +71,7 @@ export function Simulation({ data, plan, update, locked, revision, history = [] 
         <p><span className="text-muted-foreground">{t("discount")}:</span> <strong className="font-semibold whitespace-nowrap">{fmt.number(exampleDiscount, { style: "percent", minimumFractionDigits: 2 })}</strong></p>
         <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
           {!ready && <p role="status" className="text-warning">{t("needInputs")}</p>}
-          <Button type="button" className="h-control px-4" disabled={!ready} onClick={() => update(simulatedPlan(plan, data.currency))}>{t("run")}</Button>
+          <Button disabled={!ready} onClick={() => update(simulatedPlan(plan, data.currency))} size="md">{t("run")}</Button>
         </div>
       </section>}
       {!!versions.length && (

@@ -14,11 +14,7 @@
   "owner": "Business owner",
   "version": "Version",
   "revision": "Version {number}",
-  "operation": "Actions",
   "create": "Create demand",
-  "edit": "Continue",
-  "track": "Track",
-  "view": "View",
   "code": "Code",
   "intake": "Demand overview",
   "outcome": "Review outcome",
@@ -40,7 +36,5 @@
       "board": "Board"
     }
   },
-  "Attention": "Needs action",
-  "submit": "Submit",
-  "revise": "Revise"
+  "Attention": "Needs action"
 }

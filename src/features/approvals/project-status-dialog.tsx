@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Button } from "@mantine/core";
 import { ArrowRight, ChartNoAxesCombined, Users, Wallet } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { HealthBadge } from "@/components/shared/display/health-badge";
+import { healthCauses } from "@/lib/health";
+import { demoStatus } from "@/features/projects/health-demo";
+import { AppDialog } from "@/components/shared/overlays/app-dialog";
 import { useMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { demoPortfolioDashboard } from "@/features/portfolio/dashboard-demo";
@@ -13,7 +16,7 @@ import type { PortfolioProposal } from "@/features/portfolio/what-if";
 import { buildDemoPlan, applyPlanChanges } from "@/features/projects/plan-demo";
 import { buildDemoRisks } from "@/features/projects/risk-demo";
 import { buildDemoResources } from "@/features/projects/resource-demo";
-import { buildDemoStatus, buildDemoSuggestion, applyStatusWrites } from "@/features/projects/status-demo";
+import { buildDemoSuggestion, applyStatusWrites } from "@/features/projects/status-demo";
 import { usePlanChanges, useRaidChanges, useStatusReports } from "@/features/projects/mutations";
 import { overviewUrl } from "./portfolio-decisions";
 
@@ -22,7 +25,7 @@ type Props = { proposal: PortfolioProposal };
 function useProjectSnapshot(code: string) {
   const { reports } = useStatusReports();
   const project = demoPortfolioDashboard.projects.find(p => p.code === code)!;
-  const status = applyStatusWrites(buildDemoStatus(code), buildDemoSuggestion(code),
+  const status = applyStatusWrites(demoStatus(code, project.health), buildDemoSuggestion(code),
     (reports ?? []).filter(r => r.code === code), []);
   return { project, status, plan: buildDemoPlan(code) };
 }
@@ -33,7 +36,6 @@ export function ProposalImpact({ proposal }: Props) {
   const t = useTranslations("approvals.proposal");
   const fmt = useFormatter();
   const eur = (value: number) => fmt.number(value, { style: "currency", currency: "EUR", currencyDisplay: "code", maximumFractionDigits: 0 });
-  const health = status.latest?.rag.overall;
   const budget = kind === "STOP" ? Math.abs(costEur) : kind === "SWITCH" ? project.budget : Math.max(0, project.budget - project.spent);
   const strong = (value: ReactNode) => <strong className="font-semibold text-foreground tabular-nums">{value}</strong>;
   const impacts = [
@@ -46,18 +48,13 @@ export function ProposalImpact({ proposal }: Props) {
     { icon: Users, title: t("staffing"), content: t.rich(`people${kind}`, { fte: fmt.number(fteFreed), strong }) },
     { icon: ChartNoAxesCombined, title: t("operations"), content: t.rich(`run${kind}`, { days, amount: eur(project.benefitsPerYear), strong }) },
   ];
-  const healthColor = { GREEN: "text-success", AMBER: "text-warning", RED: "text-danger" };
   return (
     <div className="space-y-4 p-3 wrap-anywhere @sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{t("impact")}</h3>
         <div className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground">
           {t("status")}
-          {health ? (
-            <span className={"inline-flex items-center gap-1.5 font-medium " + healthColor[health]}>
-              <span className="size-2 rounded-full bg-current" />{t(health)}
-            </span>
-          ) : t("noReport")}
+          {status.latest ? <HealthBadge health={status.latest.rag.overall} causes={healthCauses(status.latest.rag)} /> : t("noReport")}
         </div>
       </div>
       <dl className="grid gap-y-4 @3xl:grid-cols-3 @3xl:divide-x">
@@ -105,63 +102,62 @@ export function ProjectStatusDialog({ proposal, onClose }: Props & { onClose: ()
   const finance = { budget, spent, forecast, remaining: Math.max(0, budget - spent) };
   const title = "mb-1.5 font-semibold";
   return (
-    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 text-sm sm:max-w-2xl">
-        <DialogHeader className="border-b p-5 pr-10 text-left">
-          <DialogTitle className="leading-snug">{t("title")} · {code} · {projectName}</DialogTitle>
-          <DialogDescription>{id} · {portfolio} · {plan.businessCase}</DialogDescription>
-        </DialogHeader>
-        <div className="min-h-0 space-y-4 overflow-y-auto p-5 wrap-anywhere">
-          <section>
-            <h3 className={title}>{t("finance")}</h3>
-            <dl className="grid grid-cols-2 gap-3 rounded-md bg-selected px-4 py-3 sm:grid-cols-4">
-              {Object.entries(finance).map(([key, value]) => (
-                <div key={key}>
-                  <dt className="text-caption text-muted-foreground">{t(key as keyof typeof finance)}</dt>
-                  <dd className={"font-semibold tabular-nums " + (key === "forecast" && forecast > budget * 1.05 ? "text-danger" : "")}>
-                    {fmt.number(value)}{key === "spent" && budget > 0 && " (" + fmt.number(spent / budget, { style: "percent" }) + ")"}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-          <section>
-            <h3 className={title}>{t("progress")}</h3>
-            <p>{t("schedule", { elapsed: fmt.number(elapsed, { style: "percent" }),
-              planned: latest ? latest.progress.planned + "%" : "—", actual: latest ? latest.progress.actual + "%" : "—",
-              end: end ? date(end) : "—" })}</p>
-          </section>
-          <section>
-            <h3 className={title}>{t("milestones", { done: milestones.length - upcoming.length, total: milestones.length })}</h3>
-            {upcoming.length ? <ul>{upcoming.slice(0, 5).map(m => (
-              <li key={m.id}>{m.name} · {date(m.targetDate)} {m.targetDate < today && <span className="text-danger">{t("late")}</span>}</li>
-            ))}</ul> : "—"}
-          </section>
-          <section>
-            <h3 className={title}>{t("raid")}</h3>
-            {high.length ? <ul>{high.slice(0, 5).map(r => (
-              <li key={r.id}><span className="font-medium text-danger">{t(r.severity === "HIGH" ? "HIGH" : "CRITICAL")}</span> · {r.title}</li>
-            ))}</ul> : t("noHigh")}
-          </section>
-          <section>
-            <h3 className={title}>{t("people")}</h3>
-            <p>{people.join(", ") || "—"}</p>
-          </section>
-          <section>
-            <h3 className={title}>{t("latest")}</h3>
-            {latest ? <><p className="font-medium">{latest.rag.overall && t(latest.rag.overall)} · {date(latest.publishedAt)}</p>
-              <p className="whitespace-pre-wrap">{latest.summary}</p></> : t("noReport")}
-          </section>
-          <section>
-            <h3 className={title}>{t("benefits")}</h3>
-            {benefits.length ? <ul>{benefits.map(b => <li key={b.id}>{b.name} · {b.target === null ? "—" : fmt.number(b.target) + " " + b.unit}</li>)}</ul> : t("noBenefit")}
-          </section>
-        </div>
-        <DialogFooter className="m-0 border-t p-4">
-          <Button variant="outline" onClick={onClose}>{t("close")}</Button>
-          {can(me, "projects.read") && <Button asChild><Link href={overviewUrl(code)}>{t("overview")}<ArrowRight /></Link></Button>}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <AppDialog
+      onClose={onClose}
+      size="42rem"
+      title={<>{t("title")} · {code} · {projectName}</>}
+      description={<>{id} · {portfolio} · {plan.businessCase}</>}
+    >
+      <div className="space-y-4">
+        <section>
+          <h3 className={title}>{t("finance")}</h3>
+          <dl className="grid grid-cols-2 gap-3 rounded-md bg-selected px-4 py-3 sm:grid-cols-4">
+            {Object.entries(finance).map(([key, value]) => (
+              <div key={key}>
+                <dt className="text-caption text-muted-foreground">{t(key as keyof typeof finance)}</dt>
+                <dd className={"font-semibold tabular-nums " + (key === "forecast" && forecast > budget * 1.05 ? "text-danger" : "")}>
+                  {fmt.number(value)}{key === "spent" && budget > 0 && " (" + fmt.number(spent / budget, { style: "percent" }) + ")"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section>
+          <h3 className={title}>{t("progress")}</h3>
+          <p>{t("schedule", { elapsed: fmt.number(elapsed, { style: "percent" }),
+            planned: latest ? latest.progress.planned + "%" : "—", actual: latest ? latest.progress.actual + "%" : "—",
+            end: end ? date(end) : "—" })}</p>
+        </section>
+        <section>
+          <h3 className={title}>{t("milestones", { done: milestones.length - upcoming.length, total: milestones.length })}</h3>
+          {upcoming.length ? <ul>{upcoming.slice(0, 5).map(m => (
+            <li key={m.id}>{m.name} · {date(m.targetDate)} {m.targetDate < today && <span className="text-danger">{t("late")}</span>}</li>
+          ))}</ul> : "—"}
+        </section>
+        <section>
+          <h3 className={title}>{t("raid")}</h3>
+          {high.length ? <ul>{high.slice(0, 5).map(r => (
+            <li key={r.id}><span className="font-medium text-danger">{t(r.severity === "HIGH" ? "HIGH" : "CRITICAL")}</span> · {r.title}</li>
+          ))}</ul> : t("noHigh")}
+        </section>
+        <section>
+          <h3 className={title}>{t("people")}</h3>
+          <p>{people.join(", ") || "—"}</p>
+        </section>
+        <section>
+          <h3 className={title}>{t("latest")}</h3>
+          {latest ? <><div className="font-medium"><HealthBadge health={latest.rag.overall} causes={healthCauses(latest.rag)} /> · {date(latest.publishedAt)}</div>
+            <p className="whitespace-pre-wrap">{latest.summary}</p></> : t("noReport")}
+        </section>
+        <section>
+          <h3 className={title}>{t("benefits")}</h3>
+          {benefits.length ? <ul>{benefits.map(b => <li key={b.id}>{b.name} · {b.target === null ? "—" : fmt.number(b.target) + " " + b.unit}</li>)}</ul> : t("noBenefit")}
+        </section>
+      </div>
+      <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+        <Button variant="default" onClick={onClose}>{t("close")}</Button>
+        {can(me, "projects.read") && <Button component={Link} href={overviewUrl(code)} rightSection={<ArrowRight />}>{t("overview")}</Button>}
+      </div>
+    </AppDialog>
   );
 }

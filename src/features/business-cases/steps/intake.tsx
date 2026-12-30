@@ -1,9 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, TextInput, Textarea } from "@mantine/core";
 import { currencies, portfolios } from "@/features/demands/demo";
 import { units } from "../demo";
 import { ArchitectureForm, type ArchitectureEditor } from "./architecture-form";
@@ -29,39 +27,18 @@ interface Props {
 export function Intake({ data, errors = [], onChange, architectureEditor }: Props) {
   const t = useTranslations("businessCases");
   function field(key: Field) {
-    const invalid = errors.includes(key);
     const props = {
-      id: key, value: data[key], disabled: !onChange, required: key !== "result",
-      "aria-invalid": invalid, "aria-describedby": invalid ? key + "-error" : undefined,
-      className: "w-full min-w-0 bg-card shadow-none h-control data-[size=default]:h-control disabled:border-transparent disabled:bg-muted disabled:opacity-100",
+      id: key, label: t(key), disabled: !onChange, required: key !== "result",
+      error: errors.includes(key) && t("required"),
     };
     const set = (value: string) => onChange?.({ ...data, [key]: value });
+    if (key === "name") return <TextInput {...props} value={data[key]} onChange={(event) => set(event.target.value)} />;
+    if (key === "objective") return <Textarea {...props} value={data[key]} onChange={(event) => set(event.target.value)} classNames={{ input: "min-h-24" }} />;
+    const choices = options[key].map((value) => ({ value, label: value === "Other" ? t("other") : value }));
+    if (key === "result") choices.unshift({ value: "-", label: t("none") });
     return (
-      <div className="min-w-0 space-y-1.5">
-        <label className="block text-sm font-medium" htmlFor={key}>
-          {t(key)}{props.required && <span aria-hidden> *</span>}
-        </label>
-        {key === "name" ? (
-          <Input {...props} onChange={(event) => set(event.target.value)} />
-        ) : key === "objective" ? (
-          <Textarea {...props} className={props.className + " min-h-24"} onChange={(event) => set(event.target.value)} />
-        ) : (
-          <Select value={data[key]} disabled={!onChange} required={props.required}
-            onValueChange={(value) => set(value === "-" ? "" : value)}>
-            <SelectTrigger id={key} aria-required={props.required} aria-invalid={invalid}
-              aria-describedby={props["aria-describedby"]} className={props.className}>
-              <SelectValue placeholder={t("select")} />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              {key === "result" && <SelectItem value="-">{t("none")}</SelectItem>}
-              {options[key].map((value) => (
-                <SelectItem key={value} value={value}>{value === "Other" ? t("other") : value}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        {invalid && <p className="text-sm text-destructive" id={key + "-error"}>{t("required")}</p>}
-      </div>
+      <Select {...props} data={choices} value={data[key] || null} placeholder={t("select")}
+        onChange={(value) => set(!value || value === "-" ? "" : value)} />
     );
   }
 
@@ -73,11 +50,7 @@ export function Intake({ data, errors = [], onChange, architectureEditor }: Prop
         <div className="grid gap-4 sm:grid-cols-2">
           {field("owner")}
           {field("sponsor")}
-          <div className="space-y-1.5">
-            <label htmlFor="unit" className="block text-sm font-medium">{t("unit")}</label>
-            <Input id="unit" className="h-control border-transparent bg-muted shadow-none" readOnly
-              value={units[data.owner] ?? ""} />
-          </div>
+          <TextInput id="unit" label={t("unit")} readOnly value={units[data.owner] ?? ""} classNames={{ input: "border-transparent bg-muted" }} />
           {field("domain")}
         </div>
         {field("objective")}

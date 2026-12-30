@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table } from "@mantine/core";
+import { TableFrame } from "@/components/shared/data-table/table-frame";
 import { formatNumber } from "@/lib/formatters";
 import { budgetHead } from "./budget-section";
 import { noOrphan } from "@/lib/no-orphan";
@@ -40,48 +41,48 @@ export function YearMatrixTable({ caption, firstHeader, years, rows, totals, gra
 
   return (
     <div className="overflow-hidden border-b">
-      <Table>
+      <TableFrame>
         <caption className="sr-only">{caption}</caption>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className={cn(budgetHead, pinned, "bg-card")}>
+        <Table.Thead>
+          <Table.Tr className="hover:bg-transparent">
+            <Table.Th className={cn(budgetHead, pinned, "bg-card")}>
               {noOrphan(firstHeader)}
-            </TableHead>
+            </Table.Th>
             {years.map((y) => (
-              <TableHead key={y} className={cn(budgetHead, yearClass(y), y === highlightYear && "font-semibold text-primary")}>
+              <Table.Th key={y} className={cn(budgetHead, yearClass(y), y === highlightYear && "font-semibold text-primary")}>
                 {t("fy", { year: y })}
-              </TableHead>
+              </Table.Th>
             ))}
-            <TableHead className={cn(budgetHead, "text-right")}>{t("total")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+            <Table.Th className={cn(budgetHead, "text-right")}>{t("total")}</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {rows.map((r) => (
-            <TableRow key={r.id} className="h-table-row hover:bg-row-hover">
-              <TableCell className={cn(pinned, "bg-card text-body")}>{r.label}</TableCell>
+            <Table.Tr key={r.id} className="hover:bg-row-hover">
+              <Table.Td className={cn(pinned, "bg-card text-body")}>{r.label}</Table.Td>
               {r.amounts.map((a, i) => (
-                <TableCell key={years[i]} className={cn(yearClass(years[i]), "text-body")}>
+                <Table.Td key={years[i]} className={cn(yearClass(years[i]), "text-body")}>
                   {cell(a)}
-                </TableCell>
+                </Table.Td>
               ))}
-              <TableCell className="px-3 text-right text-body font-medium tabular-nums">{cell(r.total)}</TableCell>
-            </TableRow>
+              <Table.Td className="px-3 text-right text-body font-medium tabular-nums">{cell(r.total)}</Table.Td>
+            </Table.Tr>
           ))}
-        </TableBody>
+        </Table.Tbody>
         {totals && (
-          <TableFooter>
-            <TableRow className="hover:bg-transparent">
-              <TableCell className={cn(pinned, "bg-muted text-body font-semibold")}>{t("total")}</TableCell>
+          <Table.Tfoot>
+            <Table.Tr className="hover:bg-transparent">
+              <Table.Td className={cn(pinned, "bg-muted text-body font-semibold")}>{t("total")}</Table.Td>
               {totals.map((a, i) => (
-                <TableCell key={years[i]} className={cn(yearClass(years[i]), "text-body font-semibold")}>
+                <Table.Td key={years[i]} className={cn(yearClass(years[i]), "text-body font-semibold")}>
                   {cell(a)}
-                </TableCell>
+                </Table.Td>
               ))}
-              <TableCell className="px-3 text-right text-body font-semibold tabular-nums">{cell(grandTotal ?? 0)}</TableCell>
-            </TableRow>
-          </TableFooter>
+              <Table.Td className="px-3 text-right text-body font-semibold tabular-nums">{cell(grandTotal ?? 0)}</Table.Td>
+            </Table.Tr>
+          </Table.Tfoot>
         )}
-      </Table>
+      </TableFrame>
     </div>
   );
 }

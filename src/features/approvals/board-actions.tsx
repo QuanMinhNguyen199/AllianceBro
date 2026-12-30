@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Button, UnstyledButton } from "@mantine/core";
 import { Check, ChevronDown, Eye, X } from "lucide-react";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { DecisionForm } from "@/components/shared/forms/decision-form";
 import { ConfirmDialog } from "@/components/shared/feedback/confirm-dialog";
 import { useMyActions } from "@/features/my-actions/provider";
 import { heading } from "./review-components";
@@ -17,24 +17,35 @@ import type { Verdict } from "./portfolio-decisions";
 import { ProjectStatusDialog, ProposalImpact } from "./project-status-dialog";
 
 type Result = BoardDecision["result"];
-const labels = { approved: "approve", approvedWithConditions: "approveConditional", returned: "revisionAction", rejected: "reject" } as const;
+const choices = [
+  { result: "approved", label: "approve", outcome: "fundingNext" },
+  { result: "approvedWithConditions", label: "approveConditional", outcome: "fundingNext" },
+  { result: "returned", label: "revisionAction", outcome: "revisionNext" },
+  { result: "rejected", label: "reject", outcome: "rejectNext" },
+] as const;
 
 export function BoardActions({ submit }: { submit: (result: Result, comment: string) => boolean }) {
   const t = useTranslations("approvals");
+  const [result, setResult] = useState<Result>();
   const [comment, setComment] = useState("");
   const [failed, setFailed] = useState(false);
+  const chosen = choices.find((choice) => choice.result === result);
   return (
-    <section className="space-y-3">
-      <label className="block space-y-2 text-sm">
-        <span>{t("requiredRationale")}</span>
-        <Textarea required value={comment} onChange={(event) => setComment(event.target.value)} />
-      </label>
-      {failed && <p role="alert" className="text-danger">{t("failed")}</p>}
-      {(["approved", "approvedWithConditions", "returned", "rejected"] as const).map((key) => (
-        <Button key={key} className="w-full" variant={key === "approved" ? "default" : "outline"}
-          disabled={!comment.trim()} onClick={() => setFailed(!submit(key, comment.trim()))}>{t(labels[key])}</Button>
-      ))}
-    </section>
+    <DecisionForm
+      title={t("investmentDecision")}
+      options={choices.map((choice) => ({ value: choice.result, label: t(choice.label) }))}
+      value={result}
+      onChange={(value) => { setResult(value); setFailed(false); }}
+      comment={comment}
+      onCommentChange={setComment}
+      commentLabel={t("requiredRationale")}
+      commentRequired
+      missing={!chosen ? t("chooseDecision") : comment.trim() ? undefined : t("needRationale")}
+      outcome={chosen && t(chosen.outcome)}
+      error={failed ? t("failed") : undefined}
+      submitLabel={t("archSubmit")}
+      onSubmit={() => { if (result) setFailed(!submit(result, comment.trim())); }}
+    />
   );
 }
 
@@ -71,28 +82,37 @@ export function PortfolioDecisions() {
         const impactId = "impact-" + p.id;
         return (
           <div key={p.id} className={cn("mt-3 overflow-hidden rounded-lg border", expanded && "border-selected-border")}>
-            <div className={cn("flex flex-col gap-3 px-3 py-3 @sm:px-4 @4xl:flex-row @4xl:items-center", expanded ? "bg-selected" : "hover:bg-row-hover")}>
-              <button type="button" className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-sm text-left wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring"
-                aria-expanded={expanded} aria-controls={impactId} onClick={() => select(expanded ? null : p.id)}>
+            <div data-card className={cn("flex flex-col gap-3 px-3 py-3 @sm:px-4 @4xl:flex-row @4xl:items-center", expanded ? "bg-selected" : "hover:bg-row-hover")}>
+              <UnstyledButton className="flex min-w-0 flex-1 items-center gap-3 rounded-sm wrap-anywhere"
+                data-card-action aria-expanded={expanded} aria-controls={impactId} onClick={() => select(expanded ? null : p.id)}>
                 <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-primary", !expanded && "-rotate-90")} />
                 <span className="min-w-0 space-y-1">
                   <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <span className="font-semibold">{p.projectName}</span>
                     <span className="text-muted-foreground">{p.code}</span>
                     <StatusBadge label={label(p)} tone={p.kind === "DEFER" ? "warning" : p.kind === "STOP" ? "danger" : "info"}
-                      className="py-0.5 text-left whitespace-normal" />
+                      className="text-left whitespace-normal" />
                   </span>
                 </span>
-              </button>
+              </UnstyledButton>
               <div className="flex flex-wrap items-center gap-2 @max-sm:grid @max-sm:grid-cols-2 @max-sm:[&>button:first-child]:col-span-2 @max-sm:[&>button]:h-10">
-                <Button variant="ghost" className="text-primary hover:bg-card hover:text-primary" aria-label={t("proposal.details") + " " + p.code}
-                  onClick={() => setDetails(p.id)}><Eye aria-hidden />{t("proposal.details")}</Button>
+                <Button
+                  variant="subtle"
+                  className="hover:bg-card"
+                  aria-label={t("proposal.title") + " · " + p.code}
+                  onClick={() => setDetails(p.id)}
+                  leftSection={<Eye aria-hidden />}
+                >{t("proposal.title")}</Button>
                 {(["reject", "confirm"] as const).map(result => (
-                  <Button key={result} variant={result === "confirm" ? "default" : "outline"}
+                  <Button
+                    key={result}
+                    variant={result === "confirm" ? "filled" : "default"}
                     className={result === "reject" ? "border-danger-border bg-card text-danger hover:bg-danger-subtle hover:text-danger" : undefined}
                     aria-label={t(result) + " " + p.code}
-                    onClick={() => { select(p.id); setError(false); setDialog({ id: p.id, result }); }}>
-                    {result === "confirm" ? <Check aria-hidden /> : <X aria-hidden />}{t(result)}
+                    onClick={() => { select(p.id); setError(false); setDialog({ id: p.id, result }); }}
+                    leftSection={result === "confirm" ? <Check aria-hidden /> : <X aria-hidden />}
+                  >
+                    {t(result)}
                   </Button>
                 ))}
               </div>

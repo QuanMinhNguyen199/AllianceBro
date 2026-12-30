@@ -2,6 +2,8 @@
 // Value, risk score parts, forecast at completion, benefits and exceptions are computed by the API;
 // the helpers below only filter, group and lay out what the API returns.
 
+import type { HealthCause } from "@/lib/health";
+
 export type Rag = "RED" | "AMBER" | "GREEN";
 export type Lifecycle = "IN_DELIVERY" | "DEFERRED" | "STOPPED" | "CLOSED";
 export type Phase = "PLANNING" | "INITIATING" | "EXECUTING" | "CLOSING" | "DEFERRED" | "STOPPED" | "CLOSED";
@@ -15,6 +17,8 @@ export interface PortfolioProject {
   lifecycle: Lifecycle;
   phase: Phase;
   health: Rag | null;
+  // areas of the latest report that are not on track, worst first; only the new UI shows them
+  healthCauses?: HealthCause[];
   start: string | null;
   end: string | null;
   budget: number;

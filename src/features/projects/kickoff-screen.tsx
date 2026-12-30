@@ -2,14 +2,13 @@
 
 import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { Button, Select, Textarea } from "@mantine/core";
 import { ArrowLeft, Rocket } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { RowOpener } from "@/components/shared/data-table/row-actions";
 import { PageHeader } from "@/components/shared/display/page-header";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
-import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/shared/forms/date-picker";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { EMPTY_VALUE, formatDate, formatMoney } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { validateKickoff, type KickoffCandidate, type KickoffError, type KickoffForm, type KickoffQueue } from "./lifecycle-model";
@@ -36,11 +35,8 @@ export function KickoffScreen({ data, selectedId, onSelect, onStart, notice }: K
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/projects">
-            <ArrowLeft aria-hidden />
-            {t("back")}
-          </Link>
+        <Button component={Link} href="/projects" variant="subtle" color="gray" size="xs" leftSection={<ArrowLeft aria-hidden />}>
+          {t("back")}
         </Button>
       </div>
       <PageHeader title={t("title")} />
@@ -59,16 +55,11 @@ export function KickoffScreen({ data, selectedId, onSelect, onStart, notice }: K
             {waiting.map((w) => {
               const isSelected = w.projectId === selected?.projectId;
               return (
-                <li key={w.projectId} className={cn("flex flex-wrap items-center justify-between gap-3 px-4 py-3", isSelected && "bg-selected")}>
-                  <span className="min-w-48 flex-1 font-medium">{w.code} · {w.name}</span>
+                <li key={w.projectId} data-card className={cn("flex flex-wrap items-center justify-between gap-3 px-4 py-3", isSelected && "bg-selected")}>
+                  <div className="min-w-48 flex-1"><RowOpener aria-pressed={isSelected} onClick={() => onSelect(w.projectId)}>{w.code + " · " + w.name}</RowOpener></div>
                   <span className="w-40 whitespace-nowrap">{managerName(w.projectManagerId) ?? t("notAssigned")}</span>
                   <span className="w-24 whitespace-nowrap tabular-nums">{w.plannedStart ? formatDate(w.plannedStart, locale) : t("startNotSet")}</span>
-                  <span className="w-28 text-right font-medium whitespace-nowrap tabular-nums">{formatMoney(w.allocatedBudget, "EUR", locale)}</span>
-                  <div className="flex items-center gap-3">
-                    <Button variant={isSelected ? "outline" : "ghost"} size="sm" aria-pressed={isSelected} onClick={() => onSelect(w.projectId)}>
-                      {t(isSelected ? "selected" : "open")}
-                    </Button>
-                  </div>
+                  <span className="w-28 text-right max-sm:text-left font-medium whitespace-nowrap tabular-nums">{formatMoney(w.allocatedBudget, "EUR", locale)}</span>
                 </li>
               );
             })}
@@ -134,20 +125,17 @@ function KickoffFormCard({ candidate: c, managers, onStart }: { candidate: Kicko
 
       <div className="grid gap-3 md:grid-cols-3">
         <Field id={ids.manager} label={t("manager")} required>
-          <Select value={form.managerId || undefined} onValueChange={(v) => set("managerId", v)} disabled={!onStart}>
-            <SelectTrigger id={ids.manager} className="h-control w-full" aria-invalid={error === "chooseManager"}>
-              <SelectValue placeholder={t("chooseManager")} />
-            </SelectTrigger>
-            <SelectContent>
-              {[...managers]
+          <Select
+            id={ids.manager}
+            data={[...managers]
                 .sort((a, b) => a.name.localeCompare(b.name))
-                .map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.name}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
+                .map(m => ({ value: m.id, label: m.name }))}
+            value={form.managerId || null}
+            onChange={v => v && set("managerId", v)}
+            disabled={!onStart}
+            error={error === "chooseManager"}
+            placeholder={t("chooseManager")}
+          />
         </Field>
         <Field id={ids.start} label={t("start")} required>
           <DatePicker id={ids.start} value={form.start} onValueChange={value => set("start", value)} disabled={!onStart} aria-invalid={error === "endAfterStart"} />
@@ -157,13 +145,34 @@ function KickoffFormCard({ candidate: c, managers, onStart }: { candidate: Kicko
         </Field>
       </div>
       <Field id={ids.objectives} label={t("objectives")} required>
-        <Textarea id={ids.objectives} rows={3} value={form.objectives} onChange={(e) => set("objectives", e.target.value)} placeholder={t("objectivesPlaceholder")} disabled={!onStart} />
+        <Textarea
+          id={ids.objectives}
+          rows={3}
+          value={form.objectives}
+          onChange={(e) => set("objectives", e.target.value)}
+          placeholder={t("objectivesPlaceholder")}
+          disabled={!onStart}
+        />
       </Field>
       <Field id={ids.scope} label={t("scope")} required>
-        <Textarea id={ids.scope} rows={3} value={form.scope} onChange={(e) => set("scope", e.target.value)} placeholder={t("scopePlaceholder")} disabled={!onStart} />
+        <Textarea
+          id={ids.scope}
+          rows={3}
+          value={form.scope}
+          onChange={(e) => set("scope", e.target.value)}
+          placeholder={t("scopePlaceholder")}
+          disabled={!onStart}
+        />
       </Field>
       <Field id={ids.deliverables} label={t("deliverables")} required>
-        <Textarea id={ids.deliverables} rows={3} value={form.deliverables} onChange={(e) => set("deliverables", e.target.value)} placeholder={t("deliverablesPlaceholder")} disabled={!onStart} />
+        <Textarea
+          id={ids.deliverables}
+          rows={3}
+          value={form.deliverables}
+          onChange={(e) => set("deliverables", e.target.value)}
+          placeholder={t("deliverablesPlaceholder")}
+          disabled={!onStart}
+        />
       </Field>
 
       {error && (
@@ -173,8 +182,7 @@ function KickoffFormCard({ candidate: c, managers, onStart }: { candidate: Kicko
       )}
       {!onStart && <p className="text-body text-ink-secondary">{t("noPermission")}</p>}
       <div>
-        <Button type="submit" disabled={!onStart}>
-          <Rocket aria-hidden />
+        <Button type="submit" disabled={!onStart} leftSection={<Rocket aria-hidden />}>
           {t("submit")}
         </Button>
       </div>

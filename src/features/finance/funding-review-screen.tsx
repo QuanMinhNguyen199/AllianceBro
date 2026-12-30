@@ -3,19 +3,17 @@
 import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CircleAlert, CircleCheck, CircleX, Coins, Info, Undo2 } from "lucide-react";
+import { Button, Checkbox, Select, Table, TextInput } from "@mantine/core";
+import { ArrowLeft, CircleAlert, CircleCheck, CircleX, Info } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { TableFrame } from "@/components/shared/data-table/table-frame";
 import { NoAccess } from "@/components/no-access";
 import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { useFundingQueue } from "./funding-context";
 import { PageHeader } from "@/components/shared/display/page-header";
+import { CheckProgress } from "@/components/shared/display/check-progress";
 import { StatusBadge } from "@/components/shared/display/status-badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
+import { DecisionForm } from "@/components/shared/forms/decision-form";
 import { EMPTY_VALUE, formatDate, formatMoney, formatMonthYear } from "@/lib/formatters";
 import { useMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
@@ -52,7 +50,7 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
   const locale = useLocale();
   const router = useRouter();
   const params = useSearchParams();
-  const ids = { bucket: useId(), costCenter: useId(), amount: useId(), rationale: useId(), confirm: useId() };
+  const ids = { bucket: useId(), costCenter: useId(), amount: useId() };
   const money = (v: number | null) => formatMoney(v, "EUR", locale);
   const { record } = useFundingDecisions();
   const [form, setForm] = useState<FundingForm>({
@@ -63,11 +61,28 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
     confirmed: false,
   });
   const [message, setMessage] = useState<{ tone: "warning" | "danger"; text: string } | null>(null);
+  const [choice, setChoice] = useState<"GO" | "RETURNED">();
   const checks = fundingChecks(review, form);
   const bucket = review.buckets.find((b) => b.code === form.bucket);
   const set = <K extends keyof FundingForm>(key: K, value: FundingForm[K]) => setForm((f) => ({ ...f, [key]: value }));
   const amount = form.amount ?? 0;
   const amountMatches = review.remaining !== null && Math.round(amount) === Math.round(review.remaining);
+
+  const conditions = (["bucket", "amount", "pool", "match", "confirmed"] as const).map((key) => ({ key, ok: checks[key] !== "fail" }));
+  // The Board's own conditions are met by the same confirmation, so they count but need no separate name.
+  const board = checks.conditions ? [checks.conditions] : [];
+  const total = conditions.length + board.length;
+  const met = conditions.filter(({ ok }) => ok).length + board.filter((state) => state !== "fail").length;
+
+  // canGo and canReturn decide; this only names what is left for the chosen result.
+  function missing() {
+    if (review.returned) return t("checkReturned");
+    if (!canWrite) return t("viewOnly");
+    if (!choice) return t("chooseDecision");
+    if (choice === "RETURNED") return checks.canReturn ? undefined : t("needReturnReason");
+    if (checks.canGo) return;
+    return t("stillMissing", { items: conditions.filter(({ ok }) => !ok).map(({ key }) => t(`missing.${key}`)).join(", ") });
+  }
 
   function go() {
     if (!canWrite || !checks.canGo) return;
@@ -102,26 +117,25 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
     setMessage(ok ? { tone: "warning", text: t("returnDone", { code: review.code }) } : { tone: "danger", text: t("saveFailed") });
   }
 
-  const status = review.returned
-    ? { label: t("stateReturned"), tone: "danger" as const }
-    : review.board.withConditions
-      ? { label: t("approvedWithConditions"), tone: "warning" as const }
-      : { label: t("approved"), tone: "success" as const };
-
   return (
     <div className="flex flex-col gap-6">
       <div className="-mb-4 -ml-2.5">
-        <Button asChild variant="ghost" size="sm">
-          <Link href={fundingListUrl(page, undefined, params)}>
-            <ArrowLeft aria-hidden />
-            {t("back")}
-          </Link>
+        <Button
+          component={Link}
+          href={fundingListUrl(page, undefined, params)}
+          variant="subtle"
+          color="gray"
+          size="xs"
+          leftSection={<ArrowLeft aria-hidden />}
+        >
+          {t("back")}
         </Button>
       </div>
       <PageHeader title={review.name} />
       <div className="-mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-body">
         <span className="text-ink-secondary tabular-nums">{review.code}</span>
-        <StatusBadge label={status.label} tone={status.tone} />
+        <span className="font-medium">{t("currentStep", { number: review.returned ? 1 : 2, name: t(review.returned ? "stepBoard" : "stepAllocation") })}</span>
+        {review.returned && <StatusBadge label={t("stateReturned")} tone="danger" />}
         <span className="text-ink-secondary">
           {review.plannedStart && review.plannedEnd
             ? t("planned", { from: formatMonthYear(review.plannedStart, locale), to: formatMonthYear(review.plannedEnd, locale) })
@@ -130,13 +144,10 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
         </span>
       </div>
 
-      {message && (
+      {message?.tone === "warning" && (
         <div
           role="status"
-          className={cn(
-            "flex items-start gap-2 rounded-lg border px-4 py-3 text-body",
-            message.tone === "danger" ? "border-danger-border bg-danger-subtle text-danger" : "border-warning-border bg-warning-subtle text-warning",
-          )}
+          className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-body text-warning"
         >
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           {message.text}
@@ -179,38 +190,31 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
           </Section>
 
           <Section title={t("allocationTitle")}>
+            {review.remaining === null && <p className="text-body text-warning">{t("missingEstimate")}</p>}
             <div className="grid gap-4 md:grid-cols-3">
               <Field id={ids.bucket} label={t("bucketLabel")} required>
-                <Select value={form.bucket} onValueChange={(v) => set("bucket", v)} disabled={review.returned}>
-                  <SelectTrigger id={ids.bucket} className="h-control w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {review.buckets.map((b) => (
-                      <SelectItem key={b.code} value={b.code}>
-                        {b.code} · {b.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Select
+                  id={ids.bucket}
+                  data={review.buckets.map(b => ({ value: b.code, label: `${b.code} · ${b.name}` }))}
+                  value={form.bucket}
+                  onChange={v => v && set("bucket", v)}
+                  disabled={review.returned}
+                />
               </Field>
               <Field id={ids.costCenter} label={t("costCenterLabel")}>
-                <Select value={form.costCenter || NO_COST_CENTER} onValueChange={(v) => set("costCenter", v === NO_COST_CENTER ? "" : v)} disabled={review.returned}>
-                  <SelectTrigger id={ids.costCenter} className="h-control w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NO_COST_CENTER}>{t("noCostCenter")}</SelectItem>
-                    {review.costCenters.map((c) => (
-                      <SelectItem key={c.code} value={c.code}>
-                        {c.code} · {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Select
+                  id={ids.costCenter}
+                  data={[
+                    { value: NO_COST_CENTER, label: t("noCostCenter") },
+                    ...review.costCenters.map(c => ({ value: c.code, label: `${c.code} · ${c.name}` })),
+                  ]}
+                  value={form.costCenter || NO_COST_CENTER}
+                  onChange={v => v && set("costCenter", v === NO_COST_CENTER ? "" : v)}
+                  disabled={review.returned}
+                />
               </Field>
               <Field id={ids.amount} label={t("amountLabel")} required>
-                <Input
+                <TextInput
                   id={ids.amount}
                   type="number"
                   inputMode="decimal"
@@ -219,42 +223,42 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
                   value={form.amount ?? ""}
                   onChange={(e) => set("amount", e.target.value === "" ? null : Number(e.target.value))}
                   disabled={review.returned}
-                  aria-invalid={checks.amount === "fail" || checks.pool === "fail"}
-                  className="h-control tabular-nums"
+                  error={checks.amount === "fail" || checks.pool === "fail"}
+                  classNames={{ input: "tabular-nums" }}
                 />
               </Field>
             </div>
 
             {bucket && (
               <div >
-                <Table>
+                <TableFrame>
                   <caption className="sr-only">{t("allocationTitle")}</caption>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
+                  <Table.Thead>
+                    <Table.Tr className="hover:bg-transparent">
                       {[t("colBucket"), t("colFiscalYear"), t("colPool"), t("colCommitted"), t("colAvailableBefore"), t("colAllocate"), t("colAvailableAfter")].map((h, i) => (
-                        <TableHead key={h} className={cn("px-3 text-caption font-medium text-ink-secondary", i >= 2 && "text-right")}>
+                        <Table.Th key={h} className={cn("px-3 text-caption font-medium text-ink-secondary", i >= 2 && "text-right")}>
                           {h}
-                        </TableHead>
+                        </Table.Th>
                       ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell className="px-3">
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    <Table.Tr className="hover:bg-transparent">
+                      <Table.Td className="px-3">
                         {bucket.code} · {bucket.name}
-                      </TableCell>
-                      <TableCell className="px-3">{bucket.fiscalYear ? `FY${bucket.fiscalYear}` : t("notSet")}</TableCell>
-                      <TableCell className="px-3 text-right tabular-nums">{bucket.pool === null ? t("notSet") : money(bucket.pool)}</TableCell>
-                      <TableCell className="px-3 text-right tabular-nums">{money(bucket.committed)}</TableCell>
-                      <TableCell className="px-3 text-right tabular-nums">{available(bucket) === null ? EMPTY_VALUE : money(available(bucket) ?? 0)}</TableCell>
-                      <TableCell className="px-3 text-right tabular-nums">{money(amount)}</TableCell>
+                      </Table.Td>
+                      <Table.Td className="px-3">{bucket.fiscalYear ? `FY${bucket.fiscalYear}` : t("notSet")}</Table.Td>
+                      <Table.Td className="px-3 text-right tabular-nums">{bucket.pool === null ? t("notSet") : money(bucket.pool)}</Table.Td>
+                      <Table.Td className="px-3 text-right tabular-nums">{money(bucket.committed)}</Table.Td>
+                      <Table.Td className="px-3 text-right tabular-nums">{available(bucket) === null ? EMPTY_VALUE : money(available(bucket) ?? 0)}</Table.Td>
+                      <Table.Td className="px-3 text-right tabular-nums">{money(amount)}</Table.Td>
                       {/* Preview only; the API checks the pool again on GO. */}
-                      <TableCell className={cn("px-3 text-right tabular-nums", checks.pool === "fail" && "text-danger")}>
+                      <Table.Td className={cn("px-3 text-right tabular-nums", checks.pool === "fail" && "text-danger")}>
                         {available(bucket) === null ? EMPTY_VALUE : money((available(bucket) ?? 0) - amount)}
-                      </TableCell>
-                    </TableRow>
-                  </TableBody>
-                </Table>
+                      </Table.Td>
+                    </Table.Tr>
+                  </Table.Tbody>
+                </TableFrame>
               </div>
             )}
             {bucket && bucket.pool === null && <p className="text-caption text-warning">{t("poolNotSet")}</p>}
@@ -262,50 +266,44 @@ function ReviewForm({ review, page, canWrite }: { review: FundingReview; page: n
         </div>
 
         <div className="flex flex-col gap-4">
-          <Section title={t("decisionTitle")}>
-            <ul className="flex flex-col gap-1.5 text-body">
-              {review.returned && <Check state="fail" label={t("checkReturned")} />}
-              <Check state={checks.bucket} label={t("checkBucket")} />
-              <Check state={checks.amount} label={t("checkAmount")} />
-              <Check
-                state={checks.pool}
-                label={
-                  checks.pool === "warn"
-                    ? t("checkPoolNotSet")
-                    : t(checks.pool === "ok" ? "checkPool" : "checkPoolOver", { amount: money(checks.available ?? 0) })
-                }
-              />
-              <Check state={checks.match} label={t(checks.match === "fail" ? "checkMismatch" : amountMatches ? "checkMatch" : "checkRationale")} />
-              <Check state={checks.confirmed} label={t("checkConfirmed")} />
-              {checks.conditions && <Check state={checks.conditions} label={t("checkConditions")} />}
-            </ul>
-
-            <Field id={ids.rationale} label={t(amountMatches ? "rationaleOptional" : "rationaleRequired")}>
-              <Textarea
-                id={ids.rationale}
-                rows={4}
-                value={form.rationale}
-                onChange={(e) => set("rationale", e.target.value)}
-                placeholder={t("rationalePlaceholder")}
-                disabled={review.returned}
-              />
-            </Field>
-            <label htmlFor={ids.confirm} className="flex items-start gap-2 text-body">
-              <Checkbox id={ids.confirm} checked={form.confirmed} onCheckedChange={(v) => set("confirmed", v === true)} disabled={review.returned} className="mt-0.5" />
-              {t("confirmLabel")}
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={go} disabled={!canWrite || !checks.canGo}>
-                <Coins aria-hidden />
-                {t("allocate")}
-              </Button>
-              <Button variant="destructive" onClick={returnToBoard} disabled={!canWrite || !checks.canReturn}>
-                <Undo2 aria-hidden />
-                {t("returnToBoard")}
-              </Button>
-            </div>
+          <Section className="xl:sticky xl:top-0">
+            <DecisionForm
+              title={t("decisionTitle")}
+              options={[{ value: "GO", label: t("allocate") }, { value: "RETURNED", label: t("returnToBoard") }]}
+              value={choice}
+              onChange={setChoice}
+              disabled={review.returned || !canWrite}
+              comment={form.rationale}
+              onCommentChange={(value) => set("rationale", value)}
+              commentLabel={t(choice === "RETURNED" || !amountMatches ? "rationaleRequired" : "rationaleOptional")}
+              commentRequired={choice === "RETURNED" || !amountMatches}
+              missing={missing()}
+              outcome={t(choice === "RETURNED" ? "returnNext" : "goNext")}
+              error={message?.tone === "danger" ? message.text : undefined}
+              submitLabel={t("confirmDecision")}
+              onSubmit={() => (choice === "GO" ? go() : returnToBoard())}
+            >
+              {choice !== "RETURNED" && !review.returned && <div className="space-y-3">
+                <CheckProgress label={t("checkProgress", { count: met, total })} value={met} max={total} />
+                <ul className="flex flex-col gap-1.5 text-body">
+                  <Check state={checks.bucket} label={t("checkBucket")} />
+                  <Check state={checks.amount} label={t("checkAmount")} />
+                  <Check
+                    state={checks.pool}
+                    label={
+                      checks.pool === "warn"
+                        ? t("checkPoolNotSet")
+                        : t(checks.pool === "ok" ? "checkPool" : "checkPoolOver", { amount: money(checks.available ?? 0) })
+                    }
+                  />
+                  <Check state={checks.match} label={t(checks.match === "fail" ? "checkMismatch" : amountMatches ? "checkMatch" : "checkRationale")} />
+                  <Check state={checks.confirmed} label={t("checkConfirmed")} />
+                  {checks.conditions && <Check state={checks.conditions} label={t("checkConditions")} />}
+                </ul>
+                <Checkbox checked={form.confirmed} onChange={(e) => set("confirmed", e.currentTarget.checked)} disabled={!canWrite} label={t("confirmLabel")} />
+              </div>}
+            </DecisionForm>
           </Section>
-
         </div>
       </div>
     </div>
@@ -359,7 +357,7 @@ function Message({ text, page }: { text: string; page: number }) {
     <div role="alert" className="m-auto">
       <EmptyState
         title={text}
-        action={<Button asChild variant="outline" className="h-control"><Link href={fundingListUrl(page, undefined, params)}>{t("back")}</Link></Button>}
+        action={<Button component={Link} href={fundingListUrl(page, undefined, params)} variant="default" size="md">{t("back")}</Button>}
       />
     </div>
   );

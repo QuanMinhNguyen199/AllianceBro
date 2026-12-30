@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
+import { RowOpener } from "@/components/shared/data-table/row-actions";
 import { units } from "../demo";
 import { invalidParent, replaceItem, samplePhases, type Project, type Phase, type StepProps } from "../plan";
 import { PagedTable } from "./paged-table";
@@ -44,10 +45,7 @@ export function Projects({ plan, update, locked }: StepProps) {
         <PagedTable rows={plan.projects} caption={t("candidates")} getRowId={p => p.id}
           columns={[
             { id: "candidate", header: t("candidate"), cell: p => (
-              <button type="button" className="flex w-full items-center gap-3 text-left font-medium hover:underline"
-                aria-pressed={p.id === project?.id} onClick={() => select(p.id)}>
-                {p.code} · {p.name}
-              </button>
+              <RowOpener aria-pressed={p.id === project?.id} onClick={() => select(p.id)}>{p.code + " · " + p.name}</RowOpener>
             ) },
             { id: "manager", header: t("manager"), className: "w-48", cell: p => p.manager || "—" },
             { id: "dates", header: t("dates"), className: "w-48 whitespace-nowrap", cell: p => month(p.start) + " – " + month(p.end) },
@@ -69,11 +67,10 @@ export function Projects({ plan, update, locked }: StepProps) {
   }
   return (
     <>
-      <Collection<Project> title={t("candidates")} add={t("addProject")} locked={locked} rows={plan.projects}
+      <Collection<Project> title={t("candidates")} add={t("addProject")} locked={locked} rows={plan.projects} nameOf={(p) => p.name} opensItself
         columns={[
           { id: "name", header: t("candidate"), cell: (p) => (
-            <button type="button" className="text-left font-semibold text-primary hover:underline" aria-pressed={p.id === project?.id}
-              onClick={() => select(p.id)}>{p.code} · {p.name}</button>
+            <RowOpener aria-pressed={p.id === project?.id} onClick={() => select(p.id)}>{p.code + " · " + p.name}</RowOpener>
           ) },
           { id: "scope", header: t("scope"), cell: (p) => <div className="min-w-40 whitespace-normal wrap-anywhere">{p.scope}</div> },
           { id: "deliverables", header: t("deliverables"), cell: (p) => <div className="min-w-40 whitespace-normal wrap-anywhere">{p.deliverables || "—"}</div> },
@@ -112,7 +109,7 @@ export function Projects({ plan, update, locked }: StepProps) {
           projects: plan.projects.filter((item) => item.id !== p.id),
           phases: plan.phases.filter((item) => item.project !== p.id),
         })} />
-      <Collection<Phase> key={project?.id} title={t("phases")} add={t("addPhase")} rows={phases} locked={locked} disabled={!project}
+      <Collection<Phase> key={project?.id} title={t("phases")} add={t("addPhase")} rows={phases} locked={locked} disabled={!project} nameOf={(p) => p.name}
         tools={<ProjectPicker projects={plan.projects} value={project?.id ?? ""} select={select} />}
         columns={[
           { id: "name", header: t("phase"), cell: (p) => [phases.find((item) => item.id === p.parent)?.name, p.name].filter(Boolean).join(" / ") },

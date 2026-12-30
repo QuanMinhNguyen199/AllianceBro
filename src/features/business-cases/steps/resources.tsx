@@ -18,7 +18,7 @@ export function Resources({ data, plan, locked, update }: StepProps) {
   return (
     <Collection<Resource> key={project} title={t("resourcePlan")} add={t("addRole")} locked={locked} disabled={!project}
       tools={<ProjectPicker projects={plan.projects} value={project} select={select} />}
-      rows={rows}
+      rows={rows} nameOf={(r) => r.role}
       columns={[
         { id: "role", header: t("role"), cell: (r) => r.role },
         { id: "group", header: t("group"), cell: (r) => <div className="min-w-28 whitespace-normal">{noOrphan(r.group)}</div> },

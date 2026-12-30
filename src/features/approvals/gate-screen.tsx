@@ -4,9 +4,9 @@ import { useState } from "react";
 import { reviewStatus } from "./review-state";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Button } from "@mantine/core";
 import { ArrowLeft } from "lucide-react";
 import { NoAccess } from "@/components/no-access";
-import { Button } from "@/components/ui/button";
 import { useMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import type { Demand } from "@/features/demands/model";
@@ -57,7 +57,7 @@ export function GateScreen({ initial, gate }: { gate: Exclude<Gate, "architectur
     {board && <PortfolioDecisions />}
   </>;
   const active = (params.get("history") === "1" ? reviewed : waiting).find((item) => requestKey(item) === key);
-  const back = <Button variant="ghost" onClick={() => show()}><ArrowLeft />{t(board ? "boardBack" : finance ? "financeBack" : "ownerBack")}</Button>;
+  const back = <Button variant="subtle" color="gray" onClick={() => show()} leftSection={<ArrowLeft />}>{t(board ? "boardBack" : finance ? "financeBack" : "ownerBack")}</Button>;
   if (!active) return <div>{back}<p role="alert">{b("missing")}</p></div>;
   const { form, code, revision } = active;
   const archived = examples.includes(active);

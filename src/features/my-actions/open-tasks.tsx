@@ -1,22 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ListFilter } from "lucide-react";
+import { Button, Select } from "@mantine/core";
+import { ListFilter } from "lucide-react";
 import { Pagination } from "@/components/shared/data-table/pagination";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table/data-table";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { FlaggedDate } from "@/components/shared/display/flagged-date";
 import { getTaskPage, pageSize, type Task, type TaskRole } from "./model";
-
-const optionClass = "min-h-10 cursor-pointer pr-10 pl-3 data-[state=checked]:bg-accent data-[state=checked]:font-medium data-[state=checked]:text-primary";
 
 interface OpenTasksProps {
   tasks: Task[];
@@ -26,6 +17,7 @@ interface OpenTasksProps {
 export function OpenTasks({ tasks, complete }: OpenTasksProps) {
   const t = useTranslations("actions");
   const format = useFormatter();
+  const today = new Intl.DateTimeFormat("en-CA").format(useNow({ updateInterval: 60_000 }));
   const section = useRef<HTMLElement>(null);
   const [role, setRole] = useState<TaskRole | "">("");
   const [requested, setRequested] = useState(1);
@@ -56,13 +48,16 @@ export function OpenTasks({ tasks, complete }: OpenTasksProps) {
       className: "font-medium md:w-[55%] max-md:w-full",
       cell: taskTitle,
     },
-    { id: "role", header: t("role"), className: "whitespace-nowrap", cell: (task) => t(task.role) },
+    ...(role ? [] : [{ id: "role", header: t("role"), className: "whitespace-nowrap", cell: (task: Task) => t(task.role) }]),
     {
       id: "due",
       header: t("due"),
       className: "whitespace-nowrap tabular-nums",
       cell: ({ due }) => due ? (
-        <time dateTime={due}>{format.dateTime(new Date(due), { day: "2-digit", month: "2-digit", year: "numeric" })}</time>
+        <FlaggedDate
+          date={format.dateTime(new Date(due), { day: "2-digit", month: "2-digit", year: "numeric" })}
+          {...(due < today ? { status: t("overdue"), tone: "danger" } : {})}
+        />
       ) : "—",
     },
     {
@@ -71,8 +66,7 @@ export function OpenTasks({ tasks, complete }: OpenTasksProps) {
       className: "w-px max-md:w-auto max-md:ml-auto",
       cell: (task) => (
         <Button
-          variant="outline"
-          className="h-8"
+          variant="default"
           aria-label={t("done") + " · " + t(task.kind, { project: task.project })}
           onClick={() => {
             setNotice({ project: task.project, saved: complete(task.id) });
@@ -93,40 +87,17 @@ export function OpenTasks({ tasks, complete }: OpenTasksProps) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2 py-4">
         <h2 id="open-tasks" className="text-card-title font-semibold">{t("open")}</h2>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              className="group h-9 max-w-full min-w-0 shrink cursor-pointer gap-2 bg-card px-3 text-primary shadow-none data-[state=open]:border-primary data-[state=open]:bg-accent"
-            >
-              <ListFilter aria-hidden />
-              <span className="sr-only">{t("role")}</span>
-              <span className="truncate">{t(role || "all")}</span>
-              <ChevronDown aria-hidden className="size-3.5 group-data-[state=open]:rotate-180" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            sideOffset={6}
-            collisionPadding={12}
-            aria-label={t("role")}
-            className="w-max max-w-[calc(100vw-1.5rem)] rounded-xl p-1.5"
-          >
-            <DropdownMenuRadioGroup
-              value={role}
-              onValueChange={(value) => {
-                setRole(roles.find((item) => item === value) ?? "");
-                setRequested(1);
-              }}
-            >
-              <DropdownMenuRadioItem className={optionClass} value="">{t("all")}</DropdownMenuRadioItem>
-              <DropdownMenuSeparator className="mx-1 my-1.5" />
-              {roles.map((value) => (
-                <DropdownMenuRadioItem className={optionClass} key={value} value={value}>{t(value)}</DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Select
+          aria-label={t("role")}
+          className="w-52 max-w-full"
+          leftSection={<ListFilter aria-hidden className="size-4" />}
+          data={[{ value: "ALL", label: t("all") }, ...roles.map((value) => ({ value, label: t(value) }))]}
+          value={role || "ALL"}
+          onChange={(value) => {
+            setRole(roles.find((item) => item === value) ?? "");
+            setRequested(1);
+          }}
+        />
       </div>
       <DataTable
         caption={t("open")}
@@ -142,7 +113,6 @@ export function OpenTasks({ tasks, complete }: OpenTasksProps) {
         page={page}
         pageSize={pageSize}
         total={total}
-        totalLabel={t("total", { total })}
         onPageChange={changePage}
       />
       <div role="status" className="pointer-events-none fixed inset-x-4 bottom-5 z-20 flex justify-center">

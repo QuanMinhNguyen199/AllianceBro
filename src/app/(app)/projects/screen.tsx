@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { NoAccess } from "@/components/no-access";
 import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { demoProjectOverview } from "@/features/projects/demo";
+import { reword, withCauses } from "@/features/projects/health-demo";
 import { buildDemoClosure, demoKickoffQueue } from "@/features/projects/lifecycle-demo";
 import { applyKickoffs } from "@/features/projects/lifecycle-model";
 import { useBudgetChangeRequests, useClosureRequests, useKickoffs } from "@/features/projects/mutations";
@@ -13,6 +14,8 @@ import { usePmOutcomes } from "@/features/portfolio/mutations";
 import { closureKey } from "@/features/portfolio/pm-requests";
 import { useMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
+
+const sample = { ...reword(demoProjectOverview), projects: withCauses(demoProjectOverview.projects) };
 
 export default function ProjectsPage() {
   const { data: me } = useMe();
@@ -45,9 +48,9 @@ function OverviewScreen() {
   const returned = (closures ?? []).filter((c) => outcomeOf(c.code)?.approved === false).map((c) => c.code);
   const extra = (code: string) => (budgetChanges ?? []).filter((r) => r.code === code && outcomes.budget[r.id]?.approved).reduce((s, r) => s + r.amount, 0);
   const data = {
-    ...demoProjectOverview,
+    ...sample,
     awaitingKickoff: applyKickoffs(demoKickoffQueue, kickoffs ?? []).waiting.length,
-    projects: demoProjectOverview.projects.map((p) => {
+    projects: sample.projects.map((p) => {
       const row = started.has(p.code) && p.phase === "AWAITING_KICKOFF" ? { ...p, phase: "INITIATING" as const } : p;
       const budget = { ...row, approvedBudget: row.approvedBudget + extra(p.code) };
       return closed.has(p.code) ? { ...budget, lifecycle: "CLOSED" as const, phase: "CLOSED" as const } : budget;

@@ -9,7 +9,8 @@ import { StatusReports } from "@/features/projects/status-reports-screen";
 import { demoProjectOverview } from "@/features/projects/demo";
 import { toSummary } from "@/features/projects/model";
 import { useBenefitActuals, useStatusReports } from "@/features/projects/mutations";
-import { applyStatusWrites, buildDemoStatus, buildDemoSuggestion } from "@/features/projects/status-demo";
+import { demoStatus } from "@/features/projects/health-demo";
+import { applyStatusWrites, buildDemoSuggestion } from "@/features/projects/status-demo";
 import { reportBlock } from "@/features/projects/status-report-form";
 import { useSelectedProject } from "@/features/projects/use-selected-project";
 import { useBudgetChange } from "@/features/projects/use-budget-change";
@@ -44,7 +45,7 @@ function StatusScreen() {
   const code = selected.code;
   const suggestion = buildDemoSuggestion(code);
   const mine = (reports ?? []).filter((r) => r.code === code);
-  const data = applyStatusWrites(buildDemoStatus(code), suggestion, mine, (benefits ?? []).filter((b) => b.code === code));
+  const data = applyStatusWrites(demoStatus(code, selected.health), suggestion, mine, (benefits ?? []).filter((b) => b.code === code));
   const draft = mine.find((r) => r.week === suggestion.week && r.status === "DRAFT") ?? null;
   const publishedThisWeek = data.history.some((h) => !h.draft && h.period === `Week ${suggestion.week}`);
   const writable = !!reports && !!benefits && can(me, "projects.report");

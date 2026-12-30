@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { Button } from "@mantine/core";
 import { formatMoney } from "@/lib/formatters";
 import type { BudgetChangeInput } from "../budget-change";
 import { BudgetChangeDialog } from "./budget-change-dialog";
@@ -28,7 +28,7 @@ export function BudgetChangeButton({ access, issueKey = null }: { access: Budget
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <Button variant="outline" onClick={() => setOpen(true)}>
+      <Button variant="default" onClick={() => setOpen(true)}>
         {t("open")}
       </Button>
       {access.last && (

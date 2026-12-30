@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Paper } from "@mantine/core";
 import { cn } from "@/lib/utils";
 
 interface SectionProps {
@@ -11,7 +12,7 @@ interface SectionProps {
 
 export function Section({ title, actions, className, children }: SectionProps) {
   return (
-    <section className={cn("@container flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 xl:p-5", className)}>
+    <Paper component="section" withBorder className={cn("@container flex min-w-0 flex-col gap-4 p-4 xl:p-5", className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {title && <h2 className="text-card-title font-semibold">{title}</h2>}
@@ -19,6 +20,6 @@ export function Section({ title, actions, className, children }: SectionProps) {
         </div>
       )}
       {children}
-    </section>
+    </Paper>
   );
 }

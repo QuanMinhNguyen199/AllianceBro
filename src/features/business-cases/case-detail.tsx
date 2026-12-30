@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Button } from "@mantine/core";
 import { ArrowRight, Eye, Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import type { InboxRow } from "@/features/demands/model";
 import { ReviewHistory, ReviewProgress, heading, panel } from "@/features/approvals/review-components";
 import { reviewState } from "@/features/approvals/review-state";
@@ -44,11 +44,11 @@ export function CaseDetail({ row, form, funding, validated, history }: Props) {
   return (
     <div className="space-y-5">
       <CaseHeader row={row}>
-        <Button variant="outline" className="bg-card" onClick={() => window.print()}><Printer aria-hidden />{t("export")}</Button>
-        <Button asChild variant="outline" className="bg-card"><Link href={lockedUrl(row.revision) + "&step=intake"}><Eye aria-hidden />{t("viewCase")}</Link></Button>
-        {funding && <Button asChild><Link href="/finance/funding">{t("funding")}<ArrowRight aria-hidden /></Link></Button>}
+        <Button variant="default" onClick={() => window.print()} leftSection={<Printer aria-hidden />}>{t("export")}</Button>
+        <Button component={Link} href={lockedUrl(row.revision) + "&step=intake"} variant="default" leftSection={<Eye aria-hidden />}>{t("viewCase")}</Button>
+        {funding && <Button component={Link} href="/finance/funding" rightSection={<ArrowRight aria-hidden />}>{t("funding")}</Button>}
       </CaseHeader>
-      <div className={"grid items-start gap-5 print:hidden " + (recorded ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "")}>
+      <div className={"grid gap-5 print:hidden " + (recorded ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "")}>
         {recorded && <ReviewProgress version={validated.snapshot} />}
         <section className={panel}><SubmittedCase version={validated} /></section>
       </div>

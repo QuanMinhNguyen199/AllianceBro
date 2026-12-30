@@ -1,3 +1,4 @@
+import { Button } from "@mantine/core";
 import { cn } from "@/lib/utils";
 import { NewsDot } from "@/components/shared/display/news-dot";
 
@@ -15,19 +16,17 @@ export function FilterChips<T extends string>({ label, options, value, onChange,
       {options.map((option) => {
         const selected = option.value === value;
         return (
-          <button
+          <Button
             key={option.value}
-            type="button"
+            size="md"
+            variant={selected ? "filled" : "default"}
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
-            className={cn(
-              "flex h-control cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-              selected ? "border-primary bg-primary text-primary-foreground" : "bg-card text-ink-secondary hover:bg-accent hover:text-primary",
-            )}
+            rightSection={option.isNew && <NewsDot />}
+            className={selected ? undefined : "text-ink-secondary"}
           >
             {option.label}
-            {option.isNew && <NewsDot />}
-          </button>
+          </Button>
         );
       })}
     </div>

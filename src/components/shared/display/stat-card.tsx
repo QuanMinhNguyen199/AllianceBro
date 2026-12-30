@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Paper } from "@mantine/core";
 import { cn } from "@/lib/utils";
 
 interface StatCardProps {
@@ -19,5 +20,5 @@ export function StatCard({ label, value, className }: StatCardProps) {
 
 // One strip with hairlines between the figures; flex growth fills the last row at any width.
 export function StatStrip({ className, children }: { className?: string; children: ReactNode }) {
-  return <dl className={cn("flex flex-wrap gap-px overflow-hidden rounded-lg border bg-border [&>*]:min-w-fit [&>*]:flex-[1_1_10rem]", className)}>{children}</dl>;
+  return <Paper component="dl" withBorder className={cn("flex flex-wrap gap-px overflow-hidden bg-border [&>*]:min-w-fit [&>*]:flex-[1_1_10rem]", className)}>{children}</Paper>;
 }

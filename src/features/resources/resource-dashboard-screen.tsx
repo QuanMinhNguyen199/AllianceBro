@@ -2,8 +2,10 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { Button, Select, Table, UnstyledButton } from "@mantine/core";
 import { CalendarDays, ChevronRight, ClipboardList, TriangleAlert, Upload } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { TableFrame } from "@/components/shared/data-table/table-frame";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table/data-table";
 import { DashboardTable, dashboardTableStyle } from "@/components/shared/data-table/dashboard-table";
 import { Pagination } from "@/components/shared/data-table/pagination";
@@ -12,10 +14,7 @@ import { ProjectMetric, ProjectMetrics } from "@/features/projects/components/pr
 import { StatusBadge, type StatusTone } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { InboxFilters } from "@/components/shared/filters/filter-bar";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AppDialog } from "@/components/shared/overlays/app-dialog";
 import { EMPTY_VALUE, formatDate, formatNumber, formatPercent } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import {
@@ -78,31 +77,22 @@ export function ResourceDashboard({ data, onWeekChange, onRelease, imports, onIm
     <PageTabs
       header={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Select value={data.weekStart} onValueChange={onWeekChange}>
-            <SelectTrigger className="w-full bg-card data-[size=default]:h-control @lg:w-56 [&_[data-slot=select-value]]:flex-1" aria-label={t("dashboard.weekLabel")}>
-              <CalendarDays aria-hidden className="size-4 text-primary" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {data.weekOptions.map((w) => (
-                <SelectItem key={w} value={w}>
-                  {t("week", { date: formatDate(w, locale) })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Select
+            aria-label={t("dashboard.weekLabel")}
+            className="@lg:w-56"
+            data={data.weekOptions.map(w => ({ value: w, label: t("week", { date: formatDate(w, locale) }) }))}
+            value={data.weekStart}
+            onChange={next => next && onWeekChange(next)}
+            leftSection={<CalendarDays aria-hidden className="size-4 text-primary" />}
+          />
           <div className="flex flex-wrap items-center gap-2 @max-lg:w-full">
             {onImport && (
-              <Button className="h-control @max-lg:flex-1" variant="outline" onClick={() => setImporting(true)}>
-                <Upload aria-hidden />
+              <Button className="@max-lg:flex-1" variant="default" onClick={() => setImporting(true)} size="md" leftSection={<Upload aria-hidden />}>
                 {t("import.open")}
               </Button>
             )}
-            <Button asChild className="h-control px-4 @max-lg:flex-1">
-              <Link href="/resources/bookings">
-                <ClipboardList aria-hidden />
-                {t("dashboard.bookingRequests")}
-              </Link>
+            <Button component={Link} href="/resources/bookings" className="@max-lg:flex-1" size="md" leftSection={<ClipboardList aria-hidden />}>
+              {t("dashboard.bookingRequests")}
             </Button>
           </div>
         </div>
@@ -125,6 +115,14 @@ export function ResourceDashboard({ data, onWeekChange, onRelease, imports, onIm
       <div className="@container flex min-w-0 flex-col gap-4 lg:gap-5">
         {onImport && importing && <PeopleImportDialog imports={imports ?? []} onImport={onImport} onClose={() => setImporting(false)} />}
 
+        {tab === "heatmap" && data.stoppedProjects.codes.length > 0 && (
+          <div role="status" className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-body text-warning">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {t("dashboard.stoppedBanner", { people: data.stoppedProjects.people, codes: data.stoppedProjects.codes.join(", ") })}
+          </div>
+        )}
+
+        {tab === "overview" && <OverviewTab data={data} />}
         {tab === "overview" && (
           <ProjectMetrics>
           <ProjectMetric
@@ -145,15 +143,6 @@ export function ResourceDashboard({ data, onWeekChange, onRelease, imports, onIm
           />
         </ProjectMetrics>
         )}
-
-        {tab === "heatmap" && data.stoppedProjects.codes.length > 0 && (
-          <div role="status" className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-body text-warning">
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {t("dashboard.stoppedBanner", { people: data.stoppedProjects.people, codes: data.stoppedProjects.codes.join(", ") })}
-          </div>
-        )}
-
-        {tab === "overview" && <OverviewTab data={data} />}
         {tab === "heatmap" && <HeatmapTab data={data} onRelease={onRelease} />}
         {tab === "roles" && <RolesTab roles={data.roles} />}
         {tab === "rolling" && <RollingTab data={data} />}
@@ -172,9 +161,23 @@ function OverviewTab({ data }: { data: ResourceDashboardData }) {
   const capY = (chart.capacityFte / max) * 100;
 
   return (
-    <div className="grid gap-4 @min-[62rem]:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+    <div className="grid gap-4 @min-[62rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
+      <Section title={t("attentionTitle")}>
+        {data.attention.length === 0 ? (
+          <p className="text-body text-ink-secondary">{t("attentionEmpty")}</p>
+        ) : (
+          <ul className="grid gap-x-5 divide-y @2xl:grid-cols-2 @min-[62rem]:grid-cols-1">
+            {data.attention.map((a) => (
+              <li key={a.kind} className="grid gap-1 py-2.5 text-sm first:pt-0 last:pb-0">
+                <StatusBadge label={t(`attention.${a.kind}`)} tone={ATTENTION_TONE[a.kind]} />
+                <span>{noOrphan(a.text)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
       <Section title={t("chartTitle")}>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <div className="min-w-[36rem]">
             <div className="relative flex h-52 items-end @min-[62rem]:h-64 gap-2 border-b bg-[linear-gradient(to_top,var(--border)_1px,transparent_1px)] bg-size-[100%_25%]" role="list">
               <span className="absolute inset-x-0 z-10 border-t-2 border-dashed border-foreground/65" style={{ bottom: `${capY}%` }} aria-hidden />
@@ -217,20 +220,6 @@ function OverviewTab({ data }: { data: ResourceDashboardData }) {
           <li className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed border-foreground/65" aria-hidden />{t("kpiCapacity")}</li>
         </ul>
       </Section>
-      <Section title={t("attentionTitle")}>
-        {data.attention.length === 0 ? (
-          <p className="text-body text-ink-secondary">{t("attentionEmpty")}</p>
-        ) : (
-          <ul className="grid gap-x-5 divide-y @2xl:grid-cols-2 @min-[62rem]:grid-cols-1">
-            {data.attention.map((a) => (
-              <li key={a.kind} className="grid gap-1 py-2.5 text-sm first:pt-0 last:pb-0">
-                <StatusBadge label={t(`attention.${a.kind}`)} tone={ATTENTION_TONE[a.kind]} />
-                <span className="pl-4">{noOrphan(a.text)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
     </div>
   );
 }
@@ -253,31 +242,23 @@ function HeatmapTab({ data, onRelease }: { data: ResourceDashboardData; onReleas
   return (
     <div className="flex flex-col gap-4">
       <InboxFilters search={search} onSearchChange={reset(setSearch)} searchPlaceholder={t("dashboard.search")}>
-        <Select value={role} onValueChange={reset(setRole)}>
-          <SelectTrigger className="w-full bg-card data-[size=default]:h-control sm:w-48" aria-label={t("dashboard.roleLabel")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">{t("dashboard.allRoles")}</SelectItem>
-            {roles.map((r) => (
-              <SelectItem key={r} value={r}>
-                {r}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={source} onValueChange={(v) => reset(setSource)(v as SourceFilter)}>
-          <SelectTrigger className="w-full bg-card data-[size=default]:h-control sm:w-36" aria-label={t("dashboard.sourceLabel")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(["ALL", "INTERNAL", "EXTERNAL"] as const).map((s) => (
-              <SelectItem key={s} value={s}>
-                {t(`dashboard.source.${s}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Select
+          aria-label={t("dashboard.roleLabel")}
+          className="sm:w-48"
+          data={[
+            { value: "ALL", label: t("dashboard.allRoles") },
+            ...roles.map(r => ({ value: r, label: r })),
+          ]}
+          value={role}
+          onChange={next => next && reset(setRole)(next)}
+        />
+        <Select
+          aria-label={t("dashboard.sourceLabel")}
+          className="sm:w-36"
+          data={(["ALL", "INTERNAL", "EXTERNAL"] as const).map(s => ({ value: s, label: t(`dashboard.source.${s}`) }))}
+          value={source}
+          onChange={v => v && reset(setSource)(v as SourceFilter)}
+        />
       </InboxFilters>
       <section className="flex min-w-0 flex-col gap-3">
         <div>
@@ -294,32 +275,32 @@ function HeatmapTab({ data, onRelease }: { data: ResourceDashboardData; onReleas
           <EmptyState variant="no-results" title={t("dashboard.peopleEmpty")} />
         ) : (
           <div className="min-w-0 overflow-hidden border-b">
-            <Table>
+            <TableFrame>
               <caption className="sr-only">{t("dashboard.heatmapTitle")}</caption>
-              <TableHeader>
-                <TableRow className="border-0 hover:bg-transparent">
-                  <TableHead className="sticky left-0 z-10 w-48 min-w-32 bg-card px-3">{t("dashboard.colPerson")}</TableHead>
-                  <TableHead className="px-3">{t("dashboard.colRole")}</TableHead>
-                  <TableHead className="px-3">{t("dashboard.sourceLabel")}</TableHead>
-                  <TableHead className="px-3 text-right">{t("dashboard.colPending")}</TableHead>
+              <Table.Thead>
+                <Table.Tr className="border-0 hover:bg-transparent">
+                  <Table.Th className="sticky left-0 z-10 w-48 min-w-32 bg-card px-3">{t("dashboard.colPerson")}</Table.Th>
+                  <Table.Th className="px-3">{t("dashboard.colRole")}</Table.Th>
+                  <Table.Th className="px-3">{t("dashboard.sourceLabel")}</Table.Th>
+                  <Table.Th className="px-3 text-right">{t("dashboard.colPending")}</Table.Th>
                   {data.weeks.map((w) => (
-                    <TableHead key={w} className="px-1 text-center text-caption whitespace-nowrap">
+                    <Table.Th key={w} className="px-1 text-center text-caption whitespace-nowrap">
                       {formatDate(w, locale).slice(0, 5)}
-                    </TableHead>
+                    </Table.Th>
                   ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {rows.map((p) => (
                   <PersonRow key={p.id} person={p} bookings={data.bookings.filter((b) => b.personId === p.id)} onRelease={onRelease} />
                 ))}
-              </TableBody>
-            </Table>
+              </Table.Tbody>
+            </TableFrame>
           </div>
         )}
         {people.length > 0 && (
           <>
-            <Pagination className="py-0" page={page} pageSize={PAGE_SIZE} total={people.length} onPageChange={setPage} />
+            <Pagination className="pb-0" page={page} pageSize={PAGE_SIZE} total={people.length} onPageChange={setPage} />
           </>
         )}
       </section>
@@ -328,42 +309,40 @@ function HeatmapTab({ data, onRelease }: { data: ResourceDashboardData; onReleas
 }
 
 function PersonRow({ person: p, bookings, onRelease }: PersonPanelProps) {
+  const [open, setOpen] = useState(false);
   const t = useTranslations("resources");
   const locale = useLocale();
   const pct = (v: number) => formatPercent(v, "percent", locale, 0);
   return (
-    <TableRow className="hover:bg-row-hover">
-      <TableCell className="sticky left-0 z-10 bg-card px-2 py-2 whitespace-normal wrap-anywhere">
-        <Dialog>
-          <DialogTrigger asChild>
-            <button
-              type="button"
-              className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-md p-1 text-left text-primary hover:bg-accent focus-visible:outline-ring"
-              aria-label={t("dashboard.bookingsButton") + " · " + p.name}
-            >
-              <span className="font-medium whitespace-nowrap">{p.name}</span>
-              <ChevronRight aria-hidden className="size-4 shrink-0" />
-            </button>
-          </DialogTrigger>
-          <DialogContent className="max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-5xl sm:p-6">
-            <PersonPanel person={p} bookings={bookings} onRelease={onRelease} />
-          </DialogContent>
-        </Dialog>
-      </TableCell>
-      <TableCell className="px-3 whitespace-nowrap">{p.role}</TableCell>
-      <TableCell className="px-3 whitespace-nowrap">{t(p.external ? "external" : "internal")}</TableCell>
-      <TableCell className="px-3 text-right tabular-nums">{p.pending > 0 ? pct(p.pending) : EMPTY_VALUE}</TableCell>
+    <Table.Tr className="hover:bg-row-hover">
+      <Table.Td className="sticky left-0 z-10 bg-card px-2 whitespace-normal wrap-anywhere">
+        <UnstyledButton
+          data-card-action
+          onClick={() => setOpen(true)}
+          className="flex w-full items-center justify-between gap-1 rounded-md p-1 text-primary hover:bg-accent"
+          aria-label={t("dashboard.bookingsButton") + " · " + p.name}
+        >
+          <span className="font-medium whitespace-nowrap">{p.name}</span>
+          <ChevronRight aria-hidden className="size-4 shrink-0" />
+        </UnstyledButton>
+        <AppDialog opened={open} onClose={() => setOpen(false)} size="64rem" title={t("dashboard.panelTitle", { name: p.name })}>
+          <PersonPanel person={p} bookings={bookings} onRelease={onRelease} />
+        </AppDialog>
+      </Table.Td>
+      <Table.Td className="px-3 whitespace-nowrap">{p.role}</Table.Td>
+      <Table.Td className="px-3 whitespace-nowrap">{t(p.external ? "external" : "internal")}</Table.Td>
+      <Table.Td className="px-3 text-right tabular-nums">{p.pending > 0 ? pct(p.pending) : EMPTY_VALUE}</Table.Td>
       {p.weeks.map((w, i) => {
         const band = loadBand(w, p.capacity);
         return (
-          <TableCell key={i} className="p-0.5">
+          <Table.Td key={i} className="p-0.5">
             <span className={cn("flex h-9 min-w-12 items-center justify-center rounded-sm text-caption font-medium tabular-nums", BAND_CLASS[band])}>
               {band === "NO_CAPACITY" ? t("dashboard.na") : band === "NONE" ? EMPTY_VALUE : pct(Math.round((100 * w) / p.capacity))}
             </span>
-          </TableCell>
+          </Table.Td>
         );
       })}
-    </TableRow>
+    </Table.Tr>
   );
 }
 
@@ -380,7 +359,6 @@ function PersonPanel({ person, bookings, onRelease }: PersonPanelProps) {
   const release = (b: PersonBooking) =>
     setMessage(onRelease?.(person.name, b.projectCode) ? { ok: true, text: t("released", { name: person.name, project: b.projectCode }) } : { ok: false, text: t("releaseFailed") });
   const pct = (v: number) => formatPercent(v, "percent", locale, 0);
-  const share = (v: number) => (person.capacity > 0 ? pct(Math.round((100 * v) / person.capacity)) : t("na"));
   const columns: DataTableColumn<PersonBooking>[] = [
     {
       id: "project",
@@ -392,10 +370,10 @@ function PersonPanel({ person, bookings, onRelease }: PersonPanelProps) {
         </span>
       ),
     },
-    { id: "allocation", header: t("colAllocation"), cell: (b) => pct(b.allocation), align: "right" },
+    { id: "status", header: t("colStatus"), cell: (b) => t(`status.${b.status}`) },
     { id: "from", header: t("colFrom"), className: "whitespace-nowrap", cell: (b) => formatDate(b.from, locale) },
     { id: "to", header: t("colTo"), className: "whitespace-nowrap", cell: (b) => formatDate(b.to, locale) },
-    { id: "status", header: t("colStatus"), cell: (b) => <StatusBadge label={t(`status.${b.status}`)} tone={b.status === "CONFIRMED" ? "success" : "warning"} /> },
+    { id: "allocation", header: t("colAllocation"), cell: (b) => pct(b.allocation), align: "right" },
     { id: "days", header: t("colPersonDays"), cell: (b) => (b.personDays === null ? EMPTY_VALUE : formatNumber(b.personDays, locale, 1)), align: "right" },
     ...(onRelease && bookings.some((b) => b.stoppedLifecycle)
       ? [
@@ -405,7 +383,7 @@ function PersonPanel({ person, bookings, onRelease }: PersonPanelProps) {
             align: "center" as const,
             cell: (b: PersonBooking) =>
               b.stoppedLifecycle ? (
-                <Button size="sm" variant="outline" onClick={() => release(b)}>
+                <Button size="xs" variant="default" onClick={() => release(b)}>
                   {t("release")}
                 </Button>
               ) : null,
@@ -416,10 +394,6 @@ function PersonPanel({ person, bookings, onRelease }: PersonPanelProps) {
 
   return (
     <>
-      <DialogHeader className="pr-6 text-left">
-        <DialogTitle>{t("panelTitle", { name: person.name })}</DialogTitle>
-        <DialogDescription className="sr-only">{t("panelHint", { role: person.role, now: share(person.weeks[0] ?? 0), peak: share(person.peak) })}</DialogDescription>
-      </DialogHeader>
       <DataTable
         className={cn(dashboardTableStyle, "[&_table]:min-w-[48rem]")}
         caption={t("panelTitle", { name: person.name })}
@@ -442,10 +416,8 @@ function RolesTab({ roles }: { roles: RoleCapacity[] }) {
   const locale = useLocale();
   const num = (v: number) => formatNumber(v, locale, 1);
   const columns: DataTableColumn<RoleCapacity>[] = [
-    { id: "role", header: t("colRole"), cell: (r) => r.role },
-    { id: "people", header: t("colPeople"), cell: (r) => r.people, align: "right" },
-    { id: "supply", header: t("colSupply"), cell: (r) => num(r.supply), align: "right" },
-    { id: "demand", header: t("colDemand"), cell: (r) => num(r.demand), align: "right" },
+    { id: "role", header: t("colRole"), cell: (r) => <span className="font-medium">{r.role}</span> },
+    { id: "action", header: t("colAction"), cell: (r) => <StatusBadge label={t(`roleAction.${r.action}`)} tone={ROLE_TONE[r.action]} /> },
     {
       id: "gap",
       header: t("colGap"),
@@ -455,7 +427,9 @@ function RolesTab({ roles }: { roles: RoleCapacity[] }) {
       },
       align: "right",
     },
-    { id: "action", header: t("colAction"), cell: (r) => <StatusBadge label={t(`roleAction.${r.action}`)} tone={ROLE_TONE[r.action]} /> },
+    { id: "supply", header: t("colSupply"), cell: (r) => num(r.supply), align: "right" },
+    { id: "demand", header: t("colDemand"), cell: (r) => num(r.demand), align: "right" },
+    { id: "people", header: t("colPeople"), cell: (r) => r.people, align: "right" },
   ];
   return (
     <div className="@container min-w-0">
@@ -476,9 +450,9 @@ function RollingTab({ data }: { data: ResourceDashboardData }) {
   type Row = ResourceDashboardData["rollingOff"][number];
   const columns: DataTableColumn<Row>[] = [
     { id: "person", header: t("colPerson"), cell: (r) => <span className="font-medium">{r.person}</span> },
+    { id: "ends", header: t("colEnds"), className: "whitespace-nowrap", cell: (r) => formatDate(r.ends, locale) },
     { id: "project", header: t("colProject"), cell: (r) => `${r.projectCode} · ${r.projectName}` },
     { id: "allocation", header: t("colAllocation"), cell: (r) => formatPercent(r.allocation, "percent", locale, 0), align: "right" },
-    { id: "ends", header: t("colEnds"), className: "whitespace-nowrap", cell: (r) => formatDate(r.ends, locale) },
   ];
   return (
     <div className="@container min-w-0">
@@ -497,14 +471,14 @@ function ExceptionsTab({ data }: { data: ResourceDashboardData }) {
   const t = useTranslations("resources.dashboard");
   type Row = ResourceDashboardData["exceptions"][number];
   const columns: DataTableColumn<Row>[] = [
+    { id: "subject", header: t("colSubject"), cell: (r) => <span className="font-medium">{noOrphan(r.subject)}</span> },
     { id: "kind", header: t("colException"), cell: (r) => <StatusBadge label={t(`exception.${r.kind}`)} tone={EXCEPTION_TONE[r.kind]} /> },
-    { id: "subject", header: t("colSubject"), cell: (r) => <span className="font-medium">{r.subject}</span> },
     { id: "detail", header: t("colDetail"), cell: (r) => r.detail },
     { id: "suggestion", header: t("colSuggestion"), cell: (r) => t(`suggestion.${r.kind}`) },
   ];
   return (
     <div className="@container min-w-0">
-      <DashboardTable caption={t("exceptionsTitle")} columns={columns} rows={data.exceptions} getRowId={(r) => r.id} empty={<EmptyState title={t("exceptionsEmpty")} />} />
+      <DashboardTable caption={t("exceptionsTitle")} columns={columns} rows={[...data.exceptions].sort((a, b) => Number(EXCEPTION_TONE[b.kind] === "danger") - Number(EXCEPTION_TONE[a.kind] === "danger"))} getRowId={(r) => r.id} empty={<EmptyState title={t("exceptionsEmpty")} />} />
     </div>
   );
 }
@@ -512,7 +486,7 @@ function ExceptionsTab({ data }: { data: ResourceDashboardData }) {
 function Legend({ className, children }: { className: string; children: ReactNode }) {
   return (
     <li className="inline-flex items-center gap-1.5">
-      <span className={cn("size-2.5 shrink-0 rounded-sm", className)} aria-hidden />
+      <span className={cn("size-2.5 shrink-0 rounded-sm ring-1 ring-foreground/20 ring-inset", className)} aria-hidden />
       {children}
     </li>
   );

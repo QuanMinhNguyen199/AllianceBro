@@ -5,12 +5,15 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:pages": "node scripts/build-pages.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@mantine/core": "9.9.3",
+    "@mantine/hooks": "9.9.3",
     "@tanstack/react-query": "^5.108.9",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

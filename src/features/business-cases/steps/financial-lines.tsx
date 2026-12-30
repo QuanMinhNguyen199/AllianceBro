@@ -25,7 +25,7 @@ export function FinancialLines({ plan, update, data, locked, kind, tools }: Step
   const options = (keys: readonly string[]) => keys.map((key) => ({ value: key, label: label(key) }));
   return (
     <Collection<Line> title={t(benefit ? "benefitTitle" : "costTitle")} add={t(benefit ? "addBenefit" : "addCost")}
-      rows={plan[kind]} locked={locked} tools={tools}
+      rows={plan[kind]} locked={locked} tools={tools} nameOf={(r) => r.name}
       columns={[
         { id: "name", header: t(benefit ? "benefitName" : "description"), cell: (r) => r.name },
         { id: "project", header: t("allocation"), cell: (r) => plan.projects.find((p) => p.id === r.project)?.code ?? t("shared") },

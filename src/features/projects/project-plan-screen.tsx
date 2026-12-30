@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@mantine/core";
 import { History, Info, Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table/data-table";
 import { Pagination } from "@/components/shared/data-table/pagination";
 import { ProjectMetric, ProjectMetrics } from "./components/project-metrics";
@@ -20,6 +20,7 @@ import { BaselineCard, PlanItemForm, PlanSetupCard } from "./components/plan-edi
 import { PlanGantt } from "./components/plan-gantt";
 import { ProjectHeader } from "./components/project-header";
 import { Section } from "@/components/shared/display/section";
+import { noOrphan } from "@/lib/no-orphan";
 
 const PAGE_SIZE = 10;
 const STATUS_ORDER: TaskStatus[] = ["DONE", "IN_PROGRESS", "BLOCKED", "NOT_STARTED"];
@@ -90,23 +91,31 @@ export function ProjectPlan({ projects, selected, onSelect, data, writes, viewOn
         <>
           {data.status === "BASELINED" && (
             <Button
-              className="h-control bg-card"
-              variant="outline"
+              variant="default"
               onClick={() => {
                 if (!done(writes.rebaseline(), t("edit.rebaselineStarted"))) setFailed(true);
               }}
+              size="md"
+              leftSection={<History aria-hidden />}
             >
-              <History aria-hidden />
               {t("edit.startRebaseline")}
             </Button>
           )}
-          <Button className="h-control" variant={form === "task" ? "outline" : "default"} onClick={() => toggle("task")}>
-            {form === "task" ? <X aria-hidden /> : <Plus aria-hidden />}
-            {form === "task" ? t("edit.closeForm") : t("edit.addTask")}
-          </Button>
-          <Button className="h-control bg-card" variant="outline" onClick={() => toggle("milestone")}>
-            {form === "milestone" ? <X aria-hidden /> : <Plus aria-hidden />}
+          <Button
+            variant="default"
+            onClick={() => toggle("milestone")}
+            size="md"
+            leftSection={form === "milestone" ? <X aria-hidden /> : <Plus aria-hidden />}
+          >
             {form === "milestone" ? t("edit.closeForm") : t("edit.addMilestone")}
+          </Button>
+          <Button
+            variant={form === "task" ? "default" : "filled"}
+            onClick={() => toggle("task")}
+            size="md"
+            leftSection={form === "task" ? <X aria-hidden /> : <Plus aria-hidden />}
+          >
+            {form === "task" ? t("edit.closeForm") : t("edit.addTask")}
           </Button>
         </>
       )}
@@ -283,21 +292,22 @@ function WorkStatusCard({ counts }: { counts: Record<TaskStatus, number> }) {
 }
 
 // Keep values paired with their column labels when the table becomes a stacked list.
-function PlanTable<T>({ columns, ...props }: React.ComponentProps<typeof DataTable<T>>) {
+// The lead column names the row, so it becomes the heading of the stacked card.
+function PlanTable<T>({ columns, lead, ...props }: React.ComponentProps<typeof DataTable<T>> & { lead: string }) {
   return (
     <DataTable<T>
       {...props}
       columns={columns.map(column => ({
         ...column,
-        className: cn("whitespace-normal wrap-anywhere", column.className),
-        cell: row => (
+        className: cn("whitespace-normal wrap-anywhere", column.id === lead && "@max-4xl:order-first", column.className),
+        cell: row => column.id === lead ? <div className="min-w-0 @max-4xl:col-span-2 @max-4xl:font-semibold">{column.cell(row)}</div> : (
           <>
             <span className="text-left text-caption text-muted-foreground @4xl:hidden">{column.header}</span>
             <div className="min-w-0 @max-4xl:text-right">{column.cell(row)}</div>
           </>
         ),
       }))}
-      className="tabular-nums [&_tr:has([data-phase=true])]:bg-muted/60 [&_tr>*]:px-2 @min-[65rem]:[&_tr>*]:px-3 [&_td]:py-3 @max-4xl:[&_thead]:sr-only
+      className="tabular-nums [&_tr:has([data-phase=true])]:bg-muted/60 [&_tr>*]:px-2 @min-[65rem]:[&_tr>*]:px-3 @max-4xl:[&_tr]:h-auto @max-4xl:[&_thead]:sr-only
         @max-4xl:[&_tbody_tr]:grid @max-4xl:[&_tbody_tr]:h-auto @max-4xl:[&_tbody_tr]:gap-2 @max-4xl:[&_tbody_tr]:py-4
         @max-4xl:[&_td]:grid @max-4xl:[&_td]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @max-4xl:[&_td]:items-center @max-4xl:[&_td]:gap-2 @max-4xl:[&_tr_td]:p-0"
     />
@@ -315,13 +325,8 @@ function WbsTab({ rows }: { rows: WbsRow[] }) {
   };
 
   const columns: DataTableColumn<WbsRow>[] = [
-    { id: "wbs", header: t("plan.colWbs"), cell: (r) => <span data-phase={r.isPhase} className={r.isPhase ? "font-semibold" : "text-ink-secondary"}>{r.wbs}</span> },
-    { id: "name", header: t("plan.colTask"), cell: (r) => <span className={r.isPhase ? "font-semibold text-primary" : "@4xl:pl-3"}>{r.name}</span> },
-    { id: "assignee", header: t("plan.colAssignee"), cell: (r) => r.assignee ?? EMPTY_VALUE },
-    { id: "planned", header: t("plan.colPlanned"), cell: (r) => range(r, r.plannedStart, r.plannedEnd) },
-    { id: "actual", header: t("plan.colActual"), cell: (r) => range(r, r.actualStart, r.actualEnd) },
-    { id: "effort", header: t("plan.colEffort"), cell: (r) => formatNumber(r.effortDays, locale, 1), align: "right" },
-    { id: "status", header: t("plan.colStatus"), cell: (r) => <StatusBadge label={t(`taskStatus.${r.status}`)} tone={taskTone[r.status]} /> },
+    { id: "name", header: t("plan.colTask"), cell: (r) => <span data-phase={r.isPhase} className={r.isPhase ? "font-semibold text-primary" : "@4xl:inline-block @4xl:pl-3"}>{noOrphan(`${r.wbs} · ${r.name}`)}</span> },
+    { id: "status", header: t("plan.colStatus"), cell: (r) => <StatusBadge label={t(`taskStatus.${r.status}`)} tone={r.status === "IN_PROGRESS" ? "neutral" : taskTone[r.status]} /> },
     {
       id: "progress",
       header: t("plan.colProgress"),
@@ -332,11 +337,16 @@ function WbsTab({ rows }: { rows: WbsRow[] }) {
         </div>
       ),
     },
+    { id: "planned", header: t("plan.colPlanned"), cell: (r) => range(r, r.plannedStart, r.plannedEnd) },
+    { id: "actual", header: t("plan.colActual"), cell: (r) => range(r, r.actualStart, r.actualEnd) },
+    { id: "assignee", header: t("plan.colAssignee"), cell: (r) => r.assignee ?? EMPTY_VALUE },
+    { id: "effort", header: t("plan.colEffort"), cell: (r) => formatNumber(r.effortDays, locale, 1), align: "right" },
   ];
 
   return (
     <div className="@container min-w-0">
       <PlanTable
+        lead="name"
         caption={t("plan.wbsTitle")}
         columns={columns}
         rows={rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
@@ -354,9 +364,9 @@ function MilestonesTab({ rows }: { rows: PlanMilestone[] }) {
   const [page, setPage] = useState(1);
   const sorted = [...rows].sort((a, b) => a.targetDate.localeCompare(b.targetDate));
   const columns: DataTableColumn<PlanMilestone>[] = [
-    { id: "name", header: t("plan.colMilestone"), cell: (r) => r.name },
-    { id: "target", header: t("plan.colTarget"), cell: (r) => formatDate(r.targetDate, locale) },
+    { id: "name", header: t("plan.colMilestone"), cell: (r) => <span className="font-medium">{noOrphan(r.name)}</span> },
     { id: "status", header: t("plan.colStatus"), cell: (r) => <StatusBadge label={t(`milestoneStatus.${r.status}`)} tone={milestoneTone[r.status]} /> },
+    { id: "target", header: t("plan.colTarget"), cell: (r) => formatDate(r.targetDate, locale) },
     {
       id: "vsToday",
       header: t("plan.colVsToday"),
@@ -374,6 +384,7 @@ function MilestonesTab({ rows }: { rows: PlanMilestone[] }) {
   return (
     <div className="@container min-w-0">
       <PlanTable
+        lead="name"
         caption={t("plan.milestonesTitle")}
         columns={columns}
         rows={sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
@@ -390,7 +401,7 @@ function SourceTab({ data }: { data: ProjectPlanData }) {
   const locale = useLocale();
   type Row = ProjectPlanData["sourcePhases"][number];
   const columns: DataTableColumn<Row>[] = [
-    { id: "name", header: t("colPhase"), cell: (r) => r.name },
+    { id: "name", header: t("colPhase"), cell: (r) => <span className="font-medium">{noOrphan(r.name)}</span> },
     { id: "order", header: t("colOrder"), cell: (r) => r.order, align: "right" },
     { id: "start", header: t("colStart"), cell: (r) => formatDate(r.start, locale) },
     { id: "end", header: t("colEnd"), cell: (r) => formatDate(r.end, locale) },
@@ -399,6 +410,7 @@ function SourceTab({ data }: { data: ProjectPlanData }) {
   return (
     <div className="@container min-w-0">
       <PlanTable
+        lead="name"
         caption={t("sourceTitle")}
         columns={columns}
         rows={[...data.sourcePhases].sort((a, b) => a.order - b.order)}
@@ -413,20 +425,20 @@ function ChangesTab({ rows }: { rows: ChangeEntry[] }) {
   const t = useTranslations("projects.plan");
   const locale = useLocale();
   const columns: DataTableColumn<ChangeEntry>[] = [
-    { id: "entry", header: t("colEntry"), cell: (r) => t(`entry.${r.kind}`) },
-    { id: "method", header: t("colMethod"), cell: (r) => (r.method ? t(`method.${r.method}`) : EMPTY_VALUE) },
-    { id: "confirmed", header: t("colConfirmed"), cell: (r) => formatDate(r.confirmedAt, locale) },
-    { id: "what", header: t("colWhat"), cell: (r) => r.whatChanged },
-    { id: "reason", header: t("colReason"), cell: (r) => r.reason },
+    { id: "what", header: t("colWhat"), cell: (r) => <span className="font-medium">{noOrphan(r.whatChanged)}</span> },
     {
       id: "status",
       header: t("colStatus"),
-      cell: (r) => <StatusBadge label={t(`changeStatus.${r.status}`)} tone={r.status === "CONFIRMED" ? "success" : r.status === "SUPERSEDED" ? "neutral" : "info"} />,
+      cell: (r) => t(`changeStatus.${r.status}`),
     },
+    { id: "confirmed", header: t("colConfirmed"), cell: (r) => formatDate(r.confirmedAt, locale) },
+    { id: "entry", header: t("colEntry"), cell: (r) => t(`entry.${r.kind}`) },
+    { id: "method", header: t("colMethod"), cell: (r) => (r.method ? t(`method.${r.method}`) : EMPTY_VALUE) },
+    { id: "reason", header: t("colReason"), cell: (r) => r.reason },
   ];
   return (
     <div className="@container min-w-0">
-      <PlanTable caption={t("changesTitle")} columns={columns} rows={rows} getRowId={(r) => r.id} empty={<EmptyState title={t("changesEmpty")} />} />
+      <PlanTable lead="what" caption={t("changesTitle")} columns={columns} rows={rows} getRowId={(r) => r.id} empty={<EmptyState title={t("changesEmpty")} />} />
     </div>
   );
 }
@@ -436,8 +448,8 @@ function CostLines({ data }: { data: ProjectPlanData }) {
   const locale = useLocale();
   const money = (v: number) => formatMoney(v, "EUR", locale);
   const columns: DataTableColumn<CostLine>[] = [
+    { id: "description", header: t("colDescription"), cell: (r) => <span className="font-medium">{noOrphan(r.description)}</span> },
     { id: "category", header: t("colCategory"), cell: (r) => r.category },
-    { id: "description", header: t("colDescription"), cell: (r) => r.description },
     { id: "type", header: t("colType"), cell: (r) => t(r.recurring ? "recurring" : "oneTime") },
     {
       id: "period",
@@ -449,6 +461,7 @@ function CostLines({ data }: { data: ProjectPlanData }) {
   return (
     <Section title={t("costTitle")} actions={data.costCenter && <span className="text-sm text-ink-secondary">{t("costCenter", { code: data.costCenter })}</span>}>
       <PlanTable
+        lead="description"
         caption={t("costTitle")}
         columns={columns}
         rows={[...data.costLines].sort((a, b) => b.amount - a.amount)}

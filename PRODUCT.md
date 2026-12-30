@@ -77,7 +77,7 @@ Hồ sơ bị trả về được sửa thành phiên bản mới. Phiên bản 
 - Dữ liệu mẫu nằm trong fixture và phải tách khỏi component, để thay bằng API.
 - Mỗi màn cần đủ trạng thái: có dữ liệu, đang tải, rỗng, không có kết quả lọc, lỗi, thiếu quyền.
 
-**Thuật ngữ phải giữ:** hồ sơ đề xuất đầu tư, nhu cầu, cấp vốn, mốc, rủi ro và vấn đề, báo cáo tình trạng (Xanh, Vàng, Đỏ), dự báo khi hoàn thành, phân bổ nhân sự. Thuật ngữ gốc nằm trong [src/i18n/messages](./src/i18n/messages/).
+**Thuật ngữ phải giữ:** hồ sơ đề xuất đầu tư, nhu cầu, cấp vốn, mốc, rủi ro và vấn đề, báo cáo tình trạng (Đúng kế hoạch, Cần theo dõi, Cần can thiệp; không dùng tên màu, chủ dự án chốt 30/12/2026), dự báo khi hoàn thành, phân bổ nhân sự. Thuật ngữ gốc nằm trong [src/i18n/messages](./src/i18n/messages/).
 
 **Chưa chốt:**
 

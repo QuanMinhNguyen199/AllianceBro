@@ -2,11 +2,8 @@
 
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { Button, Select, TextInput, Textarea } from "@mantine/core";
+import { AppDialog } from "@/components/shared/overlays/app-dialog";
 import { formatMoney } from "@/lib/formatters";
 import { validateBudgetChange, type BudgetChangeError, type BudgetChangeInput } from "../budget-change";
 
@@ -42,62 +39,64 @@ export function BudgetChangeDialog({ code, budget, issueKey, donors, onSubmit, o
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{t("title", { code })}</DialogTitle>
-          <DialogDescription>
-            {t("hint", { budget: money(budget) })}
-            {issueKey && ` ${t("fromIssue", { key: issueKey })}`}
-          </DialogDescription>
-        </DialogHeader>
+    <AppDialog
+      onClose={onClose}
+      size="32rem"
+      title={t("title", { code })}
+      description={<>{t("hint", { budget: money(budget) })}
+            {issueKey && ` ${t("fromIssue", { key: issueKey })}`}</>}
+    >
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={ids.amount} className="text-body font-medium">
-            {t("fieldAmount")}
-            <span className="text-danger"> *</span>
-          </label>
-          <Input id={ids.amount} type="number" step={1000} value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={error === "amount"} className="h-control max-w-48 tabular-nums" />
-          {Number.isFinite(value) && value !== 0 && <p className="text-sm text-ink-secondary">{t("after", { after: money(budget + value) })}</p>}
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={ids.reason} className="text-body font-medium">
-            {t("fieldReason")}
-            <span className="text-danger"> *</span>
-          </label>
-          <Textarea id={ids.reason} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={error === "reason"} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={ids.from} className="text-body font-medium">
-            {t("fieldFrom")}
-          </label>
-          <Select value={fromCode ?? NO_FROM} onValueChange={(v) => setFromCode(v === NO_FROM ? null : v)}>
-            <SelectTrigger id={ids.from} className="h-control w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_FROM}>{t("noFrom")}</SelectItem>
-              {donors.map((d) => (
-                <SelectItem key={d.code} value={d.code}>
-                  {d.code} {d.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={ids.amount} className="text-body font-medium">
+          {t("fieldAmount")}
+          <span className="text-danger"> *</span>
+        </label>
+        <TextInput
+          id={ids.amount}
+          type="number"
+          step={1000}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          error={error === "amount"}
+          className="max-w-48"
+          classNames={{ input: "tabular-nums" }}
+        />
+        {Number.isFinite(value) && value !== 0 && <p className="text-sm text-ink-secondary">{t("after", { after: money(budget + value) })}</p>}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={ids.reason} className="text-body font-medium">
+          {t("fieldReason")}
+          <span className="text-danger"> *</span>
+        </label>
+        <Textarea id={ids.reason} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} error={error === "reason"} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={ids.from} className="text-body font-medium">
+          {t("fieldFrom")}
+        </label>
+        <Select
+          id={ids.from}
+          data={[
+            { value: NO_FROM, label: t("noFrom") },
+            ...donors.map(d => ({ value: d.code, label: `${d.code} ${d.name}` })),
+          ]}
+          value={fromCode ?? NO_FROM}
+          onChange={v => v && setFromCode(v === NO_FROM ? null : v)}
+        />
+      </div>
 
-        {error && (
-          <p role="alert" className="text-body text-danger">
-            {error === "failed" ? t("failed") : t(`error.${error}`)}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={submit}>{t("submit")}</Button>
-          <Button variant="ghost" onClick={onClose}>
-            {t("cancel")}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+      {error && (
+        <p role="alert" className="text-body text-danger">
+          {error === "failed" ? t("failed") : t(`error.${error}`)}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={submit}>{t("submit")}</Button>
+        <Button variant="subtle" color="gray" onClick={onClose}>
+          {t("cancel")}
+        </Button>
+      </div>
+    </AppDialog>
   );
 }

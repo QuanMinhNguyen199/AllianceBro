@@ -28,7 +28,7 @@ export function CaseHeader({ row, note, children }: { row: InboxRow; note?: stri
         <div className="min-w-0 space-y-1.5">
           <h1 className="text-xl font-semibold wrap-anywhere sm:text-page-title">{row.name}</h1>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <StatusBadge className="py-0.5 whitespace-nowrap" label={d(row.status)} tone={statusTone[row.status]} />
+            <StatusBadge className="whitespace-nowrap" label={d(row.status)} tone={statusTone[row.status]} />
             <span className="whitespace-nowrap">{row.code} · V{row.revision}{note && " · " + note}</span>
           </p>
         </div>

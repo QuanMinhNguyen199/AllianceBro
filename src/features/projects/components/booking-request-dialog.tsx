@@ -2,13 +2,10 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button, Select, Table, TextInput, Textarea } from "@mantine/core";
+import { TableFrame } from "@/components/shared/data-table/table-frame";
+import { AppDialog } from "@/components/shared/overlays/app-dialog";
 import { DatePicker } from "@/components/shared/forms/date-picker";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
 import { EMPTY_VALUE, formatMoney, formatNumber } from "@/lib/formatters";
 import { bookedPercent, requestDays, validateRequest, type BookingRequestInput, type Candidate, type RequestError } from "../booking-request";
 import type { Booking } from "../resource-model";
@@ -56,99 +53,91 @@ export function BookingRequestDialog({ code, candidates, estimateRoles, bookings
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{t("request.title", { code })}</DialogTitle>
-          <DialogDescription className="sr-only">{t("request.hint")}</DialogDescription>
-        </DialogHeader>
+    <AppDialog
+      onClose={onClose}
+      size="48rem"
+      title={t("request.title", { code })}
+    >
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Field id={ids.role} label={t("request.fieldRole")}>
-            <Select value={role} onValueChange={setRole}>
-              <SelectTrigger id={ids.role} className="h-control w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {roles.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {estimateRoles.includes(r) ? r : `${r} · ${t("request.outsideTag")}`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field id={ids.from} label={t("request.fieldFrom")}>
-            <DatePicker id={ids.from} value={from} onValueChange={value => setFrom(value)} />
-          </Field>
-          <Field id={ids.to} label={t("request.fieldTo")}>
-            <DatePicker id={ids.to} value={to} onValueChange={value => setTo(value)} />
-          </Field>
-          <Field id={ids.pct} label={t("request.fieldAllocation")}>
-            <Input
-              id={ids.pct}
-              type="number"
-              min={1}
-              max={100}
-              value={allocation}
-              onChange={(e) => setAllocation(Number(e.target.value) || 0)}
-              className="h-control tabular-nums"
-            />
-          </Field>
-        </div>
-        {datesValid && allocation > 0 && (
-          <p className="text-sm text-ink-secondary">{t("request.daysNote", { days: formatNumber(requestDays({ from, to, allocation }), locale) })}</p>
-        )}
-        {!inEstimate && (
-          <Field id={ids.reason} label={t("request.fieldReason")}>
-            <Textarea id={ids.reason} rows={2} value={reason} placeholder={t("request.reasonPlaceholder")} onChange={(e) => setReason(e.target.value)} />
-          </Field>
-        )}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Field id={ids.role} label={t("request.fieldRole")}>
+          <Select
+            id={ids.role}
+            data={roles.map(r => ({ value: r, label: estimateRoles.includes(r) ? r : `${r} · ${t("request.outsideTag")}` }))}
+            value={role}
+            onChange={next => next && setRole(next)}
+          />
+        </Field>
+        <Field id={ids.from} label={t("request.fieldFrom")}>
+          <DatePicker id={ids.from} value={from} onValueChange={value => setFrom(value)} />
+        </Field>
+        <Field id={ids.to} label={t("request.fieldTo")}>
+          <DatePicker id={ids.to} value={to} onValueChange={value => setTo(value)} />
+        </Field>
+        <Field id={ids.pct} label={t("request.fieldAllocation")}>
+          <TextInput
+            id={ids.pct}
+            type="number"
+            min={1}
+            max={100}
+            value={allocation}
+            onChange={(e) => setAllocation(Number(e.target.value) || 0)}
+            classNames={{ input: "tabular-nums" }}
+          />
+        </Field>
+      </div>
+      {datesValid && allocation > 0 && (
+        <p className="text-sm text-ink-secondary">{t("request.daysNote", { days: formatNumber(requestDays({ from, to, allocation }), locale) })}</p>
+      )}
+      {!inEstimate && (
+        <Field id={ids.reason} label={t("request.fieldReason")}>
+          <Textarea id={ids.reason} rows={2} value={reason} placeholder={t("request.reasonPlaceholder")} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+      )}
 
-        {people.length === 0 ? (
-          <p className="text-body text-ink-secondary">{t("request.noCandidates")}</p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("request.colPerson")}</TableHead>
-                <TableHead>{t("request.colType")}</TableHead>
-                <TableHead className="text-right">{t("request.colRate")}</TableHead>
-                <TableHead className="text-right">{t("request.colBooked")}</TableHead>
-                <TableHead className="text-right">{t("request.colAction")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {people.map((c) => {
-                const used = datesValid ? bookedPercent(c, from, to) : null;
-                const done = alreadyRequested(c);
-                return (
-                  <TableRow key={c.id}>
-                    <TableCell className="font-medium">{c.person}</TableCell>
-                    <TableCell>{t(c.external ? "external" : "internal")}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatMoney(c.dayRate, "EUR", locale)}</TableCell>
-                    <TableCell className={used !== null && used + allocation > 100 ? "text-right tabular-nums text-danger" : "text-right tabular-nums"}>
-                      {used === null ? EMPTY_VALUE : `${used}%`}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button size="sm" variant={done ? "outline" : "default"} disabled={done} onClick={() => request(c)}>
-                        {t(done ? "request.requested" : "request.request")}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )}
+      {people.length === 0 ? (
+        <p className="text-body text-ink-secondary">{t("request.noCandidates")}</p>
+      ) : (
+        <TableFrame>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>{t("request.colPerson")}</Table.Th>
+              <Table.Th>{t("request.colType")}</Table.Th>
+              <Table.Th className="text-right">{t("request.colRate")}</Table.Th>
+              <Table.Th className="text-right">{t("request.colBooked")}</Table.Th>
+              <Table.Th className="text-right">{t("request.colAction")}</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {people.map((c) => {
+              const used = datesValid ? bookedPercent(c, from, to) : null;
+              const done = alreadyRequested(c);
+              return (
+                <Table.Tr key={c.id}>
+                  <Table.Td className="font-medium">{c.person}</Table.Td>
+                  <Table.Td>{t(c.external ? "external" : "internal")}</Table.Td>
+                  <Table.Td className="text-right tabular-nums">{formatMoney(c.dayRate, "EUR", locale)}</Table.Td>
+                  <Table.Td className={used !== null && used + allocation > 100 ? "text-right tabular-nums text-danger" : "text-right tabular-nums"}>
+                    {used === null ? EMPTY_VALUE : `${used}%`}
+                  </Table.Td>
+                  <Table.Td className="text-right">
+                    <Button size="xs" variant={done ? "default" : "filled"} disabled={done} onClick={() => request(c)}>
+                      {t(done ? "request.requested" : "request.request")}
+                    </Button>
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
+          </Table.Tbody>
+        </TableFrame>
+      )}
 
-        {message && (
-          <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-body text-success" : "text-body text-danger"}>
-            {message.text}
-          </p>
-        )}
-      </DialogContent>
-    </Dialog>
+      {message && (
+        <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-body text-success" : "text-body text-danger"}>
+          {message.text}
+        </p>
+      )}
+    </AppDialog>
   );
 }
 

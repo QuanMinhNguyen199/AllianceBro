@@ -14,11 +14,7 @@
   "owner": "Người phụ trách",
   "version": "Phiên bản",
   "revision": "Phiên bản {number}",
-  "operation": "Thao tác",
   "create": "Tạo nhu cầu",
-  "edit": "Soạn tiếp",
-  "track": "Theo dõi",
-  "view": "Xem",
   "code": "Mã",
   "intake": "Thông tin nhu cầu",
   "outcome": "Kết quả xét duyệt",
@@ -40,7 +36,5 @@
       "board": "Hội đồng"
     }
   },
-  "Attention": "Cần xử lý",
-  "submit": "Gửi duyệt",
-  "revise": "Sửa lại"
+  "Attention": "Cần xử lý"
 }

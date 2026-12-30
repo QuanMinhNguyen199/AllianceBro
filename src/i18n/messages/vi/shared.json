@@ -22,6 +22,7 @@
   "retrying": "Đang thử lại…",
   "search": "Tìm kiếm…",
   "clearSelection": "Xóa lựa chọn",
+  "moreActions": "Thao tác khác",
   "clearFilters": "Xoá bộ lọc",
   "pagination": "Phân trang",
   "jumpToPage": "Chuyển đến trang {page}",
@@ -31,7 +32,27 @@
   "range": "{from}–{to} / {total}",
   "confirm": "Xác nhận",
   "cancel": "Huỷ",
+  "close": "Đóng",
   "processing": "Đang xử lý…",
   "reason": "Lý do",
-  "hasNew": "Có mục mới"
+  "hasNew": "Có mục mới",
+  "chooseDecision": "Chọn quyết định để tiếp tục.",
+  "confirmDecision": "Xác nhận quyết định",
+  "health": {
+    "RED": "Cần can thiệp",
+    "AMBER": "Cần theo dõi",
+    "GREEN": "Đúng kế hoạch",
+    "NONE": "Chưa báo cáo",
+    "group": {
+      "RED": "{count, plural, other {# dự án cần can thiệp}}",
+      "AMBER": "{count, plural, other {# dự án cần theo dõi}}"
+    },
+    "cause": {
+      "schedule": "Tiến độ",
+      "budget": "Ngân sách",
+      "scope": "Phạm vi",
+      "risk": "Rủi ro",
+      "resource": "Nhân sự"
+    }
+  }
 }

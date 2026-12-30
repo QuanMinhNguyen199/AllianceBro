@@ -20,6 +20,7 @@ npm run lint
 npm run typecheck           # next typegen && tsc --noEmit (cần typegen cho LayoutProps/RouteContext)
 npm test                    # vitest run
 npm run build
+npm run build:pages         # bản demo tĩnh cho GitHub Pages, ra thư mục out/
 
 npm test -- src/lib/bff/forward.test.ts          # một file
 npm test -- src/lib/permissions.test.ts -t "getMenu"   # một test theo tên
@@ -37,15 +38,32 @@ Chuẩn chung là [../CLAUDE.md](../CLAUDE.md). Các quy tắc dưới đây do 
 4. **Dễ nhìn và dễ thao tác.** Mỗi vùng có một nút chính. Việc cần làm nằm ở đầu danh sách. Thông tin ít dùng thì thu gọn hoặc bỏ. Thêm một phần tử thì phải nói được người dùng cần nó để làm gì.
 5. **Không hiện số đếm (n) cạnh tên mục.** Áp dụng cho menu, tab, bộ lọc, tiêu đề nhóm và nút: không viết "Chờ quyết định 3" hay "Rủi ro (3)". Có mục mới chưa xem thì hiện chấm đỏ (`NewsDot`), mở ra xem thì chấm mất. Con số chỉ được hiện khi nó là dữ liệu của màn, như chỉ số, ô bảng hoặc "1–10 trong 24" ở phân trang.
 6. **Tên màn chỉ nằm ở thanh bên.** Từ 1024px không có thanh đầu trang. Tab của màn nằm trong nội dung trang, dùng `PageTabs`.
+7. **Bấm được cả thẻ, cả dòng.** Thẻ hoặc dòng có một hành động mở hay chuyển trang thì bấm chỗ nào trên đó cũng chạy hành động ấy. Đánh dấu nút hoặc liên kết đó bằng `data-card-action`, thẻ bằng `data-card` (dòng bảng không cần). Không đánh dấu nút làm đổi dữ liệu.
+8. **Nhất quán, không lệch thấp cao.** Cùng loại thì cùng kích thước, vị trí và thứ tự ở mọi màn.
+   - Card đứng cạnh nhau cao bằng nhau. Lưới card không dùng `items-start`. Một bên là nhiều card xếp chồng thì card cuối giãn ra để hai cột thẳng mép dưới.
+   - Khung dính khi cuộn: card kéo hết chiều cao cột, phần nội dung bên trong mới `sticky`.
+   - Mọi dòng của mọi bảng cao bằng nhau, theo `--table-row-height`. Không đặt `py-*` hay chiều cao riêng cho ô. Nội dung một ô tối đa hai dòng; dài hơn thì nới cột.
+   - Ngoại lệ: dòng xếp thành thẻ trên điện thoại cao theo nội dung, và bảng số nhỏ đặt trong thẻ (dòng tiền theo năm).
 
-Bốn loại chữ sau không phải helper text và phải giữ:
+Ba loại chữ sau không phải helper text và phải giữ:
 
 - Thông báo lỗi, gồm cả lý do một nút đang bị khoá. Đặt cạnh chỗ lỗi và chỉ hiện khi có lỗi.
 - Hậu quả của việc khó hoàn tác, đặt trong hộp thoại xác nhận.
 - Nội dung nghiệp vụ do người dùng nhập, như lý do trả lại hồ sơ.
-- Nhãn ngắn cho biết số liệu là mẫu, ghi một lần.
+
+Không gắn nhãn "Dữ liệu mẫu" lên khung app.
 
 Tên truy cập cho trình đọc màn hình (`aria-label`, `sr-only`) vẫn bắt buộc.
+
+## Bố cục và thứ bậc thị giác của bản New
+
+Áp dụng cho mọi màn, tab, hộp thoại và ngăn kéo của bản New. Bố cục cụ thể theo loại màn nằm ở mục Layout của `DESIGN.md`.
+
+1. **Nhóm theo tác vụ.** Mỗi nhóm trả lời một câu hỏi hoặc phục vụ một việc, và đứng đúng thứ tự người dùng cần đọc hay thao tác.
+2. **Tạo thứ bậc bằng tiêu đề, vị trí, khoảng cách và độ đậm.** Chỉ thêm viền khi cần tách vùng tương tác. Gộp thông tin trùng; chi tiết bổ sung đặt cạnh nội dung mà nó giải thích.
+3. **Giữ tín hiệu định hướng.** Người dùng luôn biết mình đang ở đâu, còn thiếu gì và làm gì tiếp. Tiến độ, lỗi và lý do nút bị khóa nằm gần hành động liên quan.
+4. **Icon cho thao tác phụ quen thuộc, chữ cho trạng thái và quyết định.** Nút chỉ có icon phải có tên truy cập và focus nhìn thấy được. Màu không đứng một mình: luôn kèm chữ hoặc icon.
+5. **Một cột trên mobile giữ thứ tự đọc theo tác vụ.** Phần đọc sau nằm dưới phần quyết định. Kiểm bằng một luồng thật ở 375px.
 
 ## Phân công skill
 
@@ -68,7 +86,7 @@ Tự áp dụng khi nhận việc, không đợi người dùng nhắc. Bảng n
 Giới hạn trong dự án này:
 
 - Hướng hình ảnh đã chốt trong `DESIGN.md`. Không chạy `style.mjs`, không đổi màu, font hay component theo gợi ý của skill. `design-taste-frontend` chỉ dùng cho trang ngoài app như `/login`, hoặc khi người dùng yêu cầu hướng mới.
-- Không cài `motion`, `gsap` hay thư viện khác theo skill; CSS đang đủ. Cần thêm gói thì hỏi trước.
+- Bộ component của bản mới là Mantine. Không cài `motion`, `gsap` hay thư viện khác theo skill; CSS đang đủ. Cần thêm gói thì hỏi trước.
 - Skill không được tự thêm số liệu, tính năng hay nút chưa có luồng. Công thức vẫn do API tính.
 - Skill gợi ý thêm mô tả, chú thích, eyebrow hay thẻ số liệu thì bỏ qua, theo mục Quy tắc giao diện bắt buộc.
 - Mỗi việc có một skill chủ trì phần hình ảnh. Sửa nhỏ không chạy lại `shape`.
@@ -98,10 +116,16 @@ Timeout 30s chỉ tính tới lúc có header (để tải file và SSE không b
 
 **Logout** `POST /api/auth/logout`: kiểm Origin, xoá mọi chunk cookie, trả **303** tới end-session của Keycloak (có `id_token_hint`). Không trả JSON, vì JSON làm lộ id_token cho JS. Client gọi `handleUnauthorizedLogout()` để submit form ẩn.
 
-**Hai bản giao diện** (`src/ui-version/`). Cookie `ppm-ui` chọn `new` (mặc định) hoặc `classic`; nút chuyển nằm cuối thanh bên. Mỗi route: `page.tsx` = `versioned(Classic, Modern)`, bản mới ở `screen.tsx` cạnh nó.
+**Hai bản giao diện** (`src/ui-version/`). Cookie `ppm-ui` chọn `new` (mặc định) hoặc `classic`; nút chuyển nằm cuối thanh bên. Mỗi route: `page.tsx` = `versioned(Classic, Modern)`, bản mới ở `screen.tsx` cạnh nó. `/login` cũng vậy.
+- Bản mới dùng Mantine. `NewUiProvider` (`src/theme/`) chỉ bọc khung app và `/login` của bản mới; component Mantine nằm ngoài nó sẽ lỗi khi render, nên không dùng Mantine trong phần chung cho cả hai bản (`ui-switch.tsx`, `src/app/layout.tsx`).
+- Màu Mantine trỏ về token của `globals.css` trong `mantine-theme.ts`. CSS Mantine nằm ở layer `mantine`, sau `base` và trước `utilities`, nên class Tailwind trên component luôn thắng. Component Mantine mới phải thêm file `*.layer.css` vào `src/theme/mantine.css`. Không nạp `baseline.css`, vì nó sửa cả bản cũ.
 - `src/classic/` là bản gốc đóng băng: không sửa, không import từ bản mới. Chữ của bản cũ đè lên bằng `withClassic` (`src/i18n/classic-messages.ts`), nên đổi hoặc xoá key ở bản mới không ảnh hưởng bản cũ.
 - Token của bản cũ nằm trong khối `:root[data-ui="classic"]` của `globals.css`; đổi token ở `:root` chỉ ảnh hưởng bản mới. `--spacing-*` khai báo số cứng trong `@theme` thì dùng chung, đổi là đổi cả hai.
-- Hai bản dùng chung dữ liệu, BFF, quyền và `components/ui`. Sửa phần dùng chung phải mở lại cả hai.
+- Bản cũ có bản shadcn riêng ở `src/classic/components/ui`. Hai bản dùng chung dữ liệu, BFF, quyền và các file logic. Sửa phần dùng chung phải mở lại cả hai. Bản cũ là mốc để đội dev đối chiếu: không đổi giá trị mà bản cũ đang đọc (màu trạng thái, công thức, thứ tự); bản mới cần khác thì đặt riêng ở bản mới.
+
+**Bản demo tĩnh** (`scripts/build-pages.mjs`, `pages-demo/`). GitHub Pages không có server, nên script chép mã nguồn sang `.pages/`, bỏ proxy, BFF và đăng nhập thật, rồi chép đè các file trong `pages-demo/`. Mỗi cặp bản giao diện và ngôn ngữ là một bản dựng riêng: `/`, `/en`, `/classic`, `/classic/en`. Workflow `.github/workflows/pages.yml` dựng và đăng khi push lên `main`.
+- Chỉ dùng dữ liệu mẫu và tài khoản thử. Trang công khai, nên không đưa dữ liệu thật vào các file demo.
+- Đổi `src/lib/api.ts`, `use-callback-url.ts`, `src/ui-version/`, `src/i18n/request.ts` hoặc thêm route `[id]` thì sửa file tương ứng trong `pages-demo/` và chạy lại `npm run build:pages`.
 
 **Client.** Mọi màn hình là client component dùng React Query (`src/app/providers.tsx`).
 - `ppmFetch` (`src/lib/api.ts`) gọi `/api/ppm/<path>`: 401 thì làm mới phiên (dùng chung một `getSession()`), thử lại 1 lần, vẫn 401 thì đăng xuất một lần; 403 báo không có quyền, không đăng xuất.
@@ -133,7 +157,7 @@ Timeout 30s chỉ tính tới lúc có header (để tải file và SSE không b
 - Web chỉ ẩn/hiện giao diện; kiểm quyền thật ở API. Công thức (NPV, chi phí, tỷ giá) chỉ tính ở API.
 - Dùng next-intl cho chữ giao diện. Thêm cùng key và tham số ICU vào cặp `src/i18n/messages/{vi,en}/<module>.json`. Nhãn của component dùng chung đặt trong `shared.json`.
 - Khi thêm module, đăng ký namespace cho cả VI và EN trong `src/i18n/messages/index.ts`. Xem ví dụ trong [FE-CONVENTIONS.md](./FE-CONVENTIONS.md). Kiểm tra bằng `npm test -- src/i18n/locale.test.ts`.
-- Dùng shadcn ở `src/components/ui`. Trang `/login` không dùng ảnh `public/`.
+- Dùng Mantine qua component chung trong `src/components/shared` trước, thiếu mới gọi thẳng `@mantine/core`. Không import `radix-ui` hay shadcn vào bản mới. Trang `/login` không dùng ảnh `public/`.
 
 **Dữ liệu, lỗi, env**
 - API nghiệp vụ của ppm-api là GraphQL, một endpoint: `POST /api/ppm/graphql` qua BFF. Không thêm lời gọi REST cho nghiệp vụ; chỉ tải file và SSE dùng HTTP thường.
@@ -145,7 +169,7 @@ Timeout 30s chỉ tính tới lúc có header (để tải file và SSE không b
 
 **Tooling**
 - Next 16 khác bản cũ (`proxy.ts`, `params` là Promise, không có `next lint`): đọc `node_modules/next/dist/docs/` trước khi dùng API lạ. Khối `<!-- BEGIN:nextjs-… -->` trong `AGENTS.md` do `next dev` quản lý, không sửa tay.
-- Ghim version: `next-auth` 4.24.15, `typescript` 6.0.3 (eslint-config-next cần `<6.1`), `eslint` ^9. Cài bằng `npm ci`; thêm gói mới phải hỏi trước.
+- Ghim version: `next-auth` 4.24.15, `typescript` 6.0.3 (eslint-config-next cần `<6.1`), `eslint` ^9. `@mantine/core` và `@mantine/hooks` phải cùng version. Cài bằng `npm ci`; thêm gói mới phải hỏi trước.
 - Test đặt cạnh file nguồn (`*.test.ts`). Logic có rẽ nhánh, nhất là phần bảo mật, phải có test.
 - Comment và commit message: tiếng Anh, 1 dòng.
 

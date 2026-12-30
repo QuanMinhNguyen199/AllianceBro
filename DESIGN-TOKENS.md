@@ -5,7 +5,7 @@
 ## Mẫu dùng trong bảng
 
 ```tsx
-<tr className="h-table-row border-b border-border hover:bg-row-hover active:bg-row-pressed">
+<tr className="border-b border-border hover:bg-row-hover active:bg-row-pressed">
   <td className="px-4 text-body text-foreground">{name}</td>
   <td className="px-4">
     <StatusBadge label={statusLabel} tone="review" />
@@ -34,7 +34,7 @@ Bảng nghiệp vụ dùng `DataTable`, mẫu trên chỉ dành cho bảng đặ
 
 ### Tông trạng thái
 
-Trong bảng và tiêu đề dùng `StatusBadge` (chấm và chữ). Bộ ba dưới đây dành cho khối thông báo và ô ma trận.
+Trong bảng và tiêu đề dùng `StatusBadge` (chữ, chỉ tô màu `warning` và `danger`). Bộ ba dưới đây dành cho khối thông báo và ô ma trận.
 
 | Ý nghĩa | Nền, chữ, viền |
 |---|---|
@@ -45,7 +45,7 @@ Trong bảng và tiêu đề dùng `StatusBadge` (chấm và chữ). Bộ ba dư
 | Đang xét duyệt | `bg-review-subtle text-review border-review-border` |
 | Chưa ánh xạ | `bg-muted text-muted-foreground border-border` |
 
-Thêm `border` để hiện đường viền. Dùng `text-destructive` theo convention shadcn cho hành động phá hủy. Trạng thái nghiệp vụ và quyền thao tác cần được xác định riêng.
+Thêm `border` để hiện đường viền. Dùng `text-destructive` hoặc `color="red"` của Mantine cho hành động phá hủy. Trạng thái nghiệp vụ và quyền thao tác cần được xác định riêng.
 
 ## Kích thước tự thay đổi theo chiều rộng
 
@@ -58,7 +58,7 @@ Giá trị tính bằng px. Dùng trực tiếp class ở cột đầu để k�
 | h-nav-row | 34 | 34 | 34 |
 | px-page | 16 | 24 | 32 |
 | h-control | 36 | 36 | 36 |
-| h-table-row | 48 | 48 | 48 |
+| h-table-row | 52 | 52 | 52 |
 
 Bản cũ có giá trị riêng trong khối `:root[data-ui="classic"]`, không sửa. `w-sidebar-collapsed` (64px) chỉ bản cũ dùng.
 
@@ -77,6 +77,17 @@ Font mặc định ưu tiên Segoe UI, sau đó dùng font sans do Next.js cung 
 | text-caption | 12 / 16 | Chú thích, nhãn nhỏ |
 
 Chọn độ đậm riêng bằng `font-medium`, `font-semibold` hoặc `font-bold` theo mẫu. Các mức bo góc `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-2xl` lần lượt là 4, 6, 8, 12 và 14px ở cỡ gốc mặc định.
+
+## Token và Mantine
+
+[mantine-theme.ts](./src/theme/mantine-theme.ts) nối biến màu của Mantine với các token ở trên, nên đổi màu chỉ sửa `globals.css`. Class Tailwind đặt trên component Mantine thắng style mặc định của Mantine.
+
+| Mantine | Token |
+|---|---|
+| `color="brand"` (mặc định) | `primary`, `primary-hover`, `accent` |
+| `color="red"` | `danger`, `danger-subtle`, `danger-border` |
+| `color="gray"` | `muted`, `border`, `foreground` |
+| `radius` xs, sm, md, lg | 4, 6, 8, 12px |
 
 ## Khi cần thêm token
 

@@ -1,16 +1,18 @@
 "use client";
 
 import { Fragment, useState, type ReactNode } from "react";
+import { Button, Select, Table } from "@mantine/core";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { ViewToggle } from "@/components/shared/filters/view-toggle";
+import { TableFrame } from "@/components/shared/data-table/table-frame";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table/data-table";
 import { Pagination } from "@/components/shared/data-table/pagination";
 import { PageTabs } from "@/components/page-tabs";
+import { FlaggedDate } from "@/components/shared/display/flagged-date";
 import { StatusBadge } from "@/components/shared/display/status-badge";
+import { IconAction } from "@/components/shared/interaction/icon-action";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EMPTY_VALUE, formatDate, formatMoney, formatMonthYear, formatNumber, formatPercent } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { ProjectSummary } from "./model";
@@ -40,19 +42,21 @@ import { Section } from "@/components/shared/display/section";
 import { noOrphan } from "@/lib/no-orphan";
 
 const PAGE_SIZE = 10;
+// Bookings that still need something come first.
+const BOOKING_ORDER: Record<Booking["status"], number> = { DECLINED: 0, PENDING: 1, CONFIRMED: 2 };
 const resourceTable = cn(
-  "tabular-nums [&_tr>*]:px-3 [&_th]:whitespace-normal [&_td]:py-2.5",
+  "tabular-nums [&_tr>*]:px-3 [&_th]:whitespace-normal",
   "[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-10",
   "[&_tr>*:first-child]:w-40 [&_tr>*:first-child]:min-w-32 [&_tr>*:first-child]:wrap-anywhere",
   "[&_th:first-child]:bg-card [&_td:first-child]:bg-card [&_tr:hover>td:first-child]:bg-row-hover",
-  "@max-lg:[&_tr>*:first-child]:w-28 @max-lg:[&_tr>*:first-child]:min-w-28",
+  "@max-lg:[&_tr>*:first-child]:w-36 @max-lg:[&_tr>*:first-child]:min-w-36",
   "@max-[64rem]:[&_tr>*:first-child]:shadow-[1px_0_var(--border)]",
 );
 const BAND_CLASS: Record<CoverageBand, string> = {
   NO_DEMAND: "bg-muted text-muted-foreground",
   COVERED: "bg-success-subtle text-success",
   UP_TO_25: "bg-warning-subtle text-warning",
-  UP_TO_60: "bg-warning/30 text-warning",
+  UP_TO_60: "bg-warning/25 text-warning",
   OVER_60: "bg-warning/60 text-foreground",
 };
 
@@ -96,21 +100,15 @@ export function ProjectResources({ projects, selected, onSelect, period, onPerio
           ]}
           actions={
             <>
-              <Select value={period} onValueChange={(v) => onPeriodChange(v as ReportingPeriod)}>
-                <SelectTrigger className="w-44 bg-card data-[size=default]:h-control @max-lg:w-full" aria-label={t("periodLabel")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {reportingPeriods.map((p) => (
-                    <SelectItem key={p} value={p}>
-                      {t(`period.${p}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Select
+                aria-label={t("periodLabel")}
+                className="w-44 @max-lg:w-full"
+                data={reportingPeriods.map(p => ({ value: p, label: t(`period.${p}`) }))}
+                value={period}
+                onChange={v => v && onPeriodChange(v as ReportingPeriod)}
+              />
               {onRequest && (
-                <Button className="h-control @max-lg:w-full" onClick={() => setRequesting(true)}>
-                  <Plus aria-hidden />
+                <Button className="@max-lg:w-full" onClick={() => setRequesting(true)} size="md" leftSection={<Plus aria-hidden />}>
                   {t("request.open")}
                 </Button>
               )}
@@ -178,7 +176,6 @@ function CoverageTab({ data, onScaleChange }: { data: ProjectResourcesData; onSc
   const gapRoles = [...data.roles].filter((r) => hasGap(r.totalShortfall)).sort((a, b) => b.totalShortfall - a.totalShortfall);
   const maxGap = Math.max(1, ...gapRoles.map((r) => r.totalShortfall));
   const maxProfile = Math.max(1, ...data.profile.flatMap((p) => [p.demand, p.capacity, p.estimate]));
-  const unassigned = data.roles.find((role) => role.kind === "UNASSIGNED");
   const roleLabel = (r: (typeof data.roles)[number]) => (r.kind === "UNASSIGNED" ? t("unassigned") : r.role);
   const roleSub = (r: (typeof data.roles)[number]) => (r.kind === "OUTSIDE_BC" ? t("attentionOutside") : r.kind === "UNASSIGNED" ? null : r.seniority);
   const { scale, periods } = data;
@@ -254,20 +251,15 @@ function CoverageTab({ data, onScaleChange }: { data: ProjectResourcesData; onSc
 
       <Section title={t("matrixTitle")}>
         <div className="flex flex-wrap items-center gap-3">
-          <Select value={filter} onValueChange={(v) => setFilter(v as RoleFilter)}>
-            <SelectTrigger className="w-52 bg-card data-[size=default]:h-control @max-lg:w-full" aria-label={t("roleFilterLabel")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(["ALL", "GAPS", "OUTSIDE_BC"] as const).map((f) => (
-                <SelectItem key={f} value={f}>
-                  {t(`roleFilter.${f}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Toggle label={t("scaleLabel")} value={scale} options={coverageScales.map((s) => ({ value: s, label: t(`scale.${s}`) }))} onChange={changeScale} />
-          <Toggle label={t("viewLabel")} value={view} options={(["HEATMAP", "DETAIL"] as const).map((v) => ({ value: v, label: t(`view.${v}`) }))} onChange={setView} />
+          <Select
+            aria-label={t("roleFilterLabel")}
+            className="w-52 @max-lg:w-full"
+            data={(["ALL", "GAPS", "OUTSIDE_BC"] as const).map(f => ({ value: f, label: t(`roleFilter.${f}`) }))}
+            value={filter}
+            onChange={v => v && setFilter(v as RoleFilter)}
+          />
+          <ViewToggle label={t("scaleLabel")} value={scale} options={coverageScales.map((s) => ({ value: s, label: t(`scale.${s}`) }))} onChange={changeScale} />
+          <ViewToggle label={t("viewLabel")} value={view} options={(["HEATMAP", "DETAIL"] as const).map((v) => ({ value: v, label: t(`view.${v}`) }))} onChange={setView} />
         </div>
         <ul className="flex flex-wrap gap-3 text-caption text-ink-secondary">
           {(Object.keys(BAND_CLASS) as CoverageBand[]).map((b) => (
@@ -283,12 +275,17 @@ function CoverageTab({ data, onScaleChange }: { data: ProjectResourcesData; onSc
             </p>
             {(
               <div className="flex gap-1">
-                <Button size="sm" variant="outline" aria-label={t("prevPage")} disabled={shown.page === 0} onClick={() => setPage(shown.page - 1)}>
+                <IconAction variant="default" label={t("prevPage")} disabled={shown.page === 0} onClick={() => setPage(shown.page - 1)}>
                   <ChevronLeft aria-hidden />
-                </Button>
-                <Button size="sm" variant="outline" aria-label={t("nextPage")} disabled={shown.page >= shown.pages - 1} onClick={() => setPage(shown.page + 1)}>
+                </IconAction>
+                <IconAction
+                  variant="default"
+                  label={t("nextPage")}
+                  disabled={shown.page >= shown.pages - 1}
+                  onClick={() => setPage(shown.page + 1)}
+                >
                   <ChevronRight aria-hidden />
-                </Button>
+                </IconAction>
               </div>
             )}
           </div>
@@ -297,104 +294,73 @@ function CoverageTab({ data, onScaleChange }: { data: ProjectResourcesData; onSc
           <EmptyState variant="no-results" title={t("rolesEmpty")} />
         ) : (
           <div className="overflow-hidden rounded-lg border">
-            <Table className="[&_tr>*:first-child]:shadow-[1px_0_var(--border)] [&_tr>*:first-child]:w-48 [&_tr>*:first-child]:max-w-48 [&_tr>*:first-child]:wrap-anywhere @lg:[&_tr>*:first-child]:w-60 @lg:[&_tr>*:first-child]:max-w-60">
+            <TableFrame className="[&_tr>*:first-child]:shadow-[1px_0_var(--border)] [&_tr>*:first-child]:w-48 [&_tr>*:first-child]:max-w-48 [&_tr>*:first-child]:wrap-anywhere @lg:[&_tr>*:first-child]:w-60 @lg:[&_tr>*:first-child]:max-w-60">
               <caption className="sr-only">{t("matrixTitle")}</caption>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="sticky left-0 z-10 min-w-48 bg-card px-3 whitespace-normal text-caption font-medium text-ink-secondary">{t("colRole")}</TableHead>
+              <Table.Thead>
+                <Table.Tr className="hover:bg-transparent">
+                  <Table.Th className="sticky left-0 z-10 min-w-48 bg-card px-3 whitespace-normal text-caption font-medium text-ink-secondary">{t("colRole")}</Table.Th>
                   {columns.map((p) => (
-                    <TableHead key={p.start} className="px-1 text-center text-caption font-medium whitespace-nowrap text-ink-secondary">
+                    <Table.Th key={p.start} className="px-1 text-center text-caption font-medium whitespace-nowrap text-ink-secondary">
                       <span className={p.elapsed ? "font-normal" : "text-foreground"}>{label(p)}</span>
-                    </TableHead>
+                    </Table.Th>
                   ))}
-                  <TableHead className="px-4 text-right text-caption font-medium text-ink-secondary">{t("colTotal")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow className="bg-muted/50 hover:bg-muted/50">
-                  <TableCell className="sticky left-0 z-10 bg-muted px-3 font-semibold whitespace-normal">{t("totalShortfall")}</TableCell>
+                  <Table.Th className="px-4 text-right text-caption font-medium text-ink-secondary">{t("colTotal")}</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                <Table.Tr className="bg-muted/50 hover:bg-muted/50">
+                  <Table.Td className="sticky left-0 z-10 bg-muted px-3 font-semibold whitespace-normal">{t("totalShortfall")}</Table.Td>
                   {columns.map((p) => (
-                    <TableCell key={p.start} className="px-1 text-center font-semibold tabular-nums">
+                    <Table.Td key={p.start} className="px-1 text-center font-semibold tabular-nums">
                       {hasGap(data.rolesTotal[p.i].shortfall) ? num(data.rolesTotal[p.i].shortfall) : ""}
-                    </TableCell>
+                    </Table.Td>
                   ))}
-                  <TableCell className="px-4 text-right font-semibold tabular-nums">{num(matrixShortfall)}</TableCell>
-                </TableRow>
+                  <Table.Td className="px-4 text-right font-semibold tabular-nums">{num(matrixShortfall)}</Table.Td>
+                </Table.Tr>
                 {roles.map((r) => (
                   <Fragment key={r.id}>
-                    <TableRow className="hover:bg-row-hover">
-                      <TableCell className="sticky left-0 z-10 bg-card px-3 whitespace-normal">
+                    <Table.Tr className="hover:bg-row-hover">
+                      <Table.Td className="sticky left-0 z-10 bg-card px-3 whitespace-normal">
                         <span className="font-medium">{noOrphan([roleLabel(r), roleSub(r)].filter(Boolean).join(" · "))}</span>
-                      </TableCell>
+                      </Table.Td>
                       {columns.map((p) => {
                         const c = r.cells[p.i];
                         return (
-                          <TableCell key={p.start} className="p-0.5">
+                          <Table.Td key={p.start} className="p-0.5">
                             <span
                               className={cn("flex h-9 min-w-12 items-center justify-center rounded-sm text-caption font-medium tabular-nums", BAND_CLASS[coverageBand(c)])}
                               title={t("cellTitle", { period: label(p), demand: num(c.demand), capacity: num(c.capacity), shortfall: num(c.shortfall) })}
                             >
                               {hasGap(c.shortfall) ? num(c.shortfall) : ""}
                             </span>
-                          </TableCell>
+                          </Table.Td>
                         );
                       })}
-                      <TableCell className={cn("px-4 text-right font-medium tabular-nums", hasGap(r.totalShortfall) && "text-warning")}>{num(r.totalShortfall)}</TableCell>
-                    </TableRow>
+                      <Table.Td className={cn("px-4 text-right font-medium tabular-nums", hasGap(r.totalShortfall) && "text-warning")}>{num(r.totalShortfall)}</Table.Td>
+                    </Table.Tr>
                     {view === "DETAIL" &&
                       detailRows.map((row) => (
-                        <TableRow key={row} className="text-caption text-ink-secondary hover:bg-transparent">
-                          <TableCell className="sticky left-0 z-10 bg-card py-1 pr-2 pl-5 whitespace-normal">{t(`detail.${row}`)}</TableCell>
+                        <Table.Tr key={row} className="text-caption text-ink-secondary hover:bg-transparent">
+                          <Table.Td className="sticky left-0 z-10 bg-card py-1 pr-2 pl-5 whitespace-normal">{t(`detail.${row}`)}</Table.Td>
                           {columns.map((p) => (
-                            <TableCell key={p.start} className="px-1 py-1 text-center tabular-nums">
+                            <Table.Td key={p.start} className="px-1 py-1 text-center tabular-nums">
                               {num(detailValue(r.cells[p.i], row))}
-                            </TableCell>
+                            </Table.Td>
                           ))}
-                          <TableCell className="px-4 py-1 text-right tabular-nums">{num(r.cells.reduce((s, c) => s + detailValue(c, row), 0))}</TableCell>
-                        </TableRow>
+                          <Table.Td className="px-4 py-1 text-right tabular-nums">{num(r.cells.reduce((s, c) => s + detailValue(c, row), 0))}</Table.Td>
+                        </Table.Tr>
                       ))}
                   </Fragment>
                 ))}
-              </TableBody>
-            </Table>
+              </Table.Tbody>
+            </TableFrame>
           </div>
         )}
       </Section>
-
-      <div>
-        <Section title={t("attentionTitle")}>
-          {data.attention.length === 0 ? (
-            <p className="text-body text-ink-secondary">{t("attentionEmpty")}</p>
-          ) : (
-            <ul className="flex flex-col gap-2 text-body">
-              {data.attention.map((a) => (
-                <li key={a.role} className="flex flex-wrap justify-between gap-2">
-                  <span className="font-medium">{a.role === unassigned?.role ? t("unassigned") : a.role}</span>
-                  <span className="text-warning">
-                    {t("attentionLine", { value: num(a.uncovered) })}
-                    {a.outsideBc && ` · ${t("attentionOutside")}`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-      </div>
     </div>
   );
 }
 
-function Toggle<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) {
-  return (
-    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-lg bg-muted p-1 @max-lg:w-full">
-      {options.map((o) => (
-        <Button key={o.value} size="sm" variant="ghost" className="min-h-8 flex-1 aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-          {o.label}
-        </Button>
-      ))}
-    </div>
-  );
-}
 
 function EffortTab({ data }: { data: ProjectResourcesData }) {
   const t = useTranslations("projects.resources");
@@ -409,7 +375,7 @@ function EffortTab({ data }: { data: ProjectResourcesData }) {
     {
       id: "role",
       header: t("colRole"),
-      cell: (r) => <span className="font-medium">{r.role === unassigned?.role ? t("unassigned") : r.role}</span>,
+      cell: (r) => <span className="font-medium whitespace-nowrap!">{r.role === unassigned?.role ? t("unassigned") : r.role}</span>,
     },
     { id: "seniority", header: t("colSeniority"), cell: (r) => r.seniority || EMPTY_VALUE },
     { id: "bcEffort", header: t("colBcEffort"), cell: (r) => num(r.businessCaseEffort), align: "right" },
@@ -448,14 +414,9 @@ function TeamTab({ team }: { team: TeamMember[] }) {
   const t = useTranslations("projects.resources");
   const locale = useLocale();
   const [page, setPage] = useState(1);
-  const sorted = [...team].sort((a, b) => a.person.localeCompare(b.person));
+  const sorted = [...team].sort((a, b) => Number(b.load > 1) - Number(a.load > 1) || a.person.localeCompare(b.person));
   const columns: DataTableColumn<TeamMember>[] = [
     { id: "person", header: t("colPerson"), cell: (r) => <span className="font-medium">{r.person}</span> },
-    { id: "role", header: t("colRole"), cell: (r) => r.role ?? EMPTY_VALUE },
-    { id: "type", header: t("colType"), cell: (r) => t(r.external ? "external" : "internal") },
-    { id: "dayRate", header: t("colDayRate"), cell: (r) => formatMoney(r.dayRate, "EUR", locale), align: "right" },
-    { id: "tasks", header: t("colTasks"), cell: (r) => t("tasksValue", { total: r.tasks, open: r.openTasks }) },
-    { id: "days", header: t("colAssignedDays"), cell: (r) => formatNumber(r.assignedDays, locale), align: "right" },
     {
       id: "load",
       header: t("colLoad"),
@@ -468,7 +429,12 @@ function TeamTab({ team }: { team: TeamMember[] }) {
         </div>
       ),
     },
+    { id: "role", header: t("colRole"), cell: (r) => r.role ?? EMPTY_VALUE },
+    { id: "type", header: t("colType"), cell: (r) => t(r.external ? "external" : "internal") },
+    { id: "tasks", header: t("colTasks"), cell: (r) => t("tasksValue", { total: r.tasks, open: r.openTasks }) },
     { id: "booked", header: t("colBookedHere"), cell: (r) => (r.bookedHere === null ? t("notBooked") : formatPercent(r.bookedHere, "percent", locale, 0)) },
+    { id: "days", header: t("colAssignedDays"), cell: (r) => formatNumber(r.assignedDays, locale), align: "right" },
+    { id: "dayRate", header: t("colDayRate"), cell: (r) => formatMoney(r.dayRate, "EUR", locale), align: "right" },
   ];
   return (
     <div className="@container min-w-0">
@@ -489,34 +455,31 @@ function BookingsTab({ data }: { data: ProjectResourcesData }) {
   const t = useTranslations("projects.resources");
   const locale = useLocale();
   const [page, setPage] = useState(1);
-  const sorted = [...data.bookings].sort((a, b) => a.person.localeCompare(b.person));
+  const sorted = [...data.bookings].sort((a, b) => BOOKING_ORDER[a.status] - BOOKING_ORDER[b.status] || a.person.localeCompare(b.person));
   const columns: DataTableColumn<Booking>[] = [
     { id: "person", header: t("colPerson"), cell: (r) => <span className="font-medium">{r.person}</span> },
-    { id: "role", header: t("colRole"), cell: (r) => r.role ?? EMPTY_VALUE },
-    { id: "type", header: t("colType"), cell: (r) => t(r.external ? "external" : "internal") },
-    { id: "allocation", header: t("colAllocation"), cell: (r) => `${formatPercent(r.allocation, "percent", locale, 0)}${r.adjustedByRm ? "*" : ""}`, align: "right" },
+    {
+      id: "status",
+      header: t("colStatus"),
+      cell: (r) => (
+          <StatusBadge label={t(`bookingStatus.${r.status}`)} tone={r.status === "DECLINED" ? "danger" : "neutral"} />
+      ),
+    },
     { id: "from", header: t("colFrom"), cell: (r) => formatDate(r.from, locale) },
     {
       id: "until",
       header: t("colUntil"),
       cell: (r) =>
         r.until ? (
-          <span className={r.endsBeforeProject ? "font-semibold text-warning" : undefined}>
-            {formatDate(r.until, locale)}
-            {r.endsBeforeProject && <span className="sr-only">{t("endsBeforeProject")}</span>}
-          </span>
+          <FlaggedDate compact date={formatDate(r.until, locale)} {...(r.endsBeforeProject ? { status: t("endsBeforeProject"), tone: "warning" } : {})} />
         ) : (
           t("notSet")
         ),
     },
     { id: "projectEnd", header: t("colProjectEnds"), cell: () => formatDate(data.projectEnd, locale) },
-    {
-      id: "status",
-      header: t("colStatus"),
-      cell: (r) => (
-          <StatusBadge label={t(`bookingStatus.${r.status}`)} tone={r.status === "CONFIRMED" ? "success" : r.status === "DECLINED" ? "danger" : "warning"} />
-      ),
-    },
+    { id: "role", header: t("colRole"), cell: (r) => r.role ?? EMPTY_VALUE },
+    { id: "type", header: t("colType"), cell: (r) => t(r.external ? "external" : "internal") },
+    { id: "allocation", header: t("colAllocation"), cell: (r) => `${formatPercent(r.allocation, "percent", locale, 0)}${r.adjustedByRm ? "*" : ""}`, align: "right" },
     { id: "note", header: t("colNote"), className: "min-w-40 whitespace-normal", cell: (r) => r.note || EMPTY_VALUE },
   ];
   return (
@@ -537,7 +500,7 @@ function BookingsTab({ data }: { data: ProjectResourcesData }) {
 function Legend({ className, children }: { className: string; children: ReactNode }) {
   return (
     <li className="inline-flex items-center gap-1.5">
-      <span className={cn("size-2.5 rounded-sm", className)} aria-hidden />
+      <span className={cn("size-2.5 rounded-sm ring-1 ring-foreground/20 ring-inset", className)} aria-hidden />
       {children}
     </li>
   );

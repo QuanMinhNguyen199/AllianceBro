@@ -7,22 +7,8 @@
     "closeAmount": "Chưa dùng {amount}",
     "releaseAmount": "Trả lại {amount}",
     "askAmount": "+{amount}",
-    "open": "Mở",
-    "selected": "Đang chọn",
     "decisionTitle": "Quyết định",
-    "closeHeading": "Đóng {code} {name} ({reason})",
-    "closureBudget": "Ngân sách được duyệt {budget}, chi phí cuối {cost}, chưa dùng {unspent}",
-    "overBudget": "(vượt ngân sách {amount})",
-    "handover": "Bàn giao và việc còn mở:",
-    "none": "không có",
-    "lessons": "Bài học kinh nghiệm:",
-    "requestedBy": "{name} gửi ngày {date}. Khi được duyệt, dự án sẽ đóng và Resource Manager, chủ hồ sơ Business Case, IT Finance Controller nhận việc của mình.",
     "theProjectManager": "Quản lý dự án",
-    "changeRelease": "{code} {name} trả lại {amount}",
-    "changeAsk": "{code} {name} xin thêm {amount}",
-    "currentBudget": "Ngân sách hiện tại: {budget} (đã chi {spent}), sau khi duyệt {after}",
-    "reason": "Lý do:",
-    "raisedFrom": "Phát sinh từ vấn đề {key}, người gửi {name}",
     "decidedTitle": "Đã quyết định",
     "decidedEmpty": "Chưa có yêu cầu nào được quyết định.",
     "closureApproved": "đã duyệt đóng dự án",
@@ -31,16 +17,38 @@
     "approved": "Đã duyệt",
     "rejected": "Đã từ chối",
     "decide": {
-      "commentLabel": "Bình luận",
       "approve": "Duyệt",
       "reject": "Từ chối",
-      "commentRequired": "Nhập bình luận trước khi từ chối.",
+      "commentRequired": "Nhập lý do từ chối.",
       "failed": "Không lưu được. Vui lòng thử lại.",
       "approvedMsg": "Đã duyệt yêu cầu của {code}.",
-      "rejectedMsg": "Đã từ chối yêu cầu của {code}."
+      "rejectedMsg": "Đã từ chối yêu cầu của {code}.",
+      "optional": "Bình luận (không bắt buộc)",
+      "required": "Lý do từ chối (bắt buộc)",
+      "closureNext": "Dự án sẽ đóng. Quản lý nhân sự, chủ hồ sơ đề xuất đầu tư và kiểm soát viên tài chính IT nhận việc của mình.",
+      "budgetNext": "Ngân sách dự án sẽ là {after}.",
+      "rejectNext": "Quản lý dự án sẽ thấy lý do này."
     },
     "typeClosure": "Đóng dự án",
-    "typeBudget": "Đổi ngân sách"
+    "typeBudget": "Đổi ngân sách",
+    "facts": {
+      "closureReason": "Lý do đóng",
+      "budget": "Ngân sách được duyệt",
+      "finalCost": "Chi phí cuối",
+      "unspent": "Chưa dùng",
+      "over": "Vượt ngân sách",
+      "handover": "Bàn giao và việc còn mở",
+      "none": "Không có",
+      "lessons": "Bài học kinh nghiệm",
+      "sender": "Người gửi",
+      "ask": "Xin thêm",
+      "release": "Trả lại",
+      "currentBudget": "Ngân sách hiện tại",
+      "spent": "Đã chi",
+      "after": "Sau khi duyệt",
+      "reason": "Lý do",
+      "issue": "Vấn đề phát sinh"
+    }
   },
   "analytics": {
     "title": "Phân tích danh mục",
@@ -56,12 +64,6 @@
       "benefits": "Lợi ích",
       "exceptions": "Ngoại lệ",
       "governance": "Quản trị"
-    },
-    "rag": {
-      "RED": "Đỏ",
-      "AMBER": "Vàng",
-      "GREEN": "Xanh",
-      "NONE": "Chưa báo cáo"
     },
     "phase": {
       "PLANNING": "Lập kế hoạch",
@@ -112,7 +114,7 @@
     },
     "bubbleTitle": "{code} {name} · {lifecycle} · ngân sách {budget} · giá trị {value} · điểm rủi ro {score}/8 (chi phí {cost}, tiến độ {schedule}, rủi ro và vấn đề {raid}, tình trạng báo cáo {health})",
     "legendBorder": "Chưa triển khai hoặc tạm hoãn",
-    "topTitle": "Cần chú ý",
+    "topTitle": "Rủi ro cao nhất",
     "varianceTitle": "Chênh lệch dự báo",
     "lifecycleTitle": "Vòng đời triển khai",
     "benefitCostTitle": "Lợi ích và chi phí",
@@ -151,7 +153,6 @@
     "colSpent": "Tỷ lệ chi",
     "colForecast": "Dự báo",
     "colVariance": "Chênh lệch",
-    "colRag": "Tình trạng",
     "attentionTitle": "Cần chú ý",
     "attentionEmpty": "Hiện không có gì cần chú ý.",
     "alert": {
@@ -159,7 +160,7 @@
       "MILESTONE_MISSED": "Mốc bị trễ",
       "MILESTONE_OVERDUE": "Mốc quá hạn",
       "RAID_HIGH": "Rủi ro hoặc vấn đề cao",
-      "STATUS_RED": "Báo cáo Đỏ",
+      "STATUS_RED": "Báo cáo tình trạng",
       "SPEND_AHEAD": "Chi nhanh hơn kế hoạch",
       "SPEND_BEHIND": "Chi chậm hơn kế hoạch",
       "MILESTONE_AT_RISK": "Mốc có rủi ro",
@@ -168,7 +169,7 @@
     "exposureMode": {
       "R": "Rủi ro",
       "M": "Mốc trễ",
-      "H": "Sức khoẻ"
+      "H": "Tình trạng"
     },
     "spendTitle": "Chi tiêu theo danh mục",
     "spendLine": "{spent} / {budget} ({ratio})",
@@ -193,12 +194,6 @@
       "resource": "Nhân sự",
       "budget": "Ngân sách",
       "workDone": "Tiến độ"
-    },
-    "score": {
-      "0": "Xanh",
-      "1": "Vàng",
-      "2": "Cam",
-      "3": "Đỏ"
     },
     "colPortfolio": "Danh mục",
     "colProjects": "Dự án",

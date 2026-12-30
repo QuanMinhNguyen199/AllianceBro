@@ -1,6 +1,10 @@
+/* Mantine sits between the reset and the utilities, so a utility on a component always wins. */
+@layer theme, base, mantine, components, utilities;
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "../theme/mantine.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -93,7 +97,7 @@
 
 /* New UI. The classic UI keeps its own values in the [data-ui=classic] block below. */
 :root {
-  --table-row-height: 48px;
+  --table-row-height: 52px;
   --header-height: 52px;
   --sidebar-width: 240px;
   --nav-row-height: 34px;

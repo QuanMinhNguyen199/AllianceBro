@@ -1,16 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@mantine/core";
+import { AlertModal, AlertModalFooter } from "@/components/shared/feedback/confirm-dialog";
 import type { CostItem } from "../budget-types";
 
 interface DeleteCostItemDialogProps {
@@ -25,32 +17,31 @@ interface DeleteCostItemDialogProps {
 export function DeleteCostItemDialog({ item, child, onClose, onDelete }: DeleteCostItemDialogProps) {
   const t = useTranslations("finance.budget.bc.edit");
   return (
-    <AlertDialog open={!!item} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("deleteTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>{item && t(child ? "deleteWithChild" : "deleteText", { name: item.name })}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-          {item && child ? (
-            <>
-              <Button variant="outline" onClick={() => onDelete([item.id], "capexOnly")}>
-                {t("deleteCapexOnly")}
-              </Button>
-              <Button variant="destructive" onClick={() => onDelete([item.id, child.id], "both")}>
-                {t("deleteBoth")}
-              </Button>
-            </>
-          ) : (
-            item && (
-              <Button variant="destructive" onClick={() => onDelete([item.id], "single")}>
-                {t("delete")}
-              </Button>
-            )
-          )}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <AlertModal
+      opened={!!item}
+      onClose={onClose}
+      title={t("deleteTitle")}
+      description={item && t(child ? "deleteWithChild" : "deleteText", { name: item.name })}
+    >
+      <AlertModalFooter>
+        <Button variant="default" onClick={onClose} data-autofocus>{t("cancel")}</Button>
+        {item && child ? (
+          <>
+            <Button variant="default" onClick={() => onDelete([item.id], "capexOnly")}>
+              {t("deleteCapexOnly")}
+            </Button>
+            <Button color="red" onClick={() => onDelete([item.id, child.id], "both")}>
+              {t("deleteBoth")}
+            </Button>
+          </>
+        ) : (
+          item && (
+            <Button color="red" onClick={() => onDelete([item.id], "single")}>
+              {t("delete")}
+            </Button>
+          )
+        )}
+      </AlertModalFooter>
+    </AlertModal>
   );
 }

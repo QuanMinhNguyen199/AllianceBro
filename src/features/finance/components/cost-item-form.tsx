@@ -2,10 +2,8 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { Button, Select, TextInput } from "@mantine/core";
 import { DatePicker } from "@/components/shared/forms/date-picker";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { costGroups, isRecurringGroup, validateCostItem, type CostItemError, type CostItemInput } from "../budget-changes";
 import type { CostGroup, CostType, ItClassification } from "../budget-types";
@@ -51,46 +49,37 @@ export function CostItemForm({ initial, defaultMonth, onSave, onCancel }: CostIt
       <h3 className="text-card-title font-semibold">{initial ? t("bc.edit.formEdit", { name: initial.name }) : t("bc.edit.formAdd")}</h3>
       <div className="grid gap-3 md:grid-cols-3">
         <Field id={ids.name} label={t("bc.edit.fieldName")} required className="md:col-span-2">
-          <Input id={ids.name} value={input.name} onChange={(e) => set("name", e.target.value)} aria-invalid={error === "enterName"} className="h-control" />
+          <TextInput id={ids.name} value={input.name} onChange={(e) => set("name", e.target.value)} error={error === "enterName"} />
         </Field>
         <Field id={ids.group} label={t("bc.edit.fieldGroup")} required>
-          <Select value={input.group} onValueChange={(v) => set("group", v as CostGroup)}>
-            <SelectTrigger id={ids.group} className="h-control w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {costGroups.map((g) => (
-                <SelectItem key={g} value={g}>
-                  {t(`groups.${g}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Select
+            id={ids.group}
+            data={costGroups.map(g => ({ value: g, label: t(`groups.${g}`) }))}
+            value={input.group}
+            onChange={v => v && set("group", v as CostGroup)}
+          />
         </Field>
         <Field label={t("bc.edit.fieldType")}>
           <p className="flex h-control items-center rounded-md border border-border bg-muted px-3 text-body text-ink-secondary">{t(`types.${TYPE_OF[input.group]}`)}</p>
         </Field>
         <Field id={ids.itClass} label={t("bc.edit.fieldItClass")}>
-          <Select value={input.itClassification} onValueChange={(v) => set("itClassification", v as ItClassification)}>
-            <SelectTrigger id={ids.itClass} className="h-control w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="IT">{t("itClass.IT")}</SelectItem>
-              <SelectItem value="NON_IT">{t("itClass.NON_IT")}</SelectItem>
-            </SelectContent>
-          </Select>
+          <Select
+            id={ids.itClass}
+            data={[{ value: "IT", label: t("itClass.IT") }, { value: "NON_IT", label: t("itClass.NON_IT") }]}
+            value={input.itClassification}
+            onChange={v => v && set("itClassification", v as ItClassification)}
+          />
         </Field>
         <Field id={ids.amount} label={t(isRecurringGroup(input.group) ? "bc.edit.fieldAmountYear" : "bc.edit.fieldAmount")} required>
-          <Input
+          <TextInput
             id={ids.amount}
             type="number"
             inputMode="decimal"
             min={0}
             value={input.amount ?? ""}
             onChange={(e) => set("amount", e.target.value === "" ? null : Number(e.target.value))}
-            aria-invalid={error === "enterAmount"}
-            className="h-control tabular-nums"
+            error={error === "enterAmount"}
+            classNames={{ input: "tabular-nums" }}
           />
         </Field>
         <Field id={ids.month} label={t("bc.edit.fieldMonth")} required>
@@ -104,7 +93,7 @@ export function CostItemForm({ initial, defaultMonth, onSave, onCancel }: CostIt
         </Field>
         {input.group === "DEPRECIATION" && (
           <Field id={ids.years} label={t("bc.edit.fieldYears")} required>
-            <Input
+            <TextInput
               id={ids.years}
               type="number"
               min={1}
@@ -112,8 +101,8 @@ export function CostItemForm({ initial, defaultMonth, onSave, onCancel }: CostIt
               step={1}
               value={input.years ?? 3}
               onChange={(e) => set("years", e.target.value === "" ? null : Number(e.target.value))}
-              aria-invalid={error === "depreciationYears"}
-              className="h-control tabular-nums"
+              error={error === "depreciationYears"}
+              classNames={{ input: "tabular-nums" }}
             />
           </Field>
         )}
@@ -125,7 +114,7 @@ export function CostItemForm({ initial, defaultMonth, onSave, onCancel }: CostIt
       )}
       <div className="flex gap-2">
         <Button type="submit">{t(initial ? "bc.edit.saveEdit" : "bc.edit.saveAdd")}</Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button variant="subtle" color="gray" onClick={onCancel}>
           {t("bc.edit.cancel")}
         </Button>
       </div>

@@ -1,10 +1,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { Button, Select, TextInput, Textarea } from "@mantine/core";
 import { architectureChoices, emptyArchitecture, type ArchitectureChoice, type SolutionArchitecture } from "../architecture";
 
 export interface ArchitectureEditor {
@@ -16,8 +12,6 @@ interface Props {
   value?: SolutionArchitecture;
   editor?: ArchitectureEditor;
 }
-
-const control = "w-full min-w-0 bg-card shadow-none disabled:border-transparent disabled:bg-muted disabled:opacity-100";
 
 export function ArchitectureForm({ value = emptyArchitecture, editor }: Props) {
   const t = useTranslations("businessCases.solution");
@@ -31,41 +25,21 @@ export function ArchitectureForm({ value = emptyArchitecture, editor }: Props) {
 
   function text(key: Exclude<keyof SolutionArchitecture, ArchitectureChoice>) {
     const id = "architecture-" + key;
-    const props = { id, value: value[key], placeholder: editor ? undefined : "—", readOnly: !editor };
-    return (
-      <div className="min-w-0 space-y-1.5">
-        <label htmlFor={id} className="block text-sm font-medium">{t(key)}</label>
-        {key === "product" ? (
-          <Input {...props} className={cn(control, "h-control", !editor && "border-transparent bg-muted")} onChange={e => update(key, e.target.value)} />
-        ) : (
-          <Textarea {...props} className={cn(control, "min-h-16", !editor && "border-transparent bg-muted")} onChange={e => update(key, e.target.value)} />
-        )}
-      </div>
-    );
+    const props = {
+      id, label: t(key), value: value[key], placeholder: editor ? undefined : "—", readOnly: !editor,
+      classNames: { input: editor ? undefined : "border-transparent bg-muted" },
+    };
+    return key === "product"
+      ? <TextInput {...props} onChange={e => update(key, e.target.value)} />
+      : <Textarea {...props} onChange={e => update(key, e.target.value)} />;
   }
 
   function select(key: ArchitectureChoice) {
-    const id = "architecture-" + key;
+    const data = architectureChoices[key].map(option => ({ value: option as string, label: t(`options.${option}`) }));
+    if (value[key]) data.push({ value: "-", label: t("clearSelection") });
     return (
-      <div className="min-w-0 space-y-1.5">
-        <label htmlFor={id} className="block text-sm font-medium">{t(key)}</label>
-        <Select value={value[key]} disabled={!editor} onValueChange={next => update(key, next === "-" ? "" : next)}>
-          <SelectTrigger id={id} className={control + " data-[size=default]:h-control"}>
-            <SelectValue placeholder={editor ? b("select") : "—"} />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            {architectureChoices[key].map(option => (
-              <SelectItem key={option} value={option}>{t(`options.${option}`)}</SelectItem>
-            ))}
-            {value[key] && (
-              <>
-                <SelectSeparator />
-                <SelectItem value="-" className="text-muted-foreground">{t("clearSelection")}</SelectItem>
-              </>
-            )}
-          </SelectContent>
-        </Select>
-      </div>
+      <Select id={"architecture-" + key} label={t(key)} data={data} value={value[key] || null} disabled={!editor}
+        placeholder={editor ? b("select") : "—"} onChange={next => update(key, !next || next === "-" ? "" : next)} />
     );
   }
 
@@ -91,8 +65,7 @@ export function ArchitectureForm({ value = emptyArchitecture, editor }: Props) {
         <div className="flex flex-wrap items-center justify-end gap-3">
           {notice === "saved" && <p role="status" className="text-sm text-success">{t("saved")}</p>}
           {notice === "failed" && <p role="alert" className="text-sm text-danger">{t("failed")}</p>}
-          <Button type="button" variant="outline" className="h-control min-w-36 bg-card"
-            onClick={() => setNotice(editor.onSave(value) ? "saved" : "failed")}>{t("save")}</Button>
+          <Button variant="default" className="min-w-36" onClick={() => setNotice(editor.onSave(value) ? "saved" : "failed")} size="md">{t("save")}</Button>
         </div>
       )}
     </section>

@@ -2,12 +2,9 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Button, Select, TextInput, Textarea } from "@mantine/core";
 import { Section } from "@/components/shared/display/section";
-import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/shared/forms/date-picker";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/formatters";
 import {
   baselineBlock,
@@ -44,32 +41,22 @@ export function PlanSetupCard({ onSave }: { onSave: (method: DeliveryMethod, sou
     <EditCard title={t("edit.setupTitle")}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id={ids.method} label={t("edit.fieldMethod")} required>
-          <Select value={method} onValueChange={(v) => setMethod(v as DeliveryMethod)}>
-            <SelectTrigger id={ids.method} className="min-w-0 w-full data-[size=default]:h-control" aria-invalid={!!error && !method}>
-              <SelectValue placeholder={t("edit.chooseMethod")} />
-            </SelectTrigger>
-            <SelectContent className="max-w-[calc(100vw-2rem)]">
-              {METHODS.map((m) => (
-                <SelectItem key={m} value={m}>
-                  {t(`method.${m}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Select
+            id={ids.method}
+            data={METHODS.map(m => ({ value: m, label: t(`method.${m}`) }))}
+            value={method}
+            onChange={v => v && setMethod(v as DeliveryMethod)}
+            error={!!error && !method}
+            placeholder={t("edit.chooseMethod")}
+          />
         </Field>
         <Field id={ids.source} label={t("edit.fieldSource")}>
-          <Select value={source} onValueChange={(v) => setSource(v as PlanSource)}>
-            <SelectTrigger id={ids.source} className="min-w-0 w-full data-[size=default]:h-control">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="max-w-[calc(100vw-2rem)]">
-              {SOURCES.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {t(`edit.source.${s}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Select
+            id={ids.source}
+            data={SOURCES.map(s => ({ value: s, label: t(`edit.source.${s}`) }))}
+            value={source}
+            onChange={v => v && setSource(v as PlanSource)}
+          />
         </Field>
       </div>
       <ErrorLine text={error} />
@@ -111,39 +98,30 @@ export function PlanItemForm({ kind, plan, onSaveTask, onSaveMilestone, onCancel
     <EditCard title={t(isTask ? "formTask" : "formMilestone")}>
       <div className="grid gap-3 md:grid-cols-2">
         <Field id={ids.name} label={t("fieldName")} required>
-          <Input id={ids.name} value={task.name} onChange={(e) => set("name", e.target.value)} className="h-control" />
+          <TextInput id={ids.name} value={task.name} onChange={(e) => set("name", e.target.value)} />
         </Field>
         <Field id={ids.phase} label={t("fieldPhase")} required>
-          <Select value={task.phaseId} onValueChange={(v) => set("phaseId", v)}>
-            <SelectTrigger id={ids.phase} className="min-w-0 w-full data-[size=default]:h-control">
-              <SelectValue placeholder={t("choosePhase")} />
-            </SelectTrigger>
-            <SelectContent className="max-w-[calc(100vw-2rem)]">
-              {phases.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.wbs} {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Select
+            id={ids.phase}
+            data={phases.map(p => ({ value: p.id, label: `${p.wbs} ${p.name}` }))}
+            value={task.phaseId}
+            onChange={v => v && set("phaseId", v)}
+            placeholder={t("choosePhase")}
+          />
         </Field>
       </div>
       {isTask ? (
         <div className="grid gap-3 @lg:grid-cols-2 @min-[52rem]:grid-cols-4">
           <Field id={ids.who} label={t("fieldAssignee")}>
-            <Select value={task.assigneeId || UNASSIGNED} onValueChange={(v) => set("assigneeId", v === UNASSIGNED ? "" : v)}>
-              <SelectTrigger id={ids.who} className="min-w-0 w-full data-[size=default]:h-control">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="max-w-[calc(100vw-2rem)]">
-                <SelectItem value={UNASSIGNED}>{t("chooseAssignee")}</SelectItem>
-                {plan.people.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Select
+              id={ids.who}
+              data={[
+                { value: UNASSIGNED, label: t("chooseAssignee") },
+                ...plan.people.map(p => ({ value: p.id, label: p.name })),
+              ]}
+              value={task.assigneeId || UNASSIGNED}
+              onChange={v => v && set("assigneeId", v === UNASSIGNED ? "" : v)}
+            />
           </Field>
           <Field id={ids.start} label={t("fieldStart")} required>
             <DatePicker id={ids.start} value={task.start} onValueChange={value => set("start", value)} />
@@ -152,13 +130,13 @@ export function PlanItemForm({ kind, plan, onSaveTask, onSaveMilestone, onCancel
             <DatePicker id={ids.end} value={task.end} onValueChange={value => set("end", value)} />
           </Field>
           <Field id={ids.effort} label={t("fieldEffort")}>
-            <Input
+            <TextInput
               id={ids.effort}
               type="number"
               min={0}
               value={task.effortDays}
               onChange={(e) => set("effortDays", Math.max(0, Number(e.target.value) || 0))}
-              className="h-control tabular-nums"
+              classNames={{ input: "tabular-nums" }}
             />
           </Field>
         </div>
@@ -169,13 +147,13 @@ export function PlanItemForm({ kind, plan, onSaveTask, onSaveMilestone, onCancel
       )}
       {baselined && (
         <Field id={ids.reason} label={t("fieldReason")} required>
-          <Textarea id={ids.reason} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={error === "reason"} />
+          <Textarea id={ids.reason} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} error={error === "reason"} />
         </Field>
       )}
       <ErrorLine text={error && (error === "failed" ? t("failed") : t(`error.${error}`))} />
       <div className="flex flex-wrap gap-2">
         <Button onClick={save}>{t("save")}</Button>
-        <Button variant="ghost" onClick={onCancel}>
+        <Button variant="subtle" color="gray" onClick={onCancel}>
           {t("cancel")}
         </Button>
       </div>
@@ -223,7 +201,7 @@ export function BaselineCard({ plan, onConfirm }: BaselineCardProps) {
 }
 
 function EditCard({ title, children }: { title: string; children: ReactNode }) {
-  return <Section title={title} className="[&_button[data-slot=button]]:min-h-9">{children}</Section>;
+  return <Section title={title} className="[&_.mantine-Button-root]:min-h-control">{children}</Section>;
 }
 
 function ErrorLine({ text }: { text: string | null }) {

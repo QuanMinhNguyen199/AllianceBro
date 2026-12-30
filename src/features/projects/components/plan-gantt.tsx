@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { noOrphan } from "@/lib/no-orphan";
 import { formatDate, formatPercent } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { barSpan, markerPosition, timelineMonths } from "../gantt-layout";
@@ -121,7 +122,7 @@ export function PlanGantt({ start, end, today, phases, milestones }: PlanGanttPr
           <span className="h-3 border-l-2 border-danger" aria-hidden />
           {t("plan.today")}
         </li>
-        <li>{t("plan.legendMilestone")}</li>
+        <li>{noOrphan(t("plan.legendMilestone"))}</li>
       </ul>
     </div>
   );

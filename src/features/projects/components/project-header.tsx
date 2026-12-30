@@ -2,14 +2,16 @@
 
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { StatusBadge } from "@/components/shared/display/status-badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select } from "@mantine/core";
+import { CalendarDays } from "lucide-react";
+import { HealthBadge } from "@/components/shared/display/health-badge";
 import { formatMonthYear } from "@/lib/formatters";
 import type { ProjectSummary } from "../model";
-import { ragTone } from "../tones";
 
 export interface ProjectFact {
   label: string;
+  // Replaces the words on screen; the label is still read out.
+  icon?: ReactNode;
   value: ReactNode;
 }
 
@@ -33,12 +35,12 @@ export function ProjectHeader({ title, projects, selected, onSelect, actions, fa
       : t("overview.datesNotSet");
   const stage = selected.lifecycle === "IN_DELIVERY" ? t(`phase.${selected.phase}`) : t(`lifecycle.${selected.lifecycle}`);
   const shown: ProjectFact[] = [
-    { label: t("overview.colPhase"), value: stage },
     {
       label: t("overview.colHealth"),
-      value: <StatusBadge label={t(`rag.${selected.health ?? "NONE"}`)} tone={selected.health ? ragTone[selected.health] : "neutral"} />,
+      value: <HealthBadge health={selected.health} />,
     },
-    { label: t("plan.colPeriod"), value: dates },
+    { label: t("overview.colPhase"), value: stage },
+    { label: t("plan.colPeriod"), icon: <CalendarDays aria-hidden className="size-4" />, value: dates },
     ...facts,
   ];
 
@@ -46,24 +48,20 @@ export function ProjectHeader({ title, projects, selected, onSelect, actions, fa
     <div className="flex min-w-0 flex-col gap-3">
       <h1 className="sr-only">{title}</h1>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Select value={selected.code} onValueChange={onSelect}>
-          <SelectTrigger className="w-full min-w-0 bg-card font-semibold data-[size=default]:h-control @lg:w-96" aria-label={t("selector.label")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="max-w-[calc(100vw-2rem)]">
-            {projects.map((p) => (
-              <SelectItem key={p.code} value={p.code}>
-                {p.code} · {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Select
+          aria-label={t("selector.label")}
+          className="@lg:w-96"
+          classNames={{ input: "font-semibold" }}
+          data={projects.map(p => ({ value: p.code, label: `${p.code} · ${p.name}` }))}
+          value={selected.code}
+          onChange={next => next && onSelect(next)}
+        />
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        {shown.map(({ label, value }) => (
-          <div key={label} className="flex min-w-0 items-center gap-2 whitespace-nowrap">
-            <dt className="text-muted-foreground">{label}</dt>
+        {shown.map(({ label, icon, value }) => (
+          <div key={label} className="relative flex min-w-0 items-center gap-2 whitespace-nowrap">
+            <dt className="text-muted-foreground">{icon}<span className={icon ? "sr-only" : undefined}>{label}</span></dt>
             <dd className="font-medium">{value}</dd>
           </div>
         ))}

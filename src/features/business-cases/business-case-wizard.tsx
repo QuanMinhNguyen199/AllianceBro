@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Button, UnstyledButton } from "@mantine/core";
 import { ArrowLeft, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { statusTone } from "@/features/demands/status-tone";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { cn } from "@/lib/utils";
@@ -14,12 +14,13 @@ import { architectureChanged } from "./architecture";
 import { Intake } from "./steps/intake";
 import { ConfirmDialog } from "@/components/shared/feedback/confirm-dialog";
 import { emptyPlan, readiness, readyToSubmit, type Plan, type Step } from "./plan";
+import { noOrphan } from "@/lib/no-orphan";
 import { Projects } from "./steps/projects";
 import { Resources } from "./steps/resources";
 import { OperationalCost } from "./steps/operational-cost";
 import { FinancialLines } from "./steps/financial-lines";
 import { FinancialOverview, Simulation } from "./steps/simulation";
-import { Review } from "./steps/review";
+import { Review, reviewItems } from "./steps/review";
 
 import { VersionPicker } from "./version-picker";
 import type { CaseVersion } from "./versions";
@@ -139,7 +140,7 @@ export function BusinessCaseWizard({ versions = [], editable = false, row, initi
             <CaseBack className="mb-3" />
             <h1 className="text-xl font-semibold wrap-anywhere sm:text-page-title">{row?.name ?? t("new")}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              {versions.length < 2 && <StatusBadge tone={statusTone[locked && row ? row.status : "Draft"]} className="py-0.5" label={d(locked && row ? row.status : "Draft")} />}
+              {versions.length < 2 && <StatusBadge tone={statusTone[locked && row ? row.status : "Draft"]} label={d(locked && row ? row.status : "Draft")} />}
               {row && <span>{row.code}{versions.length < 2 && " · " + d("revision", { number: row.revision })}</span>}
               {row && versions.length > 1 && (
                 <VersionPicker versions={versions} code={row.code} revision={row.revision}
@@ -149,17 +150,18 @@ export function BusinessCaseWizard({ versions = [], editable = false, row, initi
             </div>
           </div>
           <nav aria-label={t("stage")} className="overflow-x-auto rounded-lg border bg-card py-4 [scrollbar-width:thin]">
+            {/* The strip scrolls on small screens, so the position is also written out. */}
+            <p className="sticky left-0 mb-3 w-fit px-4 text-sm font-medium sm:hidden">{t("stepPosition", { number: steps.indexOf(current) + 1, total: steps.length })}</p>
             <ol className="grid min-w-[49rem] grid-cols-7">
               {steps.map((step, index) => {
                 const active = step === current;
                 const done = locked ? index < steps.indexOf(current) : !active && step !== "review" && checks[step];
                 return (
                   <li key={step} className="relative before:absolute before:inset-x-0 before:top-4 before:h-0.5 before:bg-border first:before:left-1/2 last:before:right-1/2">
-                    <button
-                      type="button"
+                    <UnstyledButton
                       aria-current={active ? "step" : undefined}
                       onClick={() => goTo(step)}
-                      className={cn("group relative flex w-full cursor-pointer flex-col items-center gap-2 rounded-md text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                      className={cn("group relative flex w-full flex-col items-center gap-2 rounded-md text-sm focus-visible:-outline-offset-2",
                         active ? "font-semibold text-primary" : "text-muted-foreground hover:text-primary")}
                     >
                       <span aria-hidden className={cn("grid size-8 place-items-center rounded-full border-2 bg-card",
@@ -167,7 +169,7 @@ export function BusinessCaseWizard({ versions = [], editable = false, row, initi
                         {done ? <Check className="size-4" /> : index + 1}
                       </span>
                       <span>{t(step)}{done && !locked && <span className="sr-only"> · {t("complete")}</span>}</span>
-                    </button>
+                    </UnstyledButton>
                   </li>
                 );
               })}
@@ -177,7 +179,7 @@ export function BusinessCaseWizard({ versions = [], editable = false, row, initi
         {locked && (
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning-border bg-warning-subtle p-3 text-warning">
             <span role="status">{t(earlier ? "earlierVersion" : "readOnly")}</span>
-            {returnUrl && <button type="button" className="underline" onClick={() => router.push(returnUrl)}>{t("back")}</button>}
+            {returnUrl && <UnstyledButton className="underline" onClick={() => router.push(returnUrl)}>{t("back")}</UnstyledButton>}
           </div>
         )}
         {current === "intake" && (
@@ -208,15 +210,20 @@ export function BusinessCaseWizard({ versions = [], editable = false, row, initi
         {issue && <p role="alert" className="text-sm text-destructive">{issue}</p>}
       </div>
       <footer className="sticky -bottom-page z-10 -mx-page mt-5 -mb-page flex flex-wrap items-center gap-2 border-t bg-card px-page py-3 [&_button]:h-control sm:[&_button]:min-w-32">
-        <Button type="button" variant="outline" className="mr-auto" onClick={back}><ArrowLeft aria-hidden />{t("back")}</Button>
+        <Button variant="default" className="mr-auto" onClick={back} leftSection={<ArrowLeft aria-hidden />}>{t("back")}</Button>
         {!locked && notice && <span role="status" className={"text-sm max-sm:order-first max-sm:basis-full " + (notice === "saved" ? "text-success" : "text-destructive")}>{t(notice)}</span>}
-        {!locked && <Button variant="outline" type="submit">{d("save")}</Button>}
+        {!locked && current === "review" && !allowed && (
+          <span id="send-missing" role="status" className="text-sm font-medium text-warning max-sm:order-first max-sm:basis-full">
+            {noOrphan(t("stillMissing", { items: reviewItems.filter((key) => !checks[key]).map((key) => t(key)).join(", ") }))}
+          </span>
+        )}
+        {!locked && <Button variant="default" type="submit">{d("save")}</Button>}
         {current !== "review" ? (
-          <Button type="button" onClick={() => locked ? goTo(nextStep) : submit(true)}>{t("next")}</Button>
+          <Button onClick={() => locked ? goTo(nextStep) : submit(true)}>{t("next")}</Button>
         ) : locked ? (
-          <Button type="button" onClick={() => router.push(returnUrl ?? inboxUrl(params))}>{t(returnUrl ? "back" : "inbox")}</Button>
+          <Button onClick={() => router.push(returnUrl ?? inboxUrl(params))}>{t(returnUrl ? "back" : "inbox")}</Button>
         ) : (
-          <Button type="button" disabled={!allowed} onClick={() => setConfirm(true)}>{t("send")}</Button>
+          <Button disabled={!allowed} aria-describedby={allowed ? undefined : "send-missing"} onClick={() => setConfirm(true)}>{t("send")}</Button>
         )}
       </footer>
       <ConfirmDialog open={confirm} onOpenChange={setConfirm} title={t("send")} description={t("sendNote")}

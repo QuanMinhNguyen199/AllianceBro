@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useNow, useTranslations } from "next-intl";
+import { Button } from "@mantine/core";
 import { Plus } from "lucide-react";
 import { NoAccess } from "@/components/no-access";
 import type { DataTableColumn } from "@/components/shared/data-table/data-table";
 import { InboxTable } from "@/components/shared/data-table/inbox-table";
+import { RowOpener } from "@/components/shared/data-table/row-actions";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { LoadingState } from "@/components/shared/feedback/loading-state";
 import { FilterBar } from "@/components/shared/filters/filter-bar";
-import { Button } from "@/components/ui/button";
 import { useMe } from "@/lib/me";
 import { can } from "@/lib/permissions";
 import { useCases } from "@/features/business-cases/use-cases";
@@ -75,17 +76,14 @@ function Inbox({ initialRows, drafts, canCreate }: { initialRows: Demand[]; draf
     {
       id: "name", header: t("case"),
       className: "w-full",
-      cell: (row) => (
-        <Link href={rowUrl(row)} className="rounded-sm font-semibold wrap-anywhere hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          {row.name}
-        </Link>
-      ),
+      cell: (row) => <RowOpener href={rowUrl(row)}>{row.name}</RowOpener>,
     },
     { id: "code", header: t("code"), className: "whitespace-nowrap tabular-nums", cell: (row) => row.code },
-    {
+    // A chosen status already says it for every row; "All" and "Needs action" mix several.
+    ...(status === "All" || status === attention ? [{
       id: "status", header: t("status"), className: "whitespace-nowrap",
-      cell: (row) => <StatusBadge className="py-0.5" label={t(row.status)} tone={statusTone[row.status]} />,
-    },
+      cell: (row: InboxRow) => <StatusBadge label={t(row.status)} tone={statusTone[row.status]} />,
+    }] : []),
     {
       id: "next", header: t("next.title"), className: "whitespace-nowrap empty:hidden @3xl:empty:table-cell",
       cell: (row) => {
@@ -96,19 +94,6 @@ function Inbox({ initialRows, drafts, canCreate }: { initialRows: Demand[]; draf
     {
       id: "owner", header: t("owner"), className: "whitespace-nowrap @max-3xl:grow @max-3xl:basis-1/2 @3xl:hidden @min-[60rem]:table-cell",
       cell: ({ owner }) => owner,
-    },
-    {
-      id: "action", header: t("operation"), align: "right", className: "w-px whitespace-nowrap @max-3xl:ml-auto @max-3xl:w-auto",
-      cell: (row) => {
-        const action = inboxAction(row.status, canCreate);
-        const step = rowStep(row);
-        const label = t(action === "edit" && step?.kind === "ready" ? "submit" : row.status === "Returned" && canCreate ? "revise" : action);
-        return (
-          <Button asChild variant="ghost" className="h-9 px-2.5 text-primary hover:bg-accent hover:text-primary">
-            <Link href={rowUrl(row)} aria-label={label + " · " + row.name + " · " + row.code}>{label}</Link>
-          </Button>
-        );
-      },
     },
   ];
 
@@ -124,9 +109,13 @@ function Inbox({ initialRows, drafts, canCreate }: { initialRows: Demand[]; draf
           className="w-full [&_input]:bg-card"
         >
           {canCreate && (
-            <Button asChild className="order-last h-control px-4 max-sm:w-full sm:ml-auto">
-              <Link href={caseUrl(params, undefined, "intake")}><Plus aria-hidden /> {t("create")}</Link>
-            </Button>
+            <Button
+              component={Link}
+              href={caseUrl(params, undefined, "intake")}
+              className="order-last max-sm:w-full sm:ml-auto"
+              size="md"
+              leftSection={<Plus aria-hidden />}
+            >{t("create")}</Button>
           )}
         </FilterBar>
         <FilterChips

@@ -1,13 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { TextInput } from "@mantine/core";
+import { DecisionForm } from "@/components/shared/forms/decision-form";
+import { AppDialog } from "@/components/shared/overlays/app-dialog";
 import { formatDate, formatMoney, formatPercent } from "@/lib/formatters";
-import { bookedCost, freeCapacity, validateDecision, type DecisionError, type DecisionKind } from "../decisions";
+import { bookedCost, freeCapacity, validateDecision, type DecisionKind } from "../decisions";
 import type { BookingRequest } from "../model";
 
 interface DecisionDialogProps {
@@ -19,79 +18,73 @@ interface DecisionDialogProps {
 
 export function DecisionDialog({ request: r, onDecide, onClose }: DecisionDialogProps) {
   const t = useTranslations("resources.bookings.decision");
+  const s = useTranslations("shared");
   const locale = useLocale();
   const pct = (v: number) => formatPercent(v, "percent", locale, 0);
-  const ids = { allocation: useId(), reason: useId() };
+  const money = (v: number) => formatMoney(v, "EUR", locale);
   const [allocation, setAllocation] = useState(r.allocation);
+  const [result, setResult] = useState<DecisionKind>();
   const [reason, setReason] = useState("");
-  const [error, setError] = useState<DecisionError | "failed" | null>(null);
+  const [failed, setFailed] = useState(false);
   const free = freeCapacity(r);
-  const cost = bookedCost(r, allocation);
-  const after = r.peakLoad + allocation;
+  const booked = result === "PARTIAL" ? free : allocation;
+  const cost = bookedCost(r, booked);
+  const after = r.peakLoad + booked;
+  const canSplit = r.peakLoad + allocation > 100 && free > 0;
+  const invalid = result && validateDecision(r, result, booked, reason);
 
-  function decide(kind: DecisionKind) {
-    const booked = kind === "PARTIAL" ? free : allocation;
-    const invalid = validateDecision(r, kind, booked, reason);
-    if (invalid) return setError(invalid);
-    if (!onDecide(kind, booked, reason.trim())) setError("failed");
+  function missing() {
+    if (!result) return s("chooseDecision");
+    if (invalid) return t(`error.${invalid}`);
+    if (result === "CONFIRM" && after > 100) return t("overCapacity", { after: pct(after) });
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto wrap-anywhere sm:max-w-2xl sm:p-6">
-        <DialogHeader className="pr-6 text-left">
-          <DialogTitle>{t("title", { person: r.person, project: r.projectCode })}</DialogTitle>
-          <DialogDescription>
-            {t("summary", { role: r.role, asked: pct(r.allocation), from: formatDate(r.from, locale), to: formatDate(r.to, locale), peak: pct(r.peakLoad), free: pct(free) })}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3">
-          <label htmlFor={ids.allocation} className="text-body font-medium">
-            {t("fieldAllocation")}
-          </label>
-          <Input
-            id={ids.allocation}
-            type="number"
-            min={1}
-            max={100}
-            value={allocation}
-            onChange={(e) => setAllocation(Number(e.target.value) || 0)}
-            aria-invalid={error === "allocation"}
-            className="h-control max-w-32 bg-card tabular-nums"
-          />
-          <p className="text-sm text-ink-secondary">{t("costLine", { cost: formatMoney(cost, "EUR", locale) })}</p>
-          {r.remainingBudget !== null && cost > r.remainingBudget && <p className="text-sm text-warning">{t("overBudget", { amount: formatMoney(r.remainingBudget, "EUR", locale) })}</p>}
-          {after > 100 && <p className="text-sm text-danger">{t("overCapacity", { after: pct(after) })}</p>}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={ids.reason} className="text-body font-medium">
-            {t("fieldReason")}
-          </label>
-          <Textarea id={ids.reason} rows={2} value={reason} placeholder={t("reasonPlaceholder")} onChange={(e) => setReason(e.target.value)} aria-invalid={error === "reason"} />
-        </div>
-
-        {error && (
-          <p role="alert" className="text-body text-danger">
-            {error === "failed" ? t("failed") : t(`error.${error}`)}
-          </p>
+    <AppDialog
+      onClose={onClose}
+      size="42rem"
+      title={t("title", { person: r.person, project: r.projectCode })}
+      description={t("summary", { role: r.role, asked: pct(r.allocation), from: formatDate(r.from, locale), to: formatDate(r.to, locale), peak: pct(r.peakLoad), free: pct(free) })}
+    >
+      <DecisionForm
+        title={t("heading")}
+        options={[
+          { value: "CONFIRM", label: t("confirm", { allocation: pct(allocation) }) },
+          ...(canSplit || result === "PARTIAL" ? [{ value: "PARTIAL", label: t("partial", { free: pct(free) }) } as const] : []),
+          { value: "DECLINE", label: t("decline") },
+        ]}
+        value={result}
+        onChange={(value) => { setResult(value); setFailed(false); }}
+        comment={reason}
+        onCommentChange={setReason}
+        // Only a declined request keeps a reason.
+        commentLabel={result === "DECLINE" ? t("fieldReason") : undefined}
+        commentRequired
+        missing={missing()}
+        outcome={result === "DECLINE" ? t("declineNext") : t("confirmNext", { after: pct(after) })}
+        error={failed ? t("failed") : undefined}
+        submitLabel={s("confirmDecision")}
+        onSubmit={() => { if (result) setFailed(!onDecide(result, booked, reason.trim())); }}
+      >
+        {result !== "DECLINE" && (
+          <div className="space-y-3">
+            {result !== "PARTIAL" && (
+              <TextInput
+                label={t("fieldAllocation")}
+                type="number"
+                min={1}
+                max={100}
+                value={allocation || ""}
+                onChange={(event) => setAllocation(Number(event.currentTarget.value) || 0)}
+                className="max-w-40"
+                classNames={{ input: "tabular-nums" }}
+              />
+            )}
+            <p>{t("costLine", { cost: money(cost) })}</p>
+            {r.remainingBudget !== null && cost > r.remainingBudget && <p className="text-warning">{t("overBudget", { amount: money(r.remainingBudget) })}</p>}
+          </div>
         )}
-        <div className="flex flex-wrap justify-end gap-2 border-t pt-4 [&_button]:h-control max-sm:[&_button]:w-full max-sm:[&_button]:whitespace-normal">
-          <Button disabled={after > 100} onClick={() => decide("CONFIRM")}>{t("confirm", { allocation: pct(allocation) })}</Button>
-          {after > 100 && free > 0 && (
-            <Button variant="outline" onClick={() => decide("PARTIAL")}>
-              {t("partial", { free: pct(free) })}
-            </Button>
-          )}
-          <Button variant="destructive" onClick={() => decide("DECLINE")}>
-            {t("decline")}
-          </Button>
-          <Button variant="ghost" onClick={onClose}>
-            {t("cancel")}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+      </DecisionForm>
+    </AppDialog>
   );
 }

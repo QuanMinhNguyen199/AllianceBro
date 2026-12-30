@@ -94,6 +94,13 @@ export function filterImpacts(impacts: TaskImpact[], search: string): TaskImpact
   return impacts.filter((i) => !q || [i.task, i.wbs, ...i.sources].some((v) => v.toLowerCase().includes(q)));
 }
 
+const healthOrder: DeliveryHealth[] = ["BLOCKED", "DELAYED", "AT_RISK", "ON_TRACK"];
+
+// Worst delivery state first, so a blocked task is never below the fold.
+export function sortImpacts(impacts: TaskImpact[]): TaskImpact[] {
+  return [...impacts].sort((a, b) => healthOrder.indexOf(a.health) - healthOrder.indexOf(b.health) || a.wbs.localeCompare(b.wbs, undefined, { numeric: true }));
+}
+
 // Open risks per probability (rows, high to low) × impact (columns, low to high).
 export function riskMatrix(items: RaidItem[]): number[][] {
   const open = items.filter((i) => i.type === "RISK" && i.status !== "CLOSED");

@@ -22,12 +22,14 @@ Hai người thống nhất trước các cột, dữ liệu mẫu, trạng thá
 | classic/ | Bản giao diện cũ, đóng băng, không sửa |
 | ui-version/ | Cookie và nút chuyển hai bản giao diện |
 | features/<module>/ | Màn hình, component, hook và logic riêng của module |
-| components/ui/ | Thành phần cơ bản của shadcn |
-| components/shared/data-table/ | DataTable, Pagination, định nghĩa cột dùng chung |
-| components/shared/filters/ | FilterBar, FilterChips |
-| components/shared/forms/ | FormField và các điều khiển nhập liệu dùng lại |
+| theme/ | Theme, CSS và provider của Mantine, chỉ cho bản mới |
+| components/shared/data-table/ | DataTable, TableFrame, Pagination, RowOpener, RowMenu, RowAction, định nghĩa cột dùng chung |
+| components/shared/filters/ | FilterBar, FilterChips, ViewToggle |
+| components/shared/overlays/ | AppDialog |
+| components/shared/interaction/ | Bấm cả thẻ, cả dòng; IconAction |
+| components/shared/forms/ | FormField, DecisionForm và các điều khiển nhập liệu dùng lại |
 | components/shared/feedback/ | LoadingState, EmptyState, ErrorState, ConfirmDialog |
-| components/shared/display/ | Section, StatStrip, StatCard, StatusBadge, NewsDot, PageHeader |
+| components/shared/display/ | Section, StatStrip, StatCard, StatusBadge, HealthBadge, HealthCount, FlaggedDate, NewsDot, CheckProgress, PageHeader |
 | components/shared/charts/ | Biểu đồ dùng chung khi có nhu cầu |
 | hooks/ | Hook dùng ở nhiều module, không phụ thuộc một feature cụ thể |
 | lib/formatters/ | Hàm thuần định dạng tiền, phần trăm và ngày |
@@ -82,12 +84,16 @@ Dùng chung `src/features/business-cases/business-case-wizard.tsx` cho tạo m�
 
 ## Quy tắc tích hợp
 
-- Luồng import chính là `app → features → components/shared → components/ui`. Thành phần dùng chung không import ngược từ feature. Để quy tắc riêng như chọn phiên bản BC trong feature tương ứng.
+- Luồng import chính là `app → features → components/shared → @mantine/core`. Shadcn và Radix chỉ còn trong `src/classic/`. Thành phần dùng chung không import ngược từ feature. Để quy tắc riêng như chọn phiên bản BC trong feature tương ứng.
 - Giữ [AppShell](./src/components/app-shell.tsx) xử lý phiên và trạng thái chung. Dùng `useMe()` và `can(me, permission)` cho từng trang, trả `<NoAccess />` khi thiếu quyền. Vai trò hiển thị không quyết định quyền. API kiểm tra quyền thực tế.
 - Hook React Query gọi [ppmFetch](./src/lib/api.ts) qua BFF. Mã hóa từng đoạn đường dẫn động bằng `encodeURIComponent`. Không đưa token vào props, log hoặc mã client.
 - Mock BFF hiện chỉ có GET /me. Dùng fixture qua props để review giao diện khi chưa có API. Ghi rõ dữ liệu mẫu. Hai bên thống nhất hợp đồng trước khi mở rộng BFF. Không sửa tay kiểu sinh từ OpenAPI.
 - FE định dạng số do API trả về. Chi phí, tỷ giá, NPV và thời gian hoàn vốn do BE tính. Xác nhận đơn vị phần trăm và mã tiền trước khi định dạng.
+- Dùng [DecisionForm](./src/components/shared/forms/decision-form.tsx) cho khung chọn kết quả rồi xác nhận. Truyền `missing` (việc còn thiếu, khóa nút) và `outcome` (bước tiếp theo); điều kiện lấy từ hàm nghiệp vụ của feature.
 - Dùng [DatePicker](./src/components/shared/forms/date-picker.tsx) cho trường ngày và tháng. Truyền `id` khớp với `htmlFor` của nhãn, `value` và `onValueChange`. Giá trị ngày dùng `YYYY-MM-DD`, tháng dùng `mode="month"` với `YYYY-MM`. Khi xóa, component trả về chuỗi rỗng. Chỉ định dạng theo VI/EN khi hiển thị.
+- Bảng tự dựng dùng `TableFrame` để cuộn trong khung riêng. Hộp thoại dùng `AppDialog` hoặc `ConfirmDialog`. Nhóm nút đổi cách xem dùng `ViewToggle`.
+- Cả thẻ hoặc dòng bấm được: thêm `data-card-action` vào nút hoặc liên kết mở chi tiết (`RowOpener` đã có sẵn; `RowAction` chỉ mở dòng khi truyền `opensRow`, không truyền cho nút làm đổi dữ liệu). Thẻ ngoài bảng thêm `data-card`. Không gắn `onClick` vào thẻ.
+- Thao tác trên dòng lấy từ [row-actions.tsx](./src/components/shared/data-table/row-actions.tsx): `RowOpener` cho tên đối tượng, `RowMenu` cho sửa, xoá và thao tác phụ. Nút chỉ có biểu tượng dùng [IconAction](./src/components/shared/interaction/icon-action.tsx), không gọi thẳng `ActionIcon`.
 - Dùng tên file kebab-case, component PascalCase.
 - Thống nhất với team trước khi thêm dependency hoặc thay đổi globals.css, nav.ts và cấu hình dùng chung.
 

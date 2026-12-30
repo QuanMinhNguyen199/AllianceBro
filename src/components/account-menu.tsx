@@ -1,18 +1,9 @@
 "use client";
 
 import { useTransition } from "react";
-import { ChevronsUpDown, LogOut } from "lucide-react";
+import { Check, ChevronsUpDown, LogOut } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Menu, UnstyledButton } from "@mantine/core";
 import { setLocale } from "@/i18n/set-locale";
 import { handleUnauthorizedLogout } from "@/lib/api";
 import type { Me } from "@/lib/me";
@@ -30,31 +21,31 @@ export function AccountMenu({ me }: { me: Me }) {
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={t("profile", { name })}
-        aria-busy={pending}
-        className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg p-1.5 text-left hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring data-[state=open]:bg-sidebar-accent"
-      >
-        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-sm font-semibold text-primary">
-          {name.charAt(0).toUpperCase()}
-        </span>
-        <span className="min-w-0 flex-1 truncate font-medium text-white">{name}</span>
-        <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-sidebar-muted" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-52">
-        <DropdownMenuLabel className="font-normal wrap-anywhere text-muted-foreground">{me.user.email || name}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup aria-label={t("language")} value={locale} onValueChange={changeLanguage}>
+    <Menu position="top-start" width="target" checkIcon={<Check aria-hidden />}>
+      <Menu.Target>
+        <UnstyledButton
+          aria-label={t("profile", { name })}
+          aria-busy={pending}
+          className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left hover:bg-sidebar-accent focus-visible:outline-sidebar-ring aria-expanded:bg-sidebar-accent"
+        >
+          <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-sm font-semibold text-primary">
+            {name.charAt(0).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1 truncate font-medium text-white">{name}</span>
+          <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-sidebar-muted" />
+        </UnstyledButton>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Label className="wrap-anywhere">{me.user.email || name}</Menu.Label>
+        <Menu.Divider />
+        <Menu.RadioGroup aria-label={t("language")} value={locale} onChange={changeLanguage}>
           {languages.map((code) => (
-            <DropdownMenuRadioItem key={code} value={code}>{t(`languages.${code}`)}</DropdownMenuRadioItem>
+            <Menu.RadioItem key={code} value={code} closeMenuOnClick>{t(`languages.${code}`)}</Menu.RadioItem>
           ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void handleUnauthorizedLogout()}>
-          <LogOut aria-hidden /> {t("logout")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </Menu.RadioGroup>
+        <Menu.Divider />
+        <Menu.Item leftSection={<LogOut aria-hidden />} onClick={() => void handleUnauthorizedLogout()}>{t("logout")}</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   );
 }

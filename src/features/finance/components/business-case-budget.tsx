@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Button, Table } from "@mantine/core";
 import { ChartNoAxesColumnDecreasing, CircleAlert, CircleCheck, Download, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { TableAction } from "@/components/shared/data-table/inbox-table";
+import { ViewToggle } from "@/components/shared/filters/view-toggle";
+import { TableFrame } from "@/components/shared/data-table/table-frame";
+import { RowMenu, RowOpener } from "@/components/shared/data-table/row-actions";
 import { BudgetMetric, BudgetSection as Section, budgetHead } from "./budget-section";
 import { StatusBadge, type StatusTone } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatMoney } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { BusinessCaseBudget as BusinessCaseBudgetData, CostGroup, CostItem, ItPlanStatus } from "../budget-types";
@@ -136,7 +137,7 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
           bannerTone === "neutral" && "border-border bg-muted text-muted-foreground",
         )}
       >
-        <StatusBadge label={t(`bc.status.${data.status}`)} tone={bannerTone}  />
+        <StatusBadge label={t(`bc.status.${data.status}`)} tone={bannerTone} className="font-medium text-inherit" />
         <span className="flex-1 basis-64">{banner}</span>
         {data.status === "IN_PLAN" && (
           <Link href="/portfolio/budget-changes" className="font-medium whitespace-nowrap underline">{t("bc.edit.budgetChangesLink")}</Link>
@@ -175,12 +176,14 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
         title={t("bc.itemsTitle")}
         actions={editable && (
           <div className="flex flex-wrap gap-2">
-            <Button className="h-10 bg-card" variant="outline" onClick={generate}>
-              <Download aria-hidden />
+            <Button variant="default" onClick={generate} size="md" leftSection={<Download aria-hidden />}>
               {t("bc.edit.generate")}
             </Button>
-            <Button className="h-10" onClick={() => setForm((f) => (f.open ? { open: false } : { open: true }))}>
-              {form.open ? <X aria-hidden /> : <Plus aria-hidden />}
+            <Button
+              onClick={() => setForm((f) => (f.open ? { open: false } : { open: true }))}
+              size="md"
+              leftSection={form.open ? <X aria-hidden /> : <Plus aria-hidden />}
+            >
               {form.open ? t("bc.edit.closeForm") : t("bc.edit.addLine")}
             </Button>
           </div>
@@ -195,17 +198,21 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
             onCancel={() => setForm({ open: false })}
           />
         )}
-        <div className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1 @max-sm:[&_button]:px-1.5 @max-sm:[&_button]:text-caption" role="group" aria-label={t("bc.colItClass")}>
-          {(["ALL", "IT", "NON_IT"] as const).map((f) => (
-            <Button key={f} variant="ghost" className="aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {t(f === "ALL" ? "bc.filterAll" : f === "IT" ? "bc.filterIt" : "bc.filterNonIt")}
-            </Button>
-          ))}
-        </div>
+        <ViewToggle
+          className="self-start"
+          label={t("bc.colItClass")}
+          value={filter}
+          options={(["ALL", "IT", "NON_IT"] as const).map(f => ({ value: f, label: t(f === "ALL" ? "bc.filterAll" : f === "IT" ? "bc.filterIt" : "bc.filterNonIt") }))}
+          onChange={setFilter}
+        />
         <GroupedTable<CostItem>
           caption={t("bc.itemsTitle")}
           columns={[
-            { id: "name", header: t("bc.colItem"), cell: (i) => i.name },
+            {
+              id: "name",
+              header: t("bc.colItem"),
+              cell: (i) => (editable ? <RowOpener className="font-medium" onClick={() => setForm({ open: true, item: i })}>{i.name}</RowOpener> : i.name),
+            },
             { id: "group", header: t("bc.colGroup"), cell: (i) => t(`groups.${i.group}`) },
             { id: "itClass", header: t("bc.colItClass"), cell: (i) => t(`itClass.${i.itClassification}`) },
             { id: "type", header: t("bc.colType"), cell: (i) => t(`types.${i.type}`) },
@@ -219,19 +226,16 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
                     header: t("bc.edit.colActions"),
                     align: "right" as const,
                     cell: (i: CostItem) => (
-                      <div className="flex justify-end gap-1">
-                        {i.group === "CAPEX" && (
-                          <TableAction label={t("bc.edit.depreciate")} context={i.name} onClick={() => depreciate(i)}>
-                            <ChartNoAxesColumnDecreasing aria-hidden />
-                          </TableAction>
-                        )}
-                        <TableAction label={t("bc.edit.edit")} context={i.name} onClick={() => setForm({ open: true, item: i })}>
-                          <Pencil aria-hidden />
-                        </TableAction>
-                        <TableAction label={t("bc.edit.delete")} context={i.name} onClick={() => setDeleting(i)}>
-                          <Trash2 aria-hidden className="text-danger" />
-                        </TableAction>
-                      </div>
+                      <RowMenu
+                        context={i.name}
+                        items={[
+                          { label: t("bc.edit.edit"), icon: <Pencil aria-hidden />, onClick: () => setForm({ open: true, item: i }) },
+                          ...(i.group === "CAPEX"
+                            ? [{ label: t("bc.edit.depreciate"), icon: <ChartNoAxesColumnDecreasing aria-hidden />, onClick: () => depreciate(i) }]
+                            : []),
+                          { label: t("bc.edit.delete"), icon: <Trash2 aria-hidden />, danger: true, onClick: () => setDeleting(i) },
+                        ]}
+                      />
                     ),
                   },
                 ]
@@ -261,18 +265,18 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
 
       <Section title={t("bc.planTitle")}>
         <div>
-          <Table>
+          <TableFrame>
             <caption className="sr-only">{t("bc.planTitle")}</caption>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
+            <Table.Thead>
+              <Table.Tr className="hover:bg-transparent">
                 {[t("bc.colCheck"), t("bc.colBusinessCase"), t("bc.colCostItems"), t("bc.colResult")].map((h) => (
-                  <TableHead key={h} className={budgetHead}>
+                  <Table.Th key={h} className={budgetHead}>
                     {h}
-                  </TableHead>
+                  </Table.Th>
                 ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               <CheckRow
                 label={t("bc.checkOneTime")}
                 businessCase={data.approvedBudget !== null ? t("bc.budgetValue", { amount: money(data.approvedBudget) }) : t("bc.notFunded")}
@@ -295,8 +299,8 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
                   delta: `${data.reconcile.run.delta > 0 ? "+" : ""}${money(data.reconcile.run.delta)}`,
                 })}
               />
-            </TableBody>
-          </Table>
+            </Table.Tbody>
+          </TableFrame>
         </div>
         {data.openTasks.length > 0 && (
           <p className="text-sm text-ink-secondary">{t("bc.openTasks", { tasks: data.openTasks.join(", ") })}</p>
@@ -319,16 +323,16 @@ export function BusinessCaseBudget({ data, excludeDepreciation, actions }: Busin
 function CheckRow({ label, businessCase, costItems, ok, result }: { label: string; businessCase: string; costItems: string; ok: boolean; result: string }) {
   const Icon = ok ? CircleCheck : CircleAlert;
   return (
-    <TableRow className="h-table-row hover:bg-row-hover">
-      <TableCell className="px-3 text-body font-medium">{label}</TableCell>
-      <TableCell className="px-3 text-body tabular-nums">{businessCase}</TableCell>
-      <TableCell className="px-3 text-body tabular-nums">{costItems}</TableCell>
-      <TableCell className={cn("px-3 text-body font-medium", ok ? "text-success" : "text-danger")}>
+    <Table.Tr className="hover:bg-row-hover">
+      <Table.Td className="px-3 text-body font-medium">{label}</Table.Td>
+      <Table.Td className="px-3 text-body tabular-nums">{businessCase}</Table.Td>
+      <Table.Td className="px-3 text-body tabular-nums">{costItems}</Table.Td>
+      <Table.Td className={cn("px-3 text-body font-medium", ok ? "text-success" : "text-danger")}>
         <span className="inline-flex items-center gap-1.5">
           <Icon className="size-4" aria-hidden />
           {result}
         </span>
-      </TableCell>
-    </TableRow>
+      </Table.Td>
+    </Table.Tr>
   );
 }

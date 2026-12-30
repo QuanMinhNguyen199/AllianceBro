@@ -1,10 +1,10 @@
+import { Tabs } from "@mantine/core";
 import { Check, TriangleAlert } from "lucide-react";
 import { ApprovalTrail } from "./approval-trail";
 import { FinanceQuality } from "./finance-panels";
 import type { financeChecks } from "./finance-quality";
 import { useFormatter, useTranslations } from "next-intl";
 import { DataTable } from "@/components/shared/data-table/data-table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { panel } from "./review-components";
 import type { ReviewRequest } from "./review-queue";
 import { gateDetails } from "./gate-details";
@@ -64,22 +64,17 @@ export function GateFinancials({ item, checks, boardReviewer }: { boardReviewer?
           className={(index === 1 && stale ? "[&_dt]:text-danger " : "") + (index === 0 && totals && totals.npv < 0 ? "[&_dd]:text-danger" : "")} />
       ))}
     </StatStrip>
-    <Tabs defaultValue={board ? "trail" : checks ? "quality" : "project"} className={"min-w-0 rounded-lg border bg-card p-3 " + (checks && !passed ? "has-[[data-quality][data-state=active]]:border-warning-border has-[[data-quality][data-state=active]]:bg-warning-subtle" : "")}>
-      <TabsList variant="line" className={checks ? "w-full flex-wrap justify-start gap-1 group-data-horizontal/tabs:h-auto" : "w-full justify-start overflow-x-auto"}>
-        {board && <TabsTrigger className="flex-none px-4" value="trail">{t("trail")}</TabsTrigger>}
-        {checks && <>
-          <TabsTrigger className="h-9 flex-none rounded-md border px-3 after:hidden data-active:border-border data-active:text-primary" value="quality">
-            <QualityIcon aria-hidden className={passed ? "text-success" : "text-warning"} />
-            {t("qualityTab")}
-          </TabsTrigger>
-        </>}
-        {groups.map(key => <TabsTrigger key={key} value={key}
-          className={checks ? "h-9 flex-none rounded-md border px-3 after:hidden data-active:border-border data-active:text-primary" : "flex-none rounded-full border px-5 after:hidden data-active:border-border data-active:text-primary"}>{b(key)}</TabsTrigger>)}
-      </TabsList>
-      {board && <TabsContent value="trail"><ApprovalTrail item={item} reviewer={boardReviewer} /></TabsContent>}
-      {checks && <TabsContent value="quality" data-quality><FinanceQuality checks={checks} /></TabsContent>}
+    <Tabs defaultValue={board ? "trail" : checks ? "quality" : "project"}
+      className={"min-w-0 space-y-3 rounded-lg border bg-card p-3 " + (checks && !passed ? "has-[[data-quality]:not([style*=none])]:border-warning-border has-[[data-quality]:not([style*=none])]:bg-warning-subtle" : "")}>
+      <Tabs.List aria-label={b("summary")} className="w-fit">
+        {board && <Tabs.Tab value="trail">{t("trail")}</Tabs.Tab>}
+        {checks && <Tabs.Tab value="quality" leftSection={<QualityIcon aria-hidden className={"size-4 " + (passed ? "text-success" : "text-warning")} />}>{t("qualityTab")}</Tabs.Tab>}
+        {groups.map(key => <Tabs.Tab key={key} value={key}>{b(key)}</Tabs.Tab>)}
+      </Tabs.List>
+      {board && <Tabs.Panel value="trail"><ApprovalTrail item={item} reviewer={boardReviewer} /></Tabs.Panel>}
+      {checks && <Tabs.Panel value="quality" data-quality><FinanceQuality checks={checks} /></Tabs.Panel>}
       {groups.map(key => (
-        <TabsContent key={key} value={key} className="min-w-0">
+        <Tabs.Panel key={key} value={key} className="min-w-0">
           <DataTable caption={b(key)} rows={rowsFor(key).map((row, id) => ({ ...row, id }))} getRowId={r => String(r.id)}
             columns={[
               { id: "name", header: t("costLine"), cell: r => r.name },
@@ -87,7 +82,7 @@ export function GateFinancials({ item, checks, boardReviewer }: { boardReviewer?
               { id: "amount", header: t("costAmount"), align: "right", className: "w-36 whitespace-nowrap font-semibold", cell: r => r.value },
             ]} />
           {key === "costs" && !item.plan.operating && <p>{item.plan.reason}</p>}
-        </TabsContent>
+        </Tabs.Panel>
       ))}
     </Tabs>
   </>;

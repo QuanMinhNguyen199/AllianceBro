@@ -1,10 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { CheckCircle2, Circle, CircleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { RowOpener } from "@/components/shared/data-table/row-actions";
 import { reviewState } from "./review-state";
 import { type Snapshot, criteria, type Decision } from "./workflow";
 
@@ -65,6 +64,7 @@ export function GateRecord({ gate, decision }: {
 export function ReviewHistory({ versions, href }: { versions: Snapshot[]; href: (revision: number) => string }) {
   const t = useTranslations("approvals");
   const b = useTranslations("businessCases");
+  const d = useTranslations("demands");
   const fmt = useFormatter();
   return (
     <section className={panel}>
@@ -72,12 +72,9 @@ export function ReviewHistory({ versions, href }: { versions: Snapshot[]; href: 
       {!versions.length && <p className="mt-3 text-muted-foreground">{b("noHistory")}</p>}
       <ol className="divide-y">
         {versions.map((version) => (
-          <li className="space-y-2 py-4" key={version.revision}>
+          <li data-card className="-mx-2 space-y-2 px-2 py-4" key={version.revision}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong>V{version.revision}</strong>
-              <Button type="button" asChild variant="outline" size="sm">
-                <Link href={href(version.revision)}>{b("viewLocked")}</Link>
-              </Button>
+              <RowOpener href={href(version.revision)}>{d("revision", { number: version.revision })}</RowOpener>
             </div>
             <p className="text-sm text-muted-foreground">{t("sent")} · {fmt.dateTime(version.submittedAt, { dateStyle: "medium", timeStyle: "short" })}</p>
             {version.decision && <DecisionRecord decision={version.decision} />}

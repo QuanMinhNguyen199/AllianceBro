@@ -21,10 +21,13 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const ui = await getUiVersion();
   return (
     <html
       lang={await getLocale()}
-      data-ui={await getUiVersion()}
+      data-ui={ui}
+      // Mantine reads its variables from this attribute; the classic UI must not carry it.
+      data-mantine-color-scheme={ui === "new" ? "light" : undefined}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">

@@ -2,6 +2,8 @@
 // Amounts are in EUR. Health, phase, ratios, alerts and indicator scores are computed by the API;
 // the helpers below only filter, group and order what the API returns.
 
+import type { HealthCause } from "@/lib/health";
+
 export type Rag = "RED" | "AMBER" | "GREEN";
 export type Lifecycle = "IN_DELIVERY" | "DEFERRED" | "STOPPED" | "CLOSED";
 export type Phase =
@@ -25,6 +27,8 @@ export interface ProjectRow {
   phase: Phase;
   // null when the project has no status report yet
   health: Rag | null;
+  // areas of the latest report that are not on track, worst first; only the new UI shows them
+  healthCauses?: HealthCause[];
   start: string | null;
   end: string | null;
   approvedBudget: number;
@@ -120,13 +124,13 @@ export type GroupBy = "portfolio" | "deliveryModel";
 const ragRank: Record<Rag, number> = { GREEN: 1, AMBER: 2, RED: 3 };
 
 // "Active" in the project list keeps Deferred projects, like the Canvas app; the KPI tiles do not.
-export function matchesLifecycle(row: ProjectRow, filter: LifecycleFilter): boolean {
+export function matchesLifecycle(row: Pick<ProjectRow, "lifecycle">, filter: LifecycleFilter): boolean {
   if (filter === "ALL") return true;
   if (filter === "ACTIVE") return row.lifecycle !== "STOPPED" && row.lifecycle !== "CLOSED";
   return row.lifecycle === filter;
 }
 
-export function matchesSearch(row: ProjectRow, query: string): boolean {
+export function matchesSearch(row: Pick<ProjectRow, "code" | "name">, query: string): boolean {
   const q = query.trim().toLowerCase();
   return !q || row.code.toLowerCase().includes(q) || row.name.toLowerCase().includes(q);
 }

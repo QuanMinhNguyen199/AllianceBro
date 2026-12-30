@@ -4,7 +4,9 @@ import { useSearchParams } from "next/navigation";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { PageTabs } from "@/components/page-tabs";
 import type { DataTableColumn } from "@/components/shared/data-table/data-table";
-import { InboxTable, RowAction } from "@/components/shared/data-table/inbox-table";
+import { InboxTable } from "@/components/shared/data-table/inbox-table";
+import { RowOpener } from "@/components/shared/data-table/row-actions";
+import { FlaggedDate } from "@/components/shared/display/flagged-date";
 import { StatusBadge } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
 import { InboxFilters } from "@/components/shared/filters/filter-bar";
@@ -21,12 +23,9 @@ interface QueueProps {
 }
 
 const pageSize = 10;
-const gateDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" });
 const normalize = (value: string) => value.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
 
 const tones = {
-  pendingStatus: "warning",
-  overdue: "danger",
   fit: "success",
   conditional: "info",
   return: "danger",
@@ -50,9 +49,7 @@ export function ApprovalQueue({ gate, waiting, reviewed, open, message }: QueueP
   const needle = normalize(query);
   const date = (item: ReviewRequest) => reviewDate(gate, item, history);
   const overdue = (item: ReviewRequest) => gate !== "architecture" && !history && date(item) < now.getTime();
-  const formatDate = (value: number) => gate === "architecture"
-    ? fmt.dateTime(value, { day: "2-digit", month: "2-digit", year: "numeric" })
-    : gateDate.format(value);
+  const formatDate = (value: number) => fmt.dateTime(value, { day: "2-digit", month: "2-digit", year: "numeric" });
   const items = (history ? reviewed : waiting)
     .filter((item) => !needle || normalize(item.form.name).includes(needle) || normalize(item.code).includes(needle))
     .sort((a, b) => (desc ? -1 : 1) * (date(a) - date(b)));
@@ -71,13 +68,21 @@ export function ApprovalQueue({ gate, waiting, reviewed, open, message }: QueueP
   const columns: DataTableColumn<ReviewRequest>[] = [
     {
       id: "name", header: d("case"), className: "w-full @3xl:w-[26%] @min-[72rem]:w-[37%]",
-      cell: (item) => (
-        <button type="button" className="block cursor-pointer text-left font-semibold wrap-anywhere hover:text-primary hover:underline" onClick={() => open(item)}>
-          {item.form.name}
-        </button>
-      ),
+      cell: (item) => <RowOpener onClick={() => open(item)}>{item.form.name}</RowOpener>,
     },
     { id: "code", header: d("code"), className: "whitespace-nowrap tabular-nums", cell: (item) => item.code },
+    // Everything under "Awaiting decision" is waiting; only the outcome differs from row to row.
+    ...(history ? [{
+      id: "status", header: d("outcome"), className: "whitespace-nowrap",
+      cell: (item: ReviewRequest) => {
+        const result = item[gates[gate].field]?.result;
+        return result && <StatusBadge tone={tones[result]} label={t(result)} />;
+      },
+    }] : []),
+    {
+      id: "date", sortable: true, header: t(history ? "date" : "due"), className: "whitespace-nowrap",
+      cell: (item) => <FlaggedDate date={formatDate(date(item))} {...(overdue(item) ? { status: t("overdue"), tone: "danger" } : {})} />,
+    },
     {
       id: "version", header: d("version"), className: "whitespace-nowrap",
       cell: (item) => d("revision", { number: item.revision }),
@@ -89,27 +94,6 @@ export function ApprovalQueue({ gate, waiting, reviewed, open, message }: QueueP
     {
       id: "round", header: t("round"), className: "whitespace-nowrap",
       cell: (item) => t("roundLabel", { number: item.round ?? 1 }),
-    },
-    {
-      id: "date", sortable: true, header: t(history ? "date" : "due"), className: "whitespace-nowrap",
-      cell: (item) => <span className={overdue(item) ? "text-danger" : undefined}>{formatDate(date(item))}</span>,
-    },
-    {
-      id: "status", header: d("status"),
-      cell: (item) => {
-        const status = overdue(item) ? "overdue" : item[gates[gate].field]?.result ?? "pendingStatus";
-        return <StatusBadge tone={tones[status]} label={t(status)} />;
-      },
-    },
-    {
-      id: "open", header: d("operation"), align: "right", className: "w-px @max-3xl:ml-auto @max-3xl:w-auto",
-      cell: (item) => (
-        <RowAction
-          label={history ? d("view") : t("review")}
-          context={item.form.name + " · " + item.code + " · " + t("roundLabel", { number: item.round ?? 1 })}
-          onClick={() => open(item)}
-        />
-      ),
     },
   ];
 

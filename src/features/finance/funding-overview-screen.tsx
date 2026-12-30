@@ -3,15 +3,15 @@
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
+import { Button, Select } from "@mantine/core";
 import { PageTabs } from "@/components/page-tabs";
-import { InboxTable, RowAction } from "@/components/shared/data-table/inbox-table";
+import { InboxTable } from "@/components/shared/data-table/inbox-table";
+import { RowOpener } from "@/components/shared/data-table/row-actions";
 import type { DataTableColumn } from "@/components/shared/data-table/data-table";
 import { Pagination } from "@/components/shared/data-table/pagination";
 import { InboxFilters } from "@/components/shared/filters/filter-bar";
 import { StatusBadge, type StatusTone } from "@/components/shared/display/status-badge";
 import { EmptyState } from "@/components/shared/feedback/empty-state";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EMPTY_VALUE, formatDateTime, formatMoney } from "@/lib/formatters";
 import type {
   FundingDecisionType,
@@ -29,22 +29,22 @@ const PAGE_SIZE = 10;
 const CURRENCY = "EUR";
 
 const filters = [
-  { value: "", label: "funding.total", tone: "neutral" },
-  { value: "AWAITING", label: "funding.statusAWAITING", tone: "info" },
-  { value: "AWAITING_CONDITIONS", label: "funding.statusAWAITING_CONDITIONS", tone: "warning" },
-  { value: "RETURNED", label: "funding.statusRETURNED", tone: "danger" },
+  { value: "", label: "funding.total" },
+  { value: "AWAITING", label: "funding.statusAWAITING" },
+  { value: "AWAITING_CONDITIONS", label: "funding.statusAWAITING_CONDITIONS" },
+  { value: "RETURNED", label: "funding.statusRETURNED" },
 ] as const;
 
 const normalize = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
 
 const QUEUE_STATUS = {
-  AWAITING: { key: "funding.statusAWAITING", tone: "info" },
+  AWAITING: { key: "funding.statusAWAITING", tone: "neutral" },
   AWAITING_CONDITIONS: { key: "funding.statusAWAITING_CONDITIONS", tone: "warning" },
   RETURNED: { key: "funding.statusRETURNED", tone: "danger" },
 } as const satisfies Record<FundingQueueStatus, { key: string; tone: StatusTone }>;
 
 const DECISION = {
-  GO: { key: "funding.decisionGO", tone: "success" },
+  GO: { key: "funding.decisionGO", tone: "neutral" },
   RETURNED: { key: "funding.decisionRETURNED", tone: "danger" },
 } as const satisfies Record<FundingDecisionType, { key: string; tone: StatusTone }>;
 
@@ -99,7 +99,6 @@ export function FundingOverview({ data, onReview, notice, listPage, onConfirmHan
   const page = Math.min(listPage, Math.max(1, Math.ceil(total / PAGE_SIZE)));
   const pagination = {
     page, pageSize: PAGE_SIZE, total,
-    totalLabel: t(view === "history" ? "funding.decisionCount" : "funding.projectCount", { total }),
     onPageChange: (next: number) => update({ page: next === 1 ? "" : String(next) }),
   };
   const empty = needle || (view === "queue" && status)
@@ -109,12 +108,16 @@ export function FundingOverview({ data, onReview, notice, listPage, onConfirmHan
   const queueColumns: DataTableColumn<FundingQueueItem>[] = [
     {
       id: "name", header: t("funding.colProject"), className: "@max-3xl:-order-1 @max-3xl:min-w-0 @max-3xl:flex-1 @3xl:w-[25%]",
-      cell: r => <span className="font-medium">{r.name}</span>,
+      cell: r => <RowOpener onClick={() => onReview(r.projectId, page)}>{r.name}</RowOpener>,
     },
     {
       id: "code", header: t("funding.colCode"), className: "whitespace-nowrap tabular-nums",
       cell: r => r.code,
     },
+    ...(status ? [] : [{
+      id: "status", header: t("funding.colStatus"), className: "@3xl:w-[19%]",
+      cell: (r: FundingQueueItem) => <StatusBadge label={t(QUEUE_STATUS[r.status].key)} tone={QUEUE_STATUS[r.status].tone} />,
+    }]),
     {
       id: "businessCase", header: t("funding.colBusinessCase"), className: "w-full whitespace-normal wrap-anywhere @max-3xl:text-caption @max-3xl:text-ink-secondary @3xl:w-[20%]",
       cell: r => r.businessCaseName ?? EMPTY_VALUE,
@@ -126,16 +129,6 @@ export function FundingOverview({ data, onReview, notice, listPage, onConfirmHan
     {
       id: "resourceCost", header: t("funding.colResources"), align: "right", className: "whitespace-nowrap tabular-nums",
       cell: r => <><span className="block text-left text-caption text-muted-foreground @3xl:hidden">{t("funding.colResources")}</span>{money(r.resourceCost)}</>,
-    },
-    {
-      id: "status", header: t("funding.colStatus"), className: "@3xl:w-[19%]",
-      cell: r => <StatusBadge label={t(QUEUE_STATUS[r.status].key)} tone={QUEUE_STATUS[r.status].tone} />,
-    },
-    {
-      id: "action", header: t("funding.actions"), align: "right", className: "ml-auto @3xl:w-px whitespace-nowrap",
-      cell: r => (
-        <RowAction label={t(r.status === "RETURNED" ? "funding.view" : "funding.open")} context={r.name} onClick={() => onReview(r.projectId, page)} />
-      ),
     },
   ];
 
@@ -149,15 +142,16 @@ export function FundingOverview({ data, onReview, notice, listPage, onConfirmHan
       cell: r => r.projectCode,
     },
     {
-      id: "date", header: t("funding.colDate"), sortable: true, className: "@3xl:w-[16%] tabular-nums",
-      cell: r => formatDateTime(r.decidedAt, locale),
-    },
-    {
       id: "decision", header: t("funding.colDecision"), className: "@3xl:w-[21%]",
       cell: r => (
         <StatusBadge label={t(r.decision === "GO" ? DECISION.GO.key : r.resolved ? "funding.returnResolved" : "funding.returnOpen")} tone={DECISION[r.decision].tone} />
       ),
     },
+    {
+      id: "date", header: t("funding.colDate"), sortable: true, className: "@3xl:w-[16%] tabular-nums",
+      cell: r => formatDateTime(r.decidedAt, locale),
+    },
+    { id: "decidedBy", header: t("funding.colBy"), className: "whitespace-normal @3xl:w-[16%]", cell: r => r.decidedBy ?? EMPTY_VALUE },
     {
       id: "costCenter", header: t("funding.colCostCenter"), className: "whitespace-nowrap tabular-nums",
       cell: r => (r.decision === "GO" && r.costCenterCode) || EMPTY_VALUE,
@@ -166,7 +160,6 @@ export function FundingOverview({ data, onReview, notice, listPage, onConfirmHan
       id: "allocated", header: t("funding.colAllocated"), align: "right", className: "whitespace-nowrap tabular-nums",
       cell: r => r.decision === "GO" ? money(r.allocatedBudget) : EMPTY_VALUE,
     },
-    { id: "decidedBy", header: t("funding.colBy"), className: "whitespace-normal @3xl:w-[16%]", cell: r => r.decidedBy ?? EMPTY_VALUE },
     { id: "comment", header: t("funding.colComment"), className: "wrap-anywhere @max-3xl:w-full @max-3xl:text-ink-secondary", cell: r => r.comment ?? EMPTY_VALUE },
   ];
 
@@ -197,7 +190,7 @@ export function FundingOverview({ data, onReview, notice, listPage, onConfirmHan
       )}
       {view === "queue" && (
         <InboxTable {...pagination} title={t("funding.queueTitle")} columns={queueColumns}
-          rows={pageOf(queue, page)} getRowId={r => r.projectId} onRowClick={r => onReview(r.projectId, page)} empty={empty} />
+          rows={pageOf(queue, page)} getRowId={r => r.projectId} empty={empty} />
       )}
       {view === "history" && (
         <InboxTable {...pagination} title={t("funding.historyTitle")} columns={historyColumns}
@@ -278,33 +271,28 @@ function StoppedRow({ project: p, buckets, onConfirm }: StoppedRowProps) {
           </div>
         ) : (
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
-            <Select value={handling} onValueChange={v => { setHandling(v as RemainingBudgetHandling); setMessage(null); }} disabled={!onConfirm}>
-              <SelectTrigger id={ids.handling} className="w-full bg-card data-[size=default]:h-10 sm:w-60" aria-label={t("funding.handlingLabel")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {HANDLING_OPTIONS.map((h) => (
-                  <SelectItem key={h} value={h}>
-                    {t(HANDLING[h])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Select
+              id={ids.handling}
+              aria-label={t("funding.handlingLabel")}
+              className="sm:w-60"
+              data={HANDLING_OPTIONS.map(h => ({ value: h, label: t(HANDLING[h]) }))}
+              value={handling}
+              onChange={v => { if (!v) return; setHandling(v as RemainingBudgetHandling); setMessage(null); }}
+              disabled={!onConfirm}
+            />
             {handling === "MOVE_TO_BUCKET" && (
-              <Select value={bucket ?? undefined} onValueChange={v => { setBucket(v); setMessage(null); }} disabled={!onConfirm}>
-                <SelectTrigger id={ids.bucket} className="w-full bg-card data-[size=default]:h-10 sm:w-56" aria-label={t("funding.bucketTarget")}>
-                  <SelectValue placeholder={t("funding.chooseBucket")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {buckets.map((b) => (
-                    <SelectItem key={b.code} value={b.code}>
-                      {b.code} · {b.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Select
+                id={ids.bucket}
+                aria-label={t("funding.bucketTarget")}
+                className="sm:w-56"
+                data={buckets.map(b => ({ value: b.code, label: `${b.code} · ${b.name}` }))}
+                value={bucket ?? null}
+                onChange={v => { if (!v) return; setBucket(v); setMessage(null); }}
+                disabled={!onConfirm}
+                placeholder={t("funding.chooseBucket")}
+              />
             )}
-            <Button className="h-10 w-full sm:w-auto" onClick={confirm} disabled={!onConfirm}>
+            <Button className="sm:w-auto" onClick={confirm} disabled={!onConfirm} size="md" fullWidth>
               {t("funding.confirm")}
             </Button>
           </div>
